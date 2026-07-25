@@ -1,6 +1,13 @@
-# Converts ALGORITHMS.md → PDF and publishes it as a GitHub Release asset.
+# Converts the ALGORITHMS doc set → one PDF, published as a GitHub Release
+# asset.
 #
-# Triggers on pushes to main that touch the markdown source or its diagrams.
+# The source is split across ALGORITHMS.md (the portal) and algorithms/*.md
+# (one file per functional area). scripts/build-algorithms-doc.sh joins them
+# in order and rewrites the cross-file links into internal anchors, because a
+# PDF has no files inside it for a file link to point at. The published PDF
+# therefore still contains the whole document, with a working contents table.
+#
+# Triggers on pushes to main that touch the markdown sources or their diagrams.
 # Uses a rolling release tagged `algorithms-latest` so there is always exactly
 # one current PDF. The tag moves forward with each rebuild.
 #
@@ -16,7 +23,9 @@ on:
     branches: [main]
     paths:
       - 'ALGORITHMS.md'
+      - 'algorithms/**'
       - 'diagrams/**'
+      - 'scripts/build-algorithms-doc.sh'
   workflow_dispatch: # Allow manual trigger from the Actions tab
 
 permissions:
@@ -38,19 +47,24 @@ jobs:
       - name: Install md-to-pdf
         run: npm install --global md-to-pdf
 
-      - name: Convert ALGORITHMS.md to PDF
+      - name: Combine the doc set into one markdown file
         run: |
-          md-to-pdf ALGORITHMS.md \
+          scripts/build-algorithms-doc.sh ALGORITHMS.combined.md
+
+      - name: Convert the combined document to PDF
+        run: |
+          md-to-pdf ALGORITHMS.combined.md \
             --md-file-encoding utf-8 \
             --launch-options '{"args": ["--no-sandbox", "--disable-setuid-sandbox"]}' \
             --pdf-options '{"format": "A4", "margin": {"top": "20mm", "right": "20mm", "bottom": "20mm", "left": "20mm"}, "printBackground": true}'
 
       - name: Verify PDF was created
         run: |
-          if [ ! -f ALGORITHMS.pdf ]; then
-            echo "::error::ALGORITHMS.pdf was not generated"
+          if [ ! -f ALGORITHMS.combined.pdf ]; then
+            echo "::error::the PDF was not generated"
             exit 1
           fi
+          mv ALGORITHMS.combined.pdf ALGORITHMS.pdf
           ls -lh ALGORITHMS.pdf
 
       - name: Delete existing release (if any)
@@ -66,11 +80,13 @@ jobs:
         run: |
           gh release create algorithms-latest ALGORITHMS.pdf \
             --title "ALGORITHMS.pdf (latest)" \
-            --notes "Auto-generated PDF of ALGORITHMS.md.
+            --notes "Auto-generated PDF of the ALGORITHMS doc set — the
+          ALGORITHMS.md portal plus every section under algorithms/, joined
+          into one document.
 
           **Rebuilt:** $(date -u '+%Y-%m-%d %H:%M UTC') from commit \`${GITHUB_SHA::7}\`.
 
           This is a rolling release — the PDF is rebuilt automatically whenever
-          the markdown source or its diagrams change on \`main\`. Download the
-          PDF below under **Assets**." \
+          the markdown sources or their diagrams change on \`main\`. Download
+          the PDF below under **Assets**." \
             --latest=false
