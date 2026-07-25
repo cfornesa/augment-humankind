@@ -64,9 +64,16 @@ PY
 
 rm -f "$OUT.tmp" "$OUT.tmp2"
 
-# --- verify nothing that only works as a file survived ---
-if grep -nE '\]\((\.\./)?[A-Za-z]+\.md[)#]' "$OUT"; then
-  echo "::error::cross-file markdown links survived into $OUT" >&2
+# --- verify no DOC-SET link survived as a file reference ---
+# Links to other repo docs (AGENTS.md, CONSTRAINTS.md, docs/*.md) are fine and
+# are left alone; only the 14 section files and the portal must be anchors now.
+SECTION_RE="$(IFS='|'; echo "${SECTIONS[*]}")"
+if grep -nE "\]\((\.\./)?(algorithms/)?(${SECTION_RE})\.md[)#]" "$OUT"; then
+  echo "::error::doc-set links survived as file references in $OUT" >&2
+  exit 1
+fi
+if grep -nE '\]\(\.\./ALGORITHMS\.md[)#]' "$OUT"; then
+  echo "::error::portal links survived as file references in $OUT" >&2
   exit 1
 fi
 

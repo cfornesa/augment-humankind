@@ -436,3 +436,174 @@ that carries.
 | Heuristic / sampled mapping | Motion→note mapping ([§12.3](algorithms/MovementSonification.md#s12-3)), hand-tracking theremin ([§12.5](algorithms/MovementSonification.md#s12-5)), feel-text keywords ([§12.2](algorithms/MovementSonification.md#s12-2)), auto-fit subject isolation ([§4.8](algorithms/ImmersiveGallery.md#s4-8)), relative-motion deadzone steering mapping ([§12.8](algorithms/MovementSonification.md#s12-8)) |
 | Pipeline / graph assembly | Mic effects chain rebuild ([§12.6](algorithms/MovementSonification.md#s12-6)), export module-syntax guard ([§3.3](algorithms/ArtPieces.md#s3-3)) |
 | Resource lifecycle | Shared camera stream health-check-then-repair + memoized MediaPipe singleton ([§12.9](algorithms/MovementSonification.md#s12-9)) |
+
+---
+
+## Algorithm Performance Improvement Plan
+
+This section is written for whoever is optimising this codebase next —
+person or model. Read it before changing any algorithm in this document.
+
+<a id="rule-0"></a>
+### Rule 0 — nothing may break
+
+This is a live content management system, duplicated to run several
+different sites from the same code. **A performance win that changes
+behaviour is not a win. It is a regression.**
+
+- If you cannot demonstrate that a change leaves behaviour identical, it
+  does not ship.
+- Change one thing at a time, and keep each change reversible.
+- Measure before and after, and state both numbers. "Should be faster" is
+  not a measurement.
+- Faster and wrong is worse than slow and correct. Every time.
+
+### Read these first
+
+| Source | Why it matters |
+|---|---|
+| [CONSTRAINTS.md](CONSTRAINTS.md) | Six standing constraints. They are permanent until the owner explicitly lifts them, and several forbid things that look like obvious improvements. |
+| [AGENTS.md](AGENTS.md) | The Seven Rules. Rule 7 in particular: never knowingly harm working functionality, including mid-way through an already-approved plan. |
+| [DECISIONS.md](DECISIONS.md) | Why the code is the way it is. Several oddities here are deliberate and already argued out. |
+| The section file for what you are touching | Its Analysis subsection lists the edge cases and failure modes that the current shape protects. |
+
+### Off-limits without explicit sign-off
+
+Ask the owner, and wait for a clear yes, before touching any of these:
+
+- **URL structure.** Public addresses must never break. Moved content needs
+  a permanent redirect.
+- **Database schema.** Any change must ship *both* ways: a dated file in
+  `docs/migrations/` as the record, *and* a probe-guarded step in
+  `scripts/setup-database.php` as the mechanism. `git pull && php
+  scripts/setup-database.php --yes` has to remain sufficient to bring any
+  deployment into line.
+- **OAuth provider configuration**, including callback addresses.
+- **Public API endpoints.** Update `docs/api.md` first.
+- **Any new vendor dependency.** Update `docs/dependencies.md` first, and
+  state what breaks if that vendor changes, disappears, or raises its price.
+
+### Traps — changes that look like improvements but are not
+
+Each of these is something a well-meaning optimiser would plausibly
+"fix". Each is deliberate.
+
+- **Do not add a sanitiser to feed-imported HTML.** It is intentionally
+  left unsanitised so external HTML can execute, and the owner accepted that
+  risk explicitly (constraint set 2026-07-03). Do not add one unless that
+  constraint is revisited first.
+- **Do not split the OAuth callback per login surface.** Only two OAuth apps
+  exist, and splitting the path would need four registered addresses instead
+  of two. The owner rejected creating more (2026-06-19).
+- **Do not add a delete path for the Home or About pages.** Those two, and
+  only those two, are protected (2026-06-19).
+- **Do not edit `auth.php`, `AuthController` or `UserAuthController` in
+  isolation from one another.** CONSTRAINTS.md records a real regression
+  from exactly that: site-wide sign-in broke silently and stayed broken for
+  three days. Change them together, and test both directions of login *and*
+  logout.
+- **Do not drop the `LIKE` recall branch** in [§1.2](algorithms/SiteSearch.md#s1-2)
+  while tidying the search query. It looks redundant next to the index. It
+  is what keeps short words findable.
+- **Do not swap [§4.7](algorithms/ImmersiveGallery.md#s4-7)'s sort for a
+  heap without measuring first.** The asymptotic argument is real; the list
+  is small enough that it may buy nothing.
+- **Do not relax the exact-occurrence assertions** in
+  [§3.3](algorithms/ArtPieces.md#s3-3)'s export guards. They exist so that a
+  vendor changing its code fails loudly at build time, instead of shipping a
+  bundle that dies in a visitor's browser.
+- **Do not "fix" the placeholder fallback** in collection bundles
+  ([§5.1](algorithms/Collections.md#s5-1)) to match the stricter
+  single-artwork path. The difference is deliberate: one missing asset
+  should not cost a visitor the whole collection.
+- **Do not remove the fail-open catch** in
+  [§9.2](algorithms/SecurityInfrastructure.md#s9-2)'s rate limiter. It
+  guards cost, not correctness, and a half-migrated deployment must keep
+  serving.
+- **Do not reorder the awaits** in
+  [§12.4](algorithms/MovementSonification.md#s12-4). `getUserMedia` is
+  called first on purpose: a browser's permission to act on a click does not
+  survive a slower load, and reordering silently breaks camera and
+  microphone access on iOS.
+
+### The verification gate
+
+No change is done until all of this passes:
+
+```bash
+php tests/search.php
+php tests/art-piece-generation.php
+php tests/three-runtime-consistency.php
+php tests/ai-provider-client.php
+php tests/feature-flags.php
+php tests/art-piece-ordering.php
+php tests/media-kind.php
+php tests/system-page-identity.php
+php tests/system-page-navigation.php
+```
+
+- Every suite above passes, and you quote the pass/fail counts.
+- `php scripts/setup-database.php --yes` still brings a deployment into line
+  on its own.
+- The affected surface has been exercised by hand, in a **visible** browser
+  tab. Note that anything driven by `requestAnimationFrame` — all of §12's
+  hand tracking and steering — is frozen by the browser in a hidden tab, so
+  evidence gathered there is meaningless
+  ([§12.9](algorithms/MovementSonification.md#s12-9)).
+- The outcome is recorded in `DECISIONS.md`.
+
+### The backlog
+
+Every improvement below is already described, with its trade-off, in the
+Analysis subsection of the entry it belongs to. Go and read that entry
+before starting. The tiers are about *risk*, not about value.
+
+**Tier 1 — safe and local. No contract changes, no schema, no new
+dependencies.**
+
+| Improvement | Where |
+|---|---|
+| Report every preflight failure at once instead of only the first, so repairs converge faster | [§3.1](algorithms/ArtPieces.md#s3-1), [§3.2](algorithms/ArtPieces.md#s3-2), [§10](algorithms/SiteThemeGeneration.md#s10) |
+| Memoize parsed search queries on the raw string | [§1.1](algorithms/SiteSearch.md#s1-1) |
+| Aggregate reaction counts in SQL rather than shaping them in PHP | [§6.1](algorithms/CommentsReactions.md#s6-1) |
+| Rewrite only the rows whose position actually changed, and wrap the rewrite in a transaction | [§7.2](algorithms/ContentManagement.md#s7-2) |
+| Move the rate limiter's cleanup to cron, and return the count from the upsert itself | [§9.2](algorithms/SecurityInfrastructure.md#s9-2) |
+| Retry once when a reply was cut off by the output limit | [§11.4](algorithms/AiProviderClient.md#s11-4) |
+| Run hand-tracking inference on every second or third frame | [§12.5](algorithms/MovementSonification.md#s12-5) |
+| Batch the per-column schema probes into one call at bootstrap | [§14.4](algorithms/PlatformUtilities.md#s14-4) |
+
+**Tier 2 — real wins, but they change timing, caching or concurrency.
+Test hard.**
+
+| Improvement | Where |
+|---|---|
+| Fetch due feeds concurrently — the per-source isolation already makes this safe, and it is the single biggest wall-time win available | [§2.2](algorithms/Blog.md#s2-2) |
+| Honour HTTP caching so an unchanged feed skips parsing entirely | [§2.2](algorithms/Blog.md#s2-2) |
+| Deliver syndication legs concurrently, or queue them as background jobs | [§8](algorithms/Syndication.md#s8) |
+| Stream the collection archive instead of building it in memory, removing the size ceiling | [§5.1](algorithms/Collections.md#s5-1) |
+| Cache assembled export documents per (artwork, version) — they are immutable, so invalidation is trivial | [§3.3](algorithms/ArtPieces.md#s3-3) |
+| Size the live-render budget from measured frame time, not viewport width | [§4.5](algorithms/ImmersiveGallery.md#s4-5) |
+| Promote and demote live items as the camera moves — but give it hysteresis, or items near the boundary will thrash | [§4.7](algorithms/ImmersiveGallery.md#s4-7) |
+| Move live artwork rendering off the main thread with OffscreenCanvas | [§4](algorithms/ImmersiveGallery.md#s4) |
+| Smooth the hand landmarks before pitch mapping | [§12.5](algorithms/MovementSonification.md#s12-5) |
+
+**Tier 3 — do not start without explicit sign-off.** Each of these crosses
+one of the boundaries listed above.
+
+| Improvement | Why it needs sign-off | Where |
+|---|---|---|
+| Close the slug race by inserting and handling the duplicate-key error | Changes the write path for public URLs | [§7.1](algorithms/ContentManagement.md#s7-1) |
+| Move media out of database blobs onto disk or object storage | Schema *and* deployment *and* serving-path change | [§7.3](algorithms/ContentManagement.md#s7-3) |
+| Version the encryption keys so rotation becomes possible | Needs a re-encryption migration over live secrets | [§9.1](algorithms/SecurityInfrastructure.md#s9-1) |
+| Add PKCE to the OAuth flow | OAuth provider configuration | [§9.5](algorithms/SecurityInfrastructure.md#s9-5) |
+| Store excerpts in a column at save time instead of recomputing per render | Schema change | [§2.1](algorithms/Blog.md#s2-1) |
+| Paginate comment reads | Changes a public API contract | [§6.1](algorithms/CommentsReactions.md#s6-1) |
+| Replace the search fallback with an n-gram or prefix index | Index storage and write amplification, for a currently rare case | [§1.2](algorithms/SiteSearch.md#s1-2) |
+
+### Proposing a change
+
+1. Name the entry you are changing, by section number.
+2. State the measurement before, and the measurement after.
+3. State what behaviour you checked is unchanged, and how.
+4. Say which tier it is, and — for Tier 3 — get the sign-off first.
+5. Record it in `DECISIONS.md`.
