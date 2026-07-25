@@ -175,7 +175,11 @@ Analysis subsections use four fixed headings:
 
 ---
 
+<a id="s1"></a>
+
 ## 1. Site Search
+
+<a id="s1-1"></a>
 
 ### 1.1 Query parsing — `search_parse_query()` ([search.php](public/app/helpers/search.php))
 
@@ -219,6 +223,8 @@ Analysis subsections use four fixed headings:
   - Space — Total: O(t) for the deduplicated terms and phrases, t ≤ n.
     Simplified: **O(n)**, since t shares the same 200-character bound.
 
+<a id="s1-2"></a>
+
 ### 1.2 Hybrid FULLTEXT + LIKE retrieval — `search_like_recall_clause()`
 
 - **Role:** Core — backs STEP 5 of the Site Search pipeline recipe.
@@ -251,6 +257,8 @@ Analysis subsections use four fixed headings:
     tokens the query is **O(log R)**.
   - Space — Total: O(1) beyond the database's own result buffer; the clause
     is one fixed-size string built from s terms. Simplified: **O(1)**.
+
+<a id="s1-3"></a>
 
 ### 1.3 Snippet extraction and highlighting — `search_snippet()`
 
@@ -402,7 +410,7 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
 **Failure points**
 - *Fail-closed* (it stops rather than guessing): if a deployment has drifted
   and the FULLTEXT index is missing, STEP 5 raises a database error. The fix
-  is the schema-convergence script (§9.6).
+  is the schema-convergence script ([§9.6](#s9-6)).
 
 **Efficiency**
 - Parsing costs O(n) in query length n — two passes, no database access.
@@ -424,12 +432,16 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
 
 ---
 
+<a id="s2"></a>
+
 ## 2. Blog
+
+<a id="s2-1"></a>
 
 ### 2.1 Excerpt generation — `seo_excerpt()` ([seo.php](public/app/helpers/seo.php)), `buildPostExcerpt()` ([ContentHelpers.php](public/app/lib/syndication/ContentHelpers.php))
 
 - **Role:** Core — used by the Authored post pipeline recipe, and by
-  syndication (§8) when composing a post's summary.
+  syndication ([§8](#s8)) when composing a post's summary.
 - **Type:** Brute-force text truncation.
 - **Language:** PHP
 - **What it does:** Turns a post's HTML body into the short plain-text summary
@@ -455,6 +467,8 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
     Simplified: **O(n)**.
   - Space — Total: O(n) for the stripped intermediate string; the excerpt
     itself is bounded, so O(1). Simplified: **O(n)**.
+
+<a id="s2-2"></a>
 
 ### 2.2 Feed ingestion (RSS/Atom import) — [feed-ingest.php](public/app/helpers/feed-ingest.php)
 
@@ -496,18 +510,20 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
     next source, plus O(1) per item since nothing accumulates.
     Simplified: **O(x)**.
 
+<a id="s2-3"></a>
+
 ### 2.3 Category slug uniqueness — `unique_category_slug()` ([slugify.php](public/app/helpers/slugify.php))
 
-- **Role:** Helper — supports §7.1 "Slug generation with collision probing",
+- **Role:** Helper — supports [§7.1](#s7-1) "Slug generation with collision probing",
   which is the same function shared by every content type that has a slug.
-- **Type:** See §7.1.
+- **Type:** See [§7.1](#s7-1).
 - **Language:** PHP
 - **What it does:** Gives a blog category a unique web address. This is the
-  same algorithm as §7.1, applied to categories.
-- **Logic:** See §7.1 — nothing here differs.
-- **Data Structures:** See §7.1.
-- **Libraries:** See §7.1.
-- **Complexity:** Identical to §7.1, being the same function. See that entry
+  same algorithm as [§7.1](#s7-1), applied to categories.
+- **Logic:** See [§7.1](#s7-1) — nothing here differs.
+- **Data Structures:** See [§7.1](#s7-1).
+- **Libraries:** See [§7.1](#s7-1).
+- **Complexity:** Identical to [§7.1](#s7-1), being the same function. See that entry
   for the Time and Space breakdown.
 
 ### Recipe Overview — Feed import pipeline
@@ -685,10 +701,10 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
 
 **Edge cases**
 - Feed-imported posts flow through the same downstream legs but carry
-  `source_feed_id`, which changes syndication's footer decision (§8).
+  `source_feed_id`, which changes syndication's footer decision ([§8](#s8)).
 
 **Failure points**
-- Inherits the slug race from ContentMgmt.Slug (§7 Analysis); no failure
+- Inherits the slug race from ContentMgmt.Slug ([§7](#s7) Analysis); no failure
   modes of its own beyond ordinary save errors.
 
 **Efficiency**
@@ -702,19 +718,23 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
 
 ---
 
+<a id="s3"></a>
+
 ## 3. Art Pieces (AI art pipelines)
 
-> **§3 numbering note (pilot restructure):** this section's entries were
+> **[§3](#s3) numbering note (pilot restructure):** this section's entries were
 > renumbered from a flat 3.1–3.11 list into a Core/Helper hierarchy. Old →
 > new: 3.1→3.1, 3.2→3.1.1, 3.3→3.2, 3.4→3.3, 3.5→3.3.1, 3.6→3.1.2,
-> 3.7→3.3.2, 3.8→3.3.3, 3.9→3.3.4, 3.10→3.4, 3.11→3.5. Every `§3.X`
+> 3.7→3.3.2, 3.8→3.3.3, 3.9→3.3.4, 3.10→3.4, 3.11→3.5. Every `[§3](#s3).X`
 > reference elsewhere in this file has been updated to match.
+
+<a id="s3-1"></a>
 
 ### 3.1 Bounded generate-validate-repair loop — [PiecesAdminController.php](public/app/controllers/Admin/PiecesAdminController.php), [art-piece-generation.php](public/app/helpers/art-piece-generation.php)
 
 - **Role:** Core — backs the "AI Art Piece Generation pipeline" recipe.
-- **Sub-algorithms:** §3.1.1 Media-reference validation; §3.1.2
-  Purpose-domain scoping (shared with §3.2).
+- **Sub-algorithms:** [§3.1.1](#s3-1-1) Media-reference validation; [§3.1.2](#s3-1-2)
+  Purpose-domain scoping (shared with [§3.2](#s3-2)).
 - **Type:** Randomized (the AI's output varies) inside a bounded retry loop.
 - **Language:** PHP
 - **What it does:** Asks an AI to write the code for an artwork, checks
@@ -749,24 +769,26 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     is not a **Stack**)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: makes the AI request, through
-    `AiProviderClient` (§11).
+    `AiProviderClient` ([§11](#s11)).
   - **None — vanilla PHP**: `preg_match` and `preg_match_all` pull the code
     blocks out of the reply.
 - **Complexity:**
   - Time — Total: O(A·(L + c)), where A ≤ 5 is the attempt cap, L is how
     long the AI takes to answer (set by the network and the model, treated
     as a fixed cost per attempt), and c is the cost of checking the code,
-    which grows with its length. c includes §3.1.1's check and, on
-    regenerate requests, §3.1.2's; both are derived in their own entries.
+    which grows with its length. c includes [§3.1.1](#s3-1-1)'s check and, on
+    regenerate requests, [§3.1.2](#s3-1-2)'s; both are derived in their own entries.
     Simplified: **O(A)** — at most five calls to a slow black box. The
     logic around it costs almost nothing by comparison.
   - Space — Total: O(A·c) to keep each attempt's code and failure message
     for the next request; in practice only the current and previous attempt
     are held at once. Simplified: **O(c)**.
 
+<a id="s3-1-1"></a>
+
 ### 3.1.1 Media-reference validation — `validate_art_piece_prompted_media_refs()` and friends
 
-- **Role:** Helper — supports §3.1 "Bounded generate-validate-repair loop",
+- **Role:** Helper — supports [§3.1](#s3-1) "Bounded generate-validate-repair loop",
   as the media half of its checking step.
 - **Type:** Searching (pattern matching) plus an allowlist membership check.
 - **Language:** PHP
@@ -800,10 +822,12 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Space — Total: O(a + r), for the allowlist (a entries) and the
     references pulled out (r). Simplified: **O(a + r)**.
 
+<a id="s3-1-2"></a>
+
 ### 3.1.2 Purpose-domain scoping — `art_piece_purpose_domain_header()` / `art_piece_normalize_purpose_domain()` / `art_piece_elide_out_of_scope_refs()` ([art-piece-generation.php](public/app/helpers/art-piece-generation.php))
 
-- **Role:** Helper — supports §3.1 "Bounded generate-validate-repair loop"
-  on regenerate requests, and §3.2 "Refinement patch application" on every
+- **Role:** Helper — supports [§3.1](#s3-1) "Bounded generate-validate-repair loop"
+  on regenerate requests, and [§3.2](#s3-2) "Refinement patch application" on every
   refinement.
 - **Type:** Three-way selector plus a cautious find-and-replace rewrite.
 - **Language:** PHP
@@ -843,11 +867,13 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     runs in sound-only mode. Simplified: **O(n)**.
   - Space — Total: O(n) for the rewritten request text. Simplified: **O(n)**.
 
+<a id="s3-2"></a>
+
 ### 3.2 Refinement patch application — `art_piece_apply_refine_patches()` / `art_piece_find_patch_match()`
 
 - **Role:** Core — backs the "AI Art Piece Refinement pipeline" recipe.
-- **Sub-algorithms:** none of its own; it uses §3.1.2 Purpose-domain
-  scoping, shared with §3.1.
+- **Sub-algorithms:** none of its own; it uses [§3.1.2](#s3-1-2) Purpose-domain
+  scoping, shared with [§3.1](#s3-1).
 - **Type:** String searching, with a fallback matcher that ignores spacing.
 - **Language:** PHP
 - **What it does:** Applies the AI's proposed find-and-replace edits to an
@@ -867,7 +893,7 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     document.
 - **Characteristics:**
   - It refuses on purpose rather than guessing between candidate locations.
-  - A refusal goes back to the repair loop (§3.1) with a corrective message.
+  - A refusal goes back to the repair loop ([§3.1](#s3-1)) with a corrective message.
   - Only spacing is interchangeable; every real word and symbol must match.
   - So it can only ever replace the intended text, or nothing at all.
 - **Data Structures:**
@@ -892,13 +918,15 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Space — Total: O(m) per edit for its pattern, released afterwards, plus
     O(n) for the document being spliced. Simplified: **O(n)**.
 
+<a id="s3-3"></a>
+
 ### 3.3 Piece rendering and export — [piece-render.php](public/app/helpers/piece-render.php)
 
 - **Role:** Core — backs the "AI Art Piece Rendering / export pipeline"
   recipe.
-- **Sub-algorithms:** §3.3.1 Canvas capture and blank detection; §3.3.2
-  Export media reference resolution; §3.3.3 Shared view-state
-  encode/decode (also used by §4); §3.3.4 Downloader-bounded ZIP features.
+- **Sub-algorithms:** [§3.3.1](#s3-3-1) Canvas capture and blank detection; [§3.3.2](#s3-3-2)
+  Export media reference resolution; [§3.3.3](#s3-3-3) Shared view-state
+  encode/decode (also used by [§4](#s4)); [§3.3.4](#s3-3-4) Downloader-bounded ZIP features.
 - **Type:** Document assembly, built up in parts: document, then imports,
   then runtime, then bootstrap, then the artwork's own code.
 - **Language:** PHP
@@ -916,7 +944,7 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     references between compiled files.
   - Rewrite `cms-media:` references through a resolver
     (`piece_export_rewrite_media_refs()`) so the download carries its own
-    images (§3.3.2).
+    images ([§3.3.2](#s3-3-2)).
 - **Logic — the module-syntax guard:** The bundled libraries ship as ES
   modules but have to run as plain scripts, so the conversion is checked
   rather than assumed:
@@ -971,17 +999,19 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     rewritten (a fixed ~3 converters, each costing O(v) for its own source
     length v), f is the number of packaged files, and n is the total amount
     of text checked in the final walk. n also absorbs the sub-algorithms'
-    costs: §3.3.1's capture check, §3.3.2's O(L + r) harvest and lookup,
-    §3.3.3's O(1) view state, and §3.3.4's O(1) voice narrowing, each
+    costs: [§3.3.1](#s3-3-1)'s capture check, [§3.3.2](#s3-3-2)'s O(L + r) harvest and lookup,
+    [§3.3.3](#s3-3-3)'s O(1) view state, and [§3.3.4](#s3-3-4)'s O(1) voice narrowing, each
     bounded in its own entry. Simplified: **O(n)** — the final text check
     dominates for typical bundles, since v is small and fixed per
     converter.
   - Space — Total: O(n) to hold the assembled document and bundle text in
     memory while it is transformed and checked. Simplified: **O(n)**.
 
+<a id="s3-3-1"></a>
+
 ### 3.3.1 Canvas export with paint-readiness polling and blank detection — [public-piece-download.js](public/assets/js/public-piece-download.js), [admin-piece-capture.js](public/assets/js/admin-piece-capture.js), embedded copies emitted by [piece-render.php](public/app/helpers/piece-render.php)
 
-- **Role:** Helper — supports §3.3 "Piece rendering and export", providing
+- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export", providing
   the PNG capture used by both the live site and downloaded copies.
 - **Type:** A bounded retry loop plus a statistical blank-frame test.
 - **Language:** JavaScript
@@ -1030,9 +1060,11 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Space — Total: O(p) for the pixel sample, released after each retry.
     Simplified: **O(1)**, as p is a fixed sample size.
 
+<a id="s3-3-2"></a>
+
 ### 3.3.2 Export media reference resolution — `piece_export_collect_media_refs()` / `piece_export_resolve_media_ref()` / `piece_export_media_zip_path()` ([piece-render.php](public/app/helpers/piece-render.php))
 
-- **Role:** Helper — supports §3.3 "Piece rendering and export", finding
+- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export", finding
   and packaging every image or model a download needs.
 - **Type:** Pattern harvest, then a multi-way lookup, then filename
   collision probing.
@@ -1050,7 +1082,7 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     media asset by id. Anything that cannot be found throws.
   - Give each asset a path inside the bundle of `media/{kind}-{id}.{ext}`.
     If that name is taken, try `-2`, then `-3`, and so on until one is
-    free — the same idea as making a URL slug unique (§7.1), applied to
+    free — the same idea as making a URL slug unique ([§7.1](#s7-1)), applied to
     filenames.
   - Work out the file extension with `piece_export_filename_extension()`:
     from the original filename where possible, otherwise from a fixed
@@ -1081,7 +1113,7 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Entirely predictable.
   - A reference that cannot be found stops the export (*fail-closed*).
   - The collection bundle deliberately differs: it substitutes a placeholder
-    instead (§5).
+    instead ([§5](#s5)).
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
@@ -1112,10 +1144,12 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Space — Total: O(d) for the parsed document held during the rewrite.
     Simplified: **O(d)**.
 
+<a id="s3-3-3"></a>
+
 ### 3.3.3 Shared view-state encode/decode with sanitization — `piece_export_decode_view_state()` / `piece_export_sanitize_view_state()` ([piece-render.php](public/app/helpers/piece-render.php)); `readViewVector()` / `shellViewState()` / `encodeViewState()` ([immersive-gallery.js](public/assets/js/immersive-gallery.js))
 
-- **Role:** Helper — supports §3.3 "Piece rendering and export" for
-  downloads, and is used directly by §4's shareable camera links and by the
+- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export" for
+  downloads, and is used directly by [§4](#s4)'s shareable camera links and by the
   immersive collection view.
 - **Type:** A validation chain: decode first, then clamp everything into
   range.
@@ -1160,9 +1194,11 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Space — Total: O(1) — the state has the same shape whatever the input.
     Simplified: **O(1)**.
 
+<a id="s3-3-4"></a>
+
 ### 3.3.4 Downloader-bounded ZIP features — `piece_export_apply_requested_voices()` ([piece-render.php](public/app/helpers/piece-render.php)); live controls in [show.php](public/app/views/pieces/show.php) and [immersive/piece.php](public/app/views/immersive/piece.php)
 
-- **Role:** Helper — supports §3.3 "Piece rendering and export", narrowing
+- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export", narrowing
   what goes into a download to what the visitor asked for.
 - **Type:** An allowlisted set intersection, applied to a throwaway copy.
 - **Language:** PHP
@@ -1186,7 +1222,7 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
   - Use the Hand-tracking choice to decide whether to include the roughly
     19 MB MediaPipe payload.
 - **Logic — differences between surfaces:** Immersive downloads also carry
-  the checked camera position from §3.3.3. An already-downloaded offline
+  the checked camera position from [§3.3.3](#s3-3-3). An already-downloaded offline
   copy offers PNG capture only — the bundle it came from is the finished
   article, and it does not try to build another ZIP in the browser.
 - **Characteristics:**
@@ -1208,11 +1244,13 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     the input controls.
   - Space — Total: O(v) for the narrowed copy. Simplified: **O(1)**.
 
+<a id="s3-4"></a>
+
 ### 3.4 Piece control capability contract — `piece_sound_capability_contract()` ([piece-render.php](public/app/helpers/piece-render.php))
 
 - **Role:** Core — cross-cutting. It is consumed by the live regular and
-  immersive views, by export assembly (§3.3), and by the sound engine
-  (§12), so it belongs at the top level rather than under any one of them.
+  immersive views, by export assembly ([§3.3](#s3-3)), and by the sound engine
+  ([§12](#s12)), so it belongs at the top level rather than under any one of them.
 - **Type:** A capability table, derived from engine and configuration.
 - **Language:** PHP
 - **What it does:** Decides, in one place, which controls an artwork should
@@ -1290,11 +1328,13 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
     Simplified: **O(1)**.
   - Space — Total: O(1) — one descriptor of fixed shape. Simplified: **O(1)**.
 
+<a id="s3-5"></a>
+
 ### 3.5 Piece stage reuse, local-media inlining, and hand navigation
 
 - **Role:** Core (shared infrastructure) — no numbered recipe of its own.
   It supports live regular and immersive viewing, embeds, and hand and room
-  navigation across §3 and §4.
+  navigation across [§3](#s3) and [§4](#s4).
 - **Type:** Shared surface reuse, plus an asset-embedding rewrite and an
   input mapping.
 - **Language:** PHP + JavaScript
@@ -1510,7 +1550,7 @@ STEP 7 — STORE                  // only checked code ever reaches here
 - Persist failed attempts' messages per piece for offline prompt tuning;
   storage cost only.
 - Surface sonic-coercion decisions to the admin (e.g. "requested 'harp' →
-  using plucksynth") instead of coercing silently (§12); UI-only change.
+  using plucksynth") instead of coercing silently ([§12](#s12)); UI-only change.
 
 ### Recipe Overview — AI Art Piece Refinement pipeline
 
@@ -1734,7 +1774,11 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
 
 ---
 
+<a id="s4"></a>
+
 ## 4. Immersive Gallery / Exhibits ([immersive-gallery.js](public/assets/js/immersive-gallery.js))
+
+<a id="s4-1"></a>
 
 ### 4.1 Mounted-artwork layout — `computeMountedArtworkLayout()`, `computeExhibitGridCenterY()`
 
@@ -1765,9 +1809,11 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     plain numbers. Simplified: **O(1)**.
   - Space — Total: O(1) — one fixed-size result. Simplified: **O(1)**.
 
+<a id="s4-2"></a>
+
 ### 4.2 Camera auto-fit — `fitMountedGalleryCamera()`, `computeThreeAutoFitView()`
 
-- **Role:** Core — used directly for gallery framing, and again by §4.8 once
+- **Role:** Core — used directly for gallery framing, and again by [§4.8](#s4-8) once
   it has isolated the subject.
 - **Type:** Geometric optimisation, solved directly.
 - **Language:** JavaScript
@@ -1792,6 +1838,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     check. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s4-3"></a>
+
 ### 4.3 Keyboard/orbit navigation — `computeOrbitKeyboardMotion()`, `createKeyboardNavigation()`
 
 - **Role:** Core — backs the navigation step of the Immersive viewing pipeline.
@@ -1809,7 +1857,7 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     window loses focus so a key cannot get stuck down.
 - **Logic — why arrow keys only:** `disableAFrameWASD()` — here and in
   piece-runtime.js — switches off A-Frame's built-in `wasd-controls`. That
-  keeps the letter keys free for the sonification piano (§12). The two
+  keeps the letter keys free for the sonification piano ([§12](#s12)). The two
   keyboard consumers are separated by which keys they claim, rather than by
   which one has focus.
 - **Characteristics:**
@@ -1826,6 +1874,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Time — Total: O(k) per frame for k = number of keys held, each a constant
     vector operation. Since k ≤ 4, this is **O(1)** per frame.
   - Space — Total: O(k) for the held-key set. Simplified: **O(1)**.
+
+<a id="s4-4"></a>
 
 ### 4.4 Floor click-to-walk — `createFloorClickNavigation()`
 
@@ -1858,9 +1908,11 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     Simplified: **O(f)** for the whole movement, **O(1)** per frame.
   - Space — Total: O(1) — one destination vector. Simplified: **O(1)**.
 
+<a id="s4-5"></a>
+
 ### 4.5 Progressive live-render budgeting — `getProgressiveExhibitLiveBudget()`
 
-- **Role:** Core — decides the budget k that §4.7 then spends.
+- **Role:** Core — decides the budget k that [§4.7](#s4-7) then spends.
 - **Type:** Greedy resource allocation.
 - **Language:** JavaScript
 - **What it does:** Decides how many artworks in a room can run live at once
@@ -1881,6 +1933,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Time — Total: O(1) — k comes from the viewport width and a flag by fixed
     arithmetic, never from the item count. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
+
+<a id="s4-6"></a>
 
 ### 4.6 Presentation-surface letterboxing — `drawContainedIntoPresentationSurface()`
 
@@ -1911,9 +1965,11 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Space — Total: O(1) beyond the destination surface — no extra buffer is
     allocated. Simplified: **O(1)**.
 
+<a id="s4-7"></a>
+
 ### 4.7 Greedy live-slot selection — `selectProgressiveExhibitSlots()`
 
-- **Role:** Core — spends the budget §4.5 decided, choosing which artworks
+- **Role:** Core — spends the budget [§4.5](#s4-5) decided, choosing which artworks
   run live.
 - **Type:** Greedy selection, by sorting on weighted distance.
 - **Language:** JavaScript
@@ -1925,7 +1981,7 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Weight the depth component down by ×0.35, because on a wall, being far
     to the side matters more than being far back.
   - Sort those distances ascending.
-  - Take the first k, where k is §4.5's budget, as the live set.
+  - Take the first k, where k is [§4.5](#s4-5)'s budget, as the live set.
   - Ignore items that are not artworks, and items with no centre — they never
     compete for a slot.
 - **Characteristics:**
@@ -1936,7 +1992,7 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Language: JavaScript
   - Type: Composite
   - *(the distance-tagged items being sorted — note this is a full sort, not a
-    **Heap**; see [Data Structures § Heap](#heap--priority-queue))*
+    **Heap**; see [Data Structures § Heap](#heap))*
   - Data Structure: **Hash Table**
   - Language: JavaScript
   - Type: Composite
@@ -1951,10 +2007,12 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Space — Total: O(n) for the distance-tagged array being sorted.
     Simplified: **O(n)**.
 
+<a id="s4-8"></a>
+
 ### 4.8 Auto-fit subject isolation — `autoFitCamera()`
 
 - **Role:** Core — decides what the camera should frame, then hands the
-  answer to §4.2 to position it.
+  answer to [§4.2](#s4-2) to position it.
 - **Type:** Filtered spatial aggregation — a bounding-box union, with
   exclusion rules.
 - **Language:** JavaScript
@@ -1972,7 +2030,7 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Skip oversized geometry — anything 30 world units or more on any
     dimension, or 15 for planes.
   - Feed the surviving union's centre and size to `computeThreeAutoFitView`
-    (§4.2), and derive the near and far planes from the resulting distance.
+    ([§4.2](#s4-2)), and derive the near and far planes from the resulting distance.
   - If the artwork already placed its own camera, only recentre the orbit
     target and leave the camera where it is.
 - **Logic — the duplicated sibling:** a deliberately duplicated `autoFit()`
@@ -1998,6 +2056,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     threshold). Simplified: **O(o)**.
   - Space — Total: O(1) beyond the walk — it keeps a running minimum and
     maximum, not a list of every object. Simplified: **O(1)**.
+
+<a id="s4-9"></a>
 
 ### 4.9 Art-piece HTML sanitization and proxy-canvas mounting — `sanitizeArtPieceHtml()`, `normalizeCmsMediaPath()`
 
@@ -2045,6 +2105,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     once, **O(P)** per repainted frame.
   - Space — Total: O(n) for the rewritten document. Simplified: **O(n)**.
 
+<a id="s4-10"></a>
+
 ### 4.10 3D model loading via instrumented runtime — GLTFLoader wiring
 
 - **Role:** Core — the capability contract that lets generated code load 3D
@@ -2061,8 +2123,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
     `new THREE.GLTFLoader().load('/media/{id}', …)` without any `import` or
     `fetch` of its own, both of which remain banned.
   - Which model URLs are allowed at all is still decided by the allowlist
-    check in §3.1.1.
-  - For offline downloads, substitute blob-URL module sources (§3.3), so the
+    check in [§3.1.1](#s3-1-1).
+  - For offline downloads, substitute blob-URL module sources ([§3.3](#s3-3)), so the
     same code runs with no network at all.
 - **Characteristics:**
   - Capabilities flow *to* code that has already been checked, never the
@@ -2081,6 +2143,8 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Space — Total: O(1) for the wiring. The loaded model's memory is the
     model's own size, which is unrelated to this algorithm.
     Simplified: **O(1)**.
+
+<a id="s4-11"></a>
 
 ### 4.11 Collection slideshow suspension — `suspendPresentation()`, `resumePresentation()`
 
@@ -2117,11 +2181,13 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - **Three.js**: the renderer and contexts being released and restored.
 - **Complexity:**
   - Time — Total: O(k) for k = live slots being released or restored, which
-    is bounded by §4.5's budget rather than by the size of the exhibit.
+    is bounded by [§4.5](#s4-5)'s budget rather than by the size of the exhibit.
     Simplified: **O(k)**, and since k is a small budgeted constant,
     effectively **O(1)**.
   - Space — Total: O(1) beyond the existing slot state — one epoch counter
     and one saved camera and selection snapshot. Simplified: **O(1)**.
+
+<a id="s4-12"></a>
 
 ### 4.12 Active collection sound ownership — `bindWallAudioController()`
 
@@ -2156,7 +2222,7 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
   - Type: Composite
   - *(the saved owner record kept while a slideshow is open)*
 - **Libraries:**
-  - **Tone.js**: the sound engine each controller drives (§12.3).
+  - **Tone.js**: the sound engine each controller drives ([§12.3](#s12-3)).
 - **Complexity:**
   - Time — Total: O(1) per handover — dispose the old controller, build at
     most one replacement, reapply the stored mute flag. None of this depends
@@ -2300,13 +2366,13 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
   until they tap "enable sound". Tone.js loads only at that point, and if
   that load fails, rendering is unaffected — the same fail-open shape as the
   gyroscope gate. Focus handling, offline parity, and the full mapping are
-  covered in §12.
+  covered in [§12](#s12).
 - Typing in a form field is ignored, and losing window focus clears the held
   keys, so the camera never moves by accident and keys never stick.
 - Toolbar controls: PNG capture is a standalone, always-visible screenshot
   button (`screenshot_action` in immersive-chrome.php). Live artwork surfaces
   pair it with a ZIP menu holding the downloader's Keyboard and Hand-tracking
-  choices from §3.3.4, plus an explicit final download action. Already-
+  choices from [§3.3.4](#s3-3-4), plus an explicit final download action. Already-
   downloaded surfaces offer PNG only. Both controls sit upper-left, respect
   the device's safe area, and stay put when the regular view goes fullscreen.
 
@@ -2327,7 +2393,7 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
 **Potential improvements**
 - Make the live budget dynamic: promote/demote items as the camera moves
   (distance-sorted priority queue) rather than fixing k at load; smoother
-  close-up experience, adds texture-swap churn. If added, give §4.7's
+  close-up experience, adds texture-swap churn. If added, give [§4.7](#s4-7)'s
   selection hysteresis (a promote threshold tighter than the demote
   threshold) so items near the budget boundary don't thrash between live
   and static as the camera drifts.
@@ -2338,7 +2404,11 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
 
 ---
 
+<a id="s5"></a>
+
 ## 5. Collections (downloads / bundling)
+
+<a id="s5-1"></a>
 
 ### 5.1 Bundle assembly — `collection_export_bundle()`, `collection_export_build_manifest()` ([piece-render.php](public/app/helpers/piece-render.php))
 
@@ -2354,12 +2424,12 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
   - Build each part separately.
   - Combine them all into a single archive.
   - Rewrite media URLs to point inside the bundle, using the same resolver
-    pattern as §3.3.
+    pattern as [§3.3](#s3-3).
 - **Characteristics:**
   - The same collection always produces the same bundle.
   - The output must run standalone with no network — that requirement is the
     whole point of the algorithm.
-  - Unlike the single-artwork path (§3.3.2), a media reference that cannot be
+  - Unlike the single-artwork path ([§3.3.2](#s3-3-2)), a media reference that cannot be
     resolved becomes a placeholder here rather than stopping the download.
     That difference is deliberate: one missing asset should not cost a
     visitor the entire collection.
@@ -2376,16 +2446,18 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
   - **None — vanilla PHP**: `ZipArchive` (built in) writes the archive.
 - **Complexity:**
   - Time — Total: O(i·(p + m)) for i items, each costing O(p) to generate its
-    payload and O(m) to resolve its media references (§3.3.2's per-item cost),
+    payload and O(m) to resolve its media references ([§3.3.2](#s3-3-2)'s per-item cost),
     plus O(f) for the fixed runtime and README files, which do not depend on
     item count. Simplified: **O(i·(p + m))** — linear in collection size.
   - Space — Total: O(i·(p + m)) — every item's payload and media are held in
     memory during assembly, before the archive is written.
     Simplified: **O(i·(p + m))**.
 
+<a id="s5-2"></a>
+
 ### 5.2 Exhibit-wall grid in exports — `collection_export_document()`
 
-- **Role:** Helper — supports §5.1 "Bundle assembly", laying the downloaded
+- **Role:** Helper — supports [§5.1](#s5-1) "Bundle assembly", laying the downloaded
   collection out as a gallery wall.
 - **Type:** Grid layout, filled row by row.
 - **Language:** PHP
@@ -2394,7 +2466,7 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
 - **Logic:**
   - Give each item a `(row, col)` position, filling row by row across a
     `rows × cols` wall.
-  - Mount them through the shared immersive runtime (§4), rather than a
+  - Mount them through the shared immersive runtime ([§4](#s4)), rather than a
     separate one built for downloads.
 - **Characteristics:**
   - Reusing the immersive runtime is what keeps a downloaded collection
@@ -2526,7 +2598,11 @@ STEP 4 — ARCHIVE                // combine everything into one file
 
 ---
 
+<a id="s6"></a>
+
 ## 6. Comments & Reactions
+
+<a id="s6-1"></a>
 
 ### 6.1 Comment retrieval and shaping — [Comment.php](public/app/models/Comment.php)
 
@@ -2558,9 +2634,11 @@ STEP 4 — ARCHIVE                // combine everything into one file
     set dominates.
   - Space — Total: O(c) for the shaped result. Simplified: **O(c)**.
 
+<a id="s6-2"></a>
+
 ### 6.2 Ownership check — `comment_belongs_to_current_actor()` ([auth.php](public/app/helpers/auth.php))
 
-- **Role:** Helper — supports §6.3 "Soft-delete / restore lifecycle" and the
+- **Role:** Helper — supports [§6.3](#s6-3) "Soft-delete / restore lifecycle" and the
   edit path, deciding whether the current visitor may act on a comment.
 - **Type:** Predicate — a yes-or-no decision.
 - **Language:** PHP
@@ -2587,6 +2665,8 @@ STEP 4 — ARCHIVE                // combine everything into one file
     comparisons. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s6-3"></a>
+
 ### 6.3 Soft-delete / restore lifecycle — `softDelete()` / `restore()` / trash queries
 
 - **Role:** Core — backs the delete and restore steps of the Comment
@@ -2611,7 +2691,7 @@ STEP 4 — ARCHIVE                // combine everything into one file
   - **PDO** (built into PHP): the single-row update, and the filtered reads.
 - **Complexity:**
   - Time — Total: O(1) for the single-row timestamp change. Listing the trash
-    costs O(log R + c), the same indexed-filter pattern as §6.1.
+    costs O(log R + c), the same indexed-filter pattern as [§6.1](#s6-1).
     Simplified: **O(1)** per transition.
   - Space — Total: O(1) — no storage beyond the existing timestamp column.
     Simplified: **O(1)**.
@@ -2727,12 +2807,16 @@ STEP 5 — MUTATE                 // the state machine: active ⇄ trashed
 
 ---
 
+<a id="s7"></a>
+
 ## 7. Content Management (shared by Blog, Pieces, Pages, Exhibits, Collections)
+
+<a id="s7-1"></a>
 
 ### 7.1 Slug generation with collision probing — `slugify()`, `unique_*_slug()` ([slugify.php](public/app/helpers/slugify.php))
 
 - **Role:** Core — backs the Path Slug pipeline recipe, and is the shared
-  slug algorithm behind §2.3 and every other content type with a web address.
+  slug algorithm behind [§2.3](#s2-3) and every other content type with a web address.
 - **Type:** Normalisation, then brute-force probing for a free name.
 - **Language:** PHP
 - **What it does:** Turns a title into a clean web address, and makes sure no
@@ -2767,6 +2851,8 @@ STEP 5 — MUTATE                 // the state machine: active ⇄ trashed
     almost always 0.
   - Space — Total: O(s) for the normalised string. Simplified: **O(s)**.
 
+<a id="s7-2"></a>
+
 ### 7.2 Manual reordering — `reorder_shift_position()` ([reorder.php](public/app/helpers/reorder.php))
 
 - **Role:** Core — backs the Content Reordering pipeline recipe.
@@ -2795,6 +2881,8 @@ STEP 5 — MUTATE                 // the state machine: active ⇄ trashed
   - Time — Total: O(n) across n active rows — load, splice, and rewrite
     `sort_order`, which is one write per row. Simplified: **O(n)**.
   - Space — Total: O(n) for the in-memory list of ids. Simplified: **O(n)**.
+
+<a id="s7-3"></a>
 
 ### 7.3 Upload validation — `upload_media()` ([upload.php](public/app/helpers/upload.php))
 
@@ -2827,7 +2915,7 @@ STEP 5 — MUTATE                 // the state machine: active ⇄ trashed
   - mp3, ogg, and wav go through the normal content-sniffed allowlist, since
     audio formats identify themselves reliably where models do not.
   - Cap: 32 MB. Gated on the `media_audio` feature flag.
-  - These feed the sonification ambient sample (§12.7).
+  - These feed the sonification ambient sample ([§12.7](#s12-7)).
 - **Characteristics:**
   - Trusting content over the browser's claim is what stops a renamed file
     slipping through.
@@ -2849,6 +2937,8 @@ STEP 5 — MUTATE                 // the state machine: active ⇄ trashed
     the move; **O(1)** for the decision logic itself.
   - Space — Total: O(b) for the sniff buffer. The file is streamed, never
     held in memory twice. Simplified: **O(1)**.
+
+<a id="s7-4"></a>
 
 ### 7.4 Navigation feature-gating — `ah_navigation_apply_feature_gating()` ([navigation.php](public/app/helpers/navigation.php))
 
@@ -3185,7 +3275,11 @@ STEP 5 — REWRITE                // renumber everything, tidily
 
 ---
 
+<a id="s8"></a>
+
 ## 8. Syndication (outbound to social/blog platforms) — [lib/syndication](public/app/lib/syndication)
+
+<a id="s8-1"></a>
 
 ### 8.1 Platform-specific post composition — `buildSocialPostText()` ([ContentHelpers.php](public/app/lib/syndication/ContentHelpers.php))
 
@@ -3220,6 +3314,8 @@ STEP 5 — REWRITE                // renumber everything, tidily
     Simplified: **O(n)**.
   - Space — Total: O(L) for the output, where L is that platform's character
     limit — a small constant. Simplified: **O(1)**.
+
+<a id="s8-2"></a>
 
 ### 8.2 Adapter dispatch — `AdapterFactory` + per-platform adapters
 
@@ -3383,7 +3479,11 @@ STEP 3 — PER-CONNECTION DELIVERY
 
 ---
 
+<a id="s9"></a>
+
 ## 9. Security & Infrastructure (supports every function above)
+
+<a id="s9-1"></a>
 
 ### 9.1 Authenticated encryption — `encrypt_string()` / `decrypt_string()` ([encryption.php](public/app/helpers/encryption.php))
 
@@ -3426,10 +3526,12 @@ STEP 3 — PER-CONNECTION DELIVERY
   - Space — Total: O(n) for the output; the IV and tag are fixed sizes added
     to it. Simplified: **O(n)**.
 
+<a id="s9-2"></a>
+
 ### 9.2 Fixed-window rate limiting — `rate_limit_consume()` ([rate-limit.php](public/app/helpers/rate-limit.php))
 
 - **Role:** Core — backs the Rate-limit gate pipeline recipe, and guards
-  every paid AI call (§3.1, §3.2, §10) before any money is spent.
+  every paid AI call ([§3.1](#s3-1), [§3.2](#s3-2), [§10](#s10)) before any money is spent.
 - **Type:** Counting, over fixed time windows.
 - **Language:** PHP
 - **What it does:** Stops one person from making too many expensive requests
@@ -3448,7 +3550,7 @@ STEP 3 — PER-CONNECTION DELIVERY
   - `ai_refine_piece`: 6 per 15 minutes.
   - `ai_process_text`: 12 per 15 minutes.
   - `ai_describe_image`: 12 per 15 minutes.
-  - The OAuth scopes listed in §9.5.
+  - The OAuth scopes listed in [§9.5](#s9-5).
   - Anything unrecognised: 10 per 5 minutes.
 - **Characteristics:**
   - The atomic upsert removes the read-then-write race, which is what makes
@@ -3472,9 +3574,11 @@ STEP 3 — PER-CONNECTION DELIVERY
   - Space — Total: O(1) per active bucket — one counter row per scope,
     subject and window, cleaned up after it expires. Simplified: **O(1)**.
 
+<a id="s9-3"></a>
+
 ### 9.3 Privacy-preserving subject hashing — `operational_subject_hash()` ([audit-log.php](public/app/helpers/audit-log.php))
 
-- **Role:** Helper — supports §9.2 "Fixed-window rate limiting" and the audit
+- **Role:** Helper — supports [§9.2](#s9-2) "Fixed-window rate limiting" and the audit
   log, letting both identify a repeat subject without storing who they are.
 - **Type:** Keyed cryptographic hashing, in the style of an HMAC.
 - **Language:** PHP
@@ -3499,6 +3603,8 @@ STEP 3 — PER-CONNECTION DELIVERY
     single pass. Simplified: **O(n)**, and effectively **O(1)**, since n is a
     short fixed-format string.
   - Space — Total: O(1) — a fixed-size digest. Simplified: **O(1)**.
+
+<a id="s9-4"></a>
 
 ### 9.4 Audit-log redaction — `audit_log_redact_value()` / `audit_log_redact_array()`
 
@@ -3531,6 +3637,8 @@ STEP 3 — PER-CONNECTION DELIVERY
   - Space — Total: O(d) for the recursion depth d, plus O(m) for the redacted
     copy. Simplified: **O(m)**.
 
+<a id="s9-5"></a>
+
 ### 9.5 OAuth authorization-code flow — [oauth.php](public/app/helpers/oauth.php), [SharedAuthController.php](public/app/controllers/SharedAuthController.php)
 
 - **Role:** Core — backs the OAuth login pipeline recipe.
@@ -3556,7 +3664,7 @@ STEP 3 — PER-CONNECTION DELIVERY
     vice versa, so moving between `/admin` and public pages never asks for a
     second login.
   - The allowlist is checked with a linear scan (`in_array`), not a keyed
-    lookup — see [Data Structures § Hash Table](#hash-table--hash-set).
+    lookup — see [Data Structures § Hash Table](#hash-table).
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
@@ -3575,6 +3683,8 @@ STEP 3 — PER-CONNECTION DELIVERY
     than this algorithm's cost. Simplified: **O(1)**.
   - Space — Total: O(1) — one state value and one profile record per
     in-flight login. Simplified: **O(1)**.
+
+<a id="s9-6"></a>
 
 ### 9.6 Schema convergence probing — [setup-database.php](scripts/setup-database.php), `*_table_exists()` helpers
 
@@ -3826,7 +3936,7 @@ STEP 4 — DECIDE                 // allow, or say when to come back
 - *Fail-open, deliberately* (it degrades and keeps going): STEP 3's catch
   returns *allowed* if the table is missing or the database errors. A
   half-migrated deployment loses its throttling, not its functionality, and
-  the schema-convergence script (§9.6) closes that gap.
+  the schema-convergence script ([§9.6](#s9-6)) closes that gap.
 
 **Efficiency**
 - O(1) per request: one upsert, one read, plus the opportunistic delete.
@@ -3950,12 +4060,16 @@ STEP 4 — SESSION                // sign in, on both surfaces at once
 
 ---
 
+<a id="s10"></a>
+
 ## 10. Site Theme AI Generation ([site-theme-generation.php](public/app/helpers/site-theme-generation.php))
+
+<a id="s10-1"></a>
 
 ### 10.1 Theme generation and refinement — `site_theme_preflight()`, `site_theme_find_patch_match()`
 
 - **Role:** Core — backs the AI Site theme generation pipeline recipe. It is
-  the same algorithm family as §3.1 and §3.2, applied to the site's own
+  the same algorithm family as [§3.1](#s3-1) and [§3.2](#s3-2), applied to the site's own
   appearance instead of to an artwork.
 - **Type:** Randomized AI generation inside a bounded validate-and-repair
   loop, plus the same find-and-replace patch matcher for refinements.
@@ -3964,19 +4078,19 @@ STEP 4 — SESSION                // sign in, on both surfaces at once
   the AI write the CSS, JavaScript, and HTML for it — checked before anything
   is applied.
 - **Logic:**
-  - Generate, check, and repair exactly as §3.1 does, with the same attempt
+  - Generate, check, and repair exactly as [§3.1](#s3-1) does, with the same attempt
     cap and the same rule that nothing is stored unless it passes.
-  - Refine through the same SEARCH/REPLACE matcher as §3.2 —
+  - Refine through the same SEARCH/REPLACE matcher as [§3.2](#s3-2) —
     `site_theme_find_patch_match()` mirrors it — so an edit is applied in
     full or not at all.
   - Check the result with `site_theme_preflight()`.
-- **Logic — how the check differs from §3.1:**
+- **Logic — how the check differs from [§3.1](#s3-1):**
   - An artwork runs inside a sandboxed frame. A theme does not: its CSS,
     JavaScript, and HTML apply to the whole site.
   - So this check is stricter about anything with a site-wide effect, since
     there is no sandbox to contain a mistake.
 - **Characteristics:**
-  - Sharing the algorithm with §3 means a fix to the loop benefits both.
+  - Sharing the algorithm with [§3](#s3) means a fix to the loop benefits both.
   - The stricter check is the one deliberate difference, and it exists
     because the blast radius is larger.
 - **Data Structures:**
@@ -3986,9 +4100,9 @@ STEP 4 — SESSION                // sign in, on both surfaces at once
   - *(the attempts kept for the repair prompt, and the proposed edits)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: the AI request, through `AiProviderClient`
-    (§11).
+    ([§11](#s11)).
   - **None — vanilla PHP**: the checking and the patch matching.
-- **Complexity:** The same profile as §3.1 and §3.2, being the same family.
+- **Complexity:** The same profile as [§3.1](#s3-1) and [§3.2](#s3-2), being the same family.
   - Time — Total: O(A·(L + c)) for A attempts up to the cap, each an AI call
     costing L — external, and treated as a black box — plus O(c) to check the
     CSS, JavaScript, and HTML of combined length c.
@@ -4091,7 +4205,7 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
   re-preflighted before it can ever be stored.
 
 **Failure points**
-- The same shape as §3: the checker and the attempt cap contain the AI's
+- The same shape as [§3](#s3): the checker and the attempt cap contain the AI's
   variability, an ambiguous edit stops rather than guessing, and a failed run
   leaves the active theme exactly as it was.
 - *Residual:* the check reads the theme without running it, so a theme can
@@ -4111,11 +4225,15 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
 
 ---
 
+<a id="s11"></a>
+
 ## 11. AI Provider Client ([AiProviderClient.php](public/app/lib/ai/AiProviderClient.php))
 
-The transport layer underneath every AI pipeline in this document — §3, §10,
+The transport layer underneath every AI pipeline in this document — [§3](#s3), [§10](#s10),
 and the text and image helpers. It turns "call the configured model" into one
 predictable operation across six vendors and four incompatible API shapes.
+
+<a id="s11-1"></a>
 
 ### 11.1 Transport/endpoint selection — `getTransportAttempt()` and the OpenCode variants
 
@@ -4150,9 +4268,11 @@ predictable operation across six vendors and four incompatible API shapes.
     against a fixed small set of slug conventions. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s11-2"></a>
+
 ### 11.2 Model-id normalization — `normalizeModelForProvider()`, `isPrefixOf()`
 
-- **Role:** Helper — supports §11.1 "Transport/endpoint selection", which
+- **Role:** Helper — supports [§11.1](#s11-1) "Transport/endpoint selection", which
   builds its prefix routing on `isPrefixOf()`.
 - **Type:** String normalisation — stripping and classifying prefixes.
 - **Language:** PHP
@@ -4160,7 +4280,7 @@ predictable operation across six vendors and four incompatible API shapes.
   before it is sent on, so the provider sees the name it expects.
 - **Logic:**
   - Strip the `opencode-go/` prefix from the id before sending it.
-  - Expose `isPrefixOf()` as the shared prefix test that §11.1's routing
+  - Expose `isPrefixOf()` as the shared prefix test that [§11.1](#s11-1)'s routing
     uses.
 - **Characteristics:**
   - Keeping one prefix test shared is what stops the routing rules drifting
@@ -4176,6 +4296,8 @@ predictable operation across six vendors and four incompatible API shapes.
   - Time — Total: O(k) for k = the fixed prefix length — one comparison and
     one strip. Simplified: **O(1)**.
   - Space — Total: O(1) beyond the resulting substring. Simplified: **O(1)**.
+
+<a id="s11-3"></a>
 
 ### 11.3 Per-vendor response-shape extraction — `extractChatCompletionText()` / `extractGoogleText()` / `extractOpenAiResponsesText()` / `extractAnthropicText()`
 
@@ -4209,9 +4331,11 @@ predictable operation across six vendors and four incompatible API shapes.
   - Space — Total: O(r) for the joined text, which is bounded by the reply
     it came from. Simplified: **O(r)**.
 
+<a id="s11-4"></a>
+
 ### 11.4 Truncation detection — `extractFinishReason()` + `finishReasonMeansTruncated()`
 
-- **Role:** Helper — supports §11.3, telling callers whether a reply was cut
+- **Role:** Helper — supports [§11.3](#s11-3), telling callers whether a reply was cut
   short rather than simply wrong.
 - **Type:** Classification across vocabularies — normalising several vendor
   words into one yes-or-no answer.
@@ -4342,7 +4466,7 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
 - A gateway model slug with an explicit `endpointKind` override skips prefix
   guessing entirely — the escape hatch for new model families.
 - An empty-but-well-formed reply returns `ok: false` with no text, which the
-  §3/§10 repair loops treat like any other failed attempt.
+  [§3](#s3)/[§10](#s10) repair loops treat like any other failed attempt.
 
 **Failure points**
 - *Fail-closed* (it stops rather than guessing): an unknown vendor, or a
@@ -4350,11 +4474,11 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
   made.
 - *Fail-open to the caller* (it degrades and keeps going): HTTP and
   unexpected errors come back as a structured `{ok: false, error}` rather
-  than throwing. The calling pipeline's bounded retry loop (§3.1) is what
+  than throwing. The calling pipeline's bounded retry loop ([§3.1](#s3-1)) is what
   recovers.
 - *Vendor dependency:* a provider changing its reply shape breaks only its
   own extractor. The others are untouched — the same containment argument as
-  §8's adapters.
+  [§8](#s8)'s adapters.
 
 **Efficiency**
 - The network round trip dominates. Routing is O(1) and extraction is O(r)
@@ -4375,20 +4499,24 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
 
 ---
 
+<a id="s12"></a>
+
 ## 12. Movement Sonification (Tone.js)
 
 The artwork-sound feature, end to end: an optional fourth ```sonic``` block
-arrives from generation (§3), is leniently checked and stored per version,
+arrives from generation ([§3](#s3)), is leniently checked and stored per version,
 then played at view time by a shared voice engine
 ([sonic-controller.js](public/assets/js/sonic-controller.js)) that layers
 ambient, movement, melodic (keys plus hand tracking), and live-microphone
-voices. This section gathers the side-channel notes from §3 and §4's sound
+voices. This section gathers the side-channel notes from [§3](#s3) and [§4](#s4)'s sound
 branch into one place.
+
+<a id="s12-1"></a>
 
 ### 12.1 Sonic-parameter validation — `validate_art_piece_sonic_params()` ([art-piece-generation.php](public/app/helpers/art-piece-generation.php))
 
-- **Role:** Helper — supports §12.3 "Shared voice engine" by guaranteeing the
-  parameters it receives are always usable, and supports §3.1 by never
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine" by guaranteeing the
+  parameters it receives are always usable, and supports [§3.1](#s3-1) by never
   vetoing an artwork's code.
 - **Type:** Lenient normalisation — nudge to the nearest supported value,
   then clamp.
@@ -4399,7 +4527,7 @@ branch into one place.
 - **Logic:**
   - Decode the model's JSON. If it is unusable, return `null`, meaning "no
     sound". This is never an error, and never blocks the artwork's code from
-    being accepted (§3.1 STEP 5).
+    being accepted ([§3.1](#s3-1) STEP 5).
   - Coerce the instrument and scale to the nearest supported one: strip
     non-alphanumeric characters, lowercase, try an exact match, then a
     substring match in either direction, and otherwise fall back to the
@@ -4427,9 +4555,11 @@ branch into one place.
   - Space — Total: O(n) for the decoded structure and the canonical output.
     Simplified: **O(n)**.
 
+<a id="s12-2"></a>
+
 ### 12.2 Feel-text heuristic — `art_piece_sonic_params_from_feel()`
 
-- **Role:** Helper — supports §12.1, producing candidate settings that are
+- **Role:** Helper — supports [§12.1](#s12-1), producing candidate settings that are
   then passed through it.
 - **Type:** Keyword matching — a rule list where the first match wins.
 - **Language:** PHP
@@ -4445,11 +4575,11 @@ branch into one place.
   - Take the tempo from an explicit BPM number in 40–220 if one is present.
   - Otherwise infer it from mood words: slow, ambient or drone → 72; fast,
     urgent or energetic → 128; anything else → 90.
-  - Pass the result through §12.1, so this heuristic can never produce an
+  - Pass the result through [§12.1](#s12-1), so this heuristic can never produce an
     unsupported value.
 - **Characteristics:**
   - Ordering the scale list longest-first is load-bearing, not cosmetic.
-  - Passing the output through §12.1 is what bounds what this can emit.
+  - Passing the output through [§12.1](#s12-1) is what bounds what this can emit.
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
@@ -4465,10 +4595,12 @@ branch into one place.
   - Space — Total: O(1) beyond the fixed output settings.
     Simplified: **O(1)**.
 
+<a id="s12-3"></a>
+
 ### 12.3 Shared voice engine — `CreatrSonicController.create()` ([sonic-controller.js](public/assets/js/sonic-controller.js))
 
 - **Role:** Core — backs the Sonification pipeline recipe. Its four voices
-  are §12.5 and §12.6; its settings come from §12.1 and §12.7; §12.4 is what
+  are [§12.5](#s12-5) and [§12.6](#s12-6); its settings come from [§12.1](#s12-1) and [§12.7](#s12-7); [§12.4](#s12-4) is what
   switches it on.
 - **Type:** Several independent voice loops running at once, over one master
   output.
@@ -4481,7 +4613,7 @@ branch into one place.
   - It is *never* gated on the visitor holding still. Sound that has been
     switched on never sits silent, and a test locks that behaviour in.
   - It can optionally be replaced by an admin-uploaded audio loop
-    (`ambient_sample`, §12.7).
+    (`ambient_sample`, [§12.7](#s12-7)).
 - **Logic — the movement voice (`movementStep()`):**
   - Take the mover's displacement each frame and compute
     `speed = hypot(dx,dy,dz)`.
@@ -4495,13 +4627,13 @@ branch into one place.
     the ambient voice only.
 - **Logic — the melodic voice:** discrete notes from the on-screen piano
   keys and letter keys (`attachPianoKeyListener()`), and from the
-  hand-tracking theremin (§12.5).
+  hand-tracking theremin ([§12.5](#s12-5)).
 - **Logic — the microphone voice:** the visitor's live microphone, through an
-  effects chain (§12.6).
+  effects chain ([§12.6](#s12-6)).
 - **Logic — shared details:**
   - Frequencies come from the standard `440·2^((m−69)/12)`.
   - Per-voice instrument overrides, and octave and filter tuning, come from
-    the extras schema (§12.7).
+    the extras schema ([§12.7](#s12-7)).
 - **Characteristics:**
   - Each voice costs O(1) per tick.
   - Each voice fails independently — one failing never silences the others.
@@ -4521,9 +4653,11 @@ branch into one place.
   - Space — Total: O(1) per voice for its current state; nothing accumulates
     across ticks. Simplified: **O(1)**.
 
+<a id="s12-4"></a>
+
 ### 12.4 Gesture bridge, iframe relay, and autoplay-gated lazy loading — `createPieceRuntimeAudioController()` / `window.__creatrSonicGesture` ([piece-runtime.js](public/assets/js/piece-runtime.js), [piece-fullscreen.js](public/assets/js/piece-fullscreen.js))
 
-- **Role:** Helper — supports §12.3 "Shared voice engine", getting it
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine", getting it
   switched on legally inside a sandboxed frame.
 - **Type:** Once-only lazy startup, over a two-channel conversation between
   the page and the frame.
@@ -4534,7 +4668,7 @@ branch into one place.
 - **Logic — loading:**
   - Preload the controller script when the artwork loads, with no audio.
   - Load Tone.js only on the first unmute. It is served from this site, and
-    downloads bundle it as a blob URL exactly like OrbitControls (§3.3) —
+    downloads bundle it as a blob URL exactly like OrbitControls ([§3.3](#s3-3)) —
     with `PluckSynth` swapped for `FMSynth` in bundles, where the audio
     worklet is unavailable.
 - **Logic — the two channels, and why there are two:**
@@ -4575,11 +4709,13 @@ branch into one place.
     before the next is built, so nothing accumulates as focus moves.
     Simplified: **O(1)**.
 
+<a id="s12-5"></a>
+
 ### 12.5 Hand-tracking theremin — `handFrameStep()` / `loadHandLandmarkerOnce()` ([sonic-controller.js](public/assets/js/sonic-controller.js))
 
-- **Role:** Helper — supports §12.3 "Shared voice engine", supplying its
-  melodic voice from hand position. Shares the camera pipeline with §12.8,
-  managed by §12.9.
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine", supplying its
+  melodic voice from hand position. Shares the camera pipeline with [§12.8](#s12-8),
+  managed by [§12.9](#s12-9).
 - **Type:** Continuous mapping from vision-model landmarks — no gesture
   recognition at all.
 - **Language:** JavaScript
@@ -4608,10 +4744,10 @@ branch into one place.
 - **Logic — the shared camera:** the stream and its hidden `<video>` are a
   reference-counted shared resource
   (`acquireHandCamera()` / `releaseHandCamera()`). The theremin, the
-  steering subscriber (§12.8), and the camera-background consumer (§12.8)
+  steering subscriber ([§12.8](#s12-8)), and the camera-background consumer ([§12.8](#s12-8))
   each hold one reference, so a single permission prompt serves all three,
   and the stream is torn down only when the last holder lets go. One
-  landmark loop feeds every consumer (§12.9).
+  landmark loop feeds every consumer ([§12.9](#s12-9)).
 - **Logic — recovering on Safari:**
   - If the model fails to start, clear the cached promise so one fresh
     attempt is allowed.
@@ -4640,9 +4776,11 @@ branch into one place.
   - Space — Total: O(1) — one retained landmark frame and the glide state.
     Simplified: **O(1)**.
 
+<a id="s12-6"></a>
+
 ### 12.6 Live mic voice with effects chain — `enableMic()` / `createEffectNode()` / `rebuildMicChain()` ([sonic-controller.js](public/assets/js/sonic-controller.js))
 
-- **Role:** Helper — supports §12.3 "Shared voice engine", adding the
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine", adding the
   visitor's own microphone as a voice.
 - **Type:** Audio-graph assembly — an ordered chain, rebuilt whole.
 - **Language:** JavaScript
@@ -4684,27 +4822,29 @@ branch into one place.
     fixed maximum.
   - Space — Total: O(e) for the live chain. Simplified: **O(1)**.
 
+<a id="s12-7"></a>
+
 ### 12.7 Sonic extras schema — `validate_art_piece_sonic_extras()` ([art-piece-generation.php](public/app/helpers/art-piece-generation.php))
 
-- **Role:** Helper — supports §12.3 "Shared voice engine" with the
-  admin-tuned half of the sound design, alongside §12.1's AI-authored half.
-- **Type:** Lenient normalisation, the same family as §12.1.
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine" with the
+  admin-tuned half of the sound design, alongside [§12.1](#s12-1)'s AI-authored half.
+- **Type:** Lenient normalisation, the same family as [§12.1](#s12-1).
 - **Language:** PHP
 - **What it does:** Checks the sound settings an admin edits by hand —
   separate from, and never overwriting, the ones the AI wrote.
 - **Logic:**
   - Coerce or default every field. Nothing here is ever an error.
   - `voices.hand_tracking`: defaults to false.
-  - A `synth.effects` block: the seven effects from §12.6, each disabled by
+  - A `synth.effects` block: the seven effects from [§12.6](#s12-6), each disabled by
     default, with clamped parameters.
   - `synth.ambient_sample`: `{enabled, media_id}`, where the media id must
     pass `MediaFile::isActiveOfKind(id, 'audio')`. If it does not, the sample
     quietly switches itself off.
 - **Logic — where the sample comes from:** audio uploads arrive through the
-  §7.3 pipeline — a content-sniffed mp3, ogg and wav allowlist, a 32 MB cap,
+  [§7.3](#s7-3) pipeline — a content-sniffed mp3, ogg and wav allowlist, a 32 MB cap,
   and the `media_audio` feature flag.
 - **Characteristics:**
-  - Being separate from §12.1 is what lets an admin tune the sound without
+  - Being separate from [§12.1](#s12-1) is what lets an admin tune the sound without
     their edits being overwritten the next time the AI touches the artwork.
 - **Data Structures:**
   - Data Structure: **Hash Table**
@@ -4720,10 +4860,12 @@ branch into one place.
     Simplified: **O(1)**.
   - Space — Total: O(1) — one fixed-shape record. Simplified: **O(1)**.
 
+<a id="s12-8"></a>
+
 ### 12.8 Clutched-gestural camera control and camera background — `enableHandControl()` / `createClutchedGestureRouter()` / `acquireCameraFeed()` ([sonic-controller.js](public/assets/js/sonic-controller.js)); `handCommand` consumers ([piece-runtime.js](public/assets/js/piece-runtime.js), [immersive-gallery.js](public/assets/js/immersive-gallery.js), export twins in [piece-render.php](public/app/helpers/piece-render.php))
 
 - **Role:** Core — the steering and camera-background capability. It shares
-  §12.5's camera pipeline and §12.9's lifecycle management, but is its own
+  [§12.5](#s12-5)'s camera pipeline and [§12.9](#s12-9)'s lifecycle management, but is its own
   feature with its own visitor toggles, and does not require sound at all.
 - **Type:** A stabilised landmark classification state machine, a bounded
   camera command adapter, and a texture substitution.
@@ -4945,9 +5087,11 @@ branch into one place.
   - MediaPipe's own inference dominates the wall time, but it is constant per
     frame with respect to scene or input size.
 
+<a id="s12-9"></a>
+
 ### 12.9 Camera-stream health, landmarker lifecycle, and visibility constraints — `acquireSharedCamera()` / `preloadHandTracker()` / `loadHandLandmarkerOnce()` ([sonic-controller.js](public/assets/js/sonic-controller.js))
 
-- **Role:** Helper — supports §12.5 "Hand-tracking theremin" and §12.8
+- **Role:** Helper — supports [§12.5](#s12-5) "Hand-tracking theremin" and [§12.8](#s12-8)
   "Clutched-gestural camera control", owning the camera stream and the
   landmark model they both share.
 - **Type:** Resource lifecycle management — reference-counted sharing, a
@@ -5140,18 +5284,18 @@ STEP 4 — VOICES                 // independent layers, one tick per frame
   melodic/mic voices still work.
 - A `sonic_params` column missing on a drifted deployment → the feature
   reports unsupported and every piece is silent; no crash (probe pattern,
-  §9.6).
+  [§9.6](#s9-6)).
 - Scale-name shadowing ("lydian" inside "mixolydian") is prevented by
-  checking longer names first in the §12.2 heuristic.
+  checking longer names first in the [§12.2](#s12-2) heuristic.
 - Offline exports play with zero network: sonic-controller.js and Tone.js
   ship in the bundle as blob URLs, with the one worklet-dependent instrument
   substituted. Collection bundles can pass `exclude_hand_tracking` to keep
   the ~19 MB MediaPipe payload out unless a piece actually enables it
   (`piece_export_version_has_hand_tracking()`).
 - Single-piece downloaders may independently narrow the melodic keyboard and
-  hand-tracking voices through §3.3.4. This is an export-copy transformation,
+  hand-tracking voices through [§3.3.4](#s3-3-4). This is an export-copy transformation,
   not a sonic-engine mutation: mic, hand-control, camera-background, gesture
-  bridge, and shared camera algorithms in §§12.4–12.8 are unchanged.
+  bridge, and shared camera algorithms in [§§12.4–12.8](#s12-4) are unchanged.
 - A-Frame's built-in WASD controls are disabled (`disableAFrameWASD()` in
   both runtimes) so navigation is arrow-keys-only and letter keys are free
   for the melodic voice's piano mapping — the input namespaces can't
@@ -5199,11 +5343,15 @@ STEP 4 — VOICES                 // independent layers, one tick per frame
 
 ---
 
+<a id="s13"></a>
+
 ## 13. Frontend Presentation & Theme Runtime
 
 Smaller client-side algorithms that shape presentation outside the immersive
 gallery. These are self-contained enough not to need full recipes, but each
 is a real algorithm with the usual characteristics.
+
+<a id="s13-1"></a>
 
 ### 13.1 Celestial star field — [cosmos.js](public/assets/js/cosmos.js)
 
@@ -5251,6 +5399,8 @@ is a real algorithm with the usual characteristics.
   - Space — Total: O(s + c) for the generated elements.
     Simplified: **O(s + c)**.
 
+<a id="s13-2"></a>
+
 ### 13.2 Infinite-scroll batch loading — [main.js](public/assets/js/main.js)
 
 - **Role:** Core — how long listings load more content as the visitor
@@ -5287,6 +5437,8 @@ is a real algorithm with the usual characteristics.
   - Space — Total: O(b) per batch as it is appended. Across a whole session
     of L loaded items, **O(L)**. Simplified: **O(b)** per batch.
 
+<a id="s13-3"></a>
+
 ### 13.3 Rich-text iframe embed normalization — [tiptap-editor.js](public/assets/js/tiptap-editor.js)
 
 - **Role:** Core — what the admin editor does with a pasted embed.
@@ -5305,7 +5457,7 @@ is a real algorithm with the usual characteristics.
   - Keep only a fixed set of attributes on what survives, plus a marker class
     (`buildIframeAttrs()`).
 - **Characteristics:**
-  - Safe by construction — the same allowlist shape as §4.9.
+  - Safe by construction — the same allowlist shape as [§4.9](#s4-9).
   - Specific failure messages mean an admin can tell what was wrong with what
     they pasted.
 - **Data Structures:**
@@ -5325,10 +5477,14 @@ is a real algorithm with the usual characteristics.
 
 ---
 
+<a id="s14"></a>
+
 ## 14. Platform Utilities
 
 The small shared predicates and transforms that the larger pipelines are
-built on. The schema probes here are the primitives §9.6 composes.
+built on. The schema probes here are the primitives [§9.6](#s9-6) composes.
+
+<a id="s14-1"></a>
 
 ### 14.1 Dot-path config traversal — `public_copy_path_get()` / `public_copy_path_set()` ([public-copy.php](public/app/helpers/public-copy.php))
 
@@ -5362,9 +5518,11 @@ built on. The schema probes here are the primitives §9.6 composes.
   - Space — Total: O(d) for levels created on a write, and none on a read.
     Simplified: **O(1)**.
 
+<a id="s14-2"></a>
+
 ### 14.2 Inline-HTML sanitizer — `public_copy_sanitize_inline_html()` / `public_copy_is_safe_href()`
 
-- **Role:** Core — the PHP counterpart of §4.9, guarding editable copy.
+- **Role:** Core — the PHP counterpart of [§4.9](#s4-9), guarding editable copy.
 - **Type:** Recursive rewrite of a document, with allowlists for tags,
   attributes and link schemes.
 - **Language:** PHP
@@ -5395,9 +5553,11 @@ built on. The schema probes here are the primitives §9.6 composes.
     Simplified: **O(n)**.
   - Space — Total: O(n) for the rewritten document. Simplified: **O(n)**.
 
+<a id="s14-3"></a>
+
 ### 14.3 Admin navigation gating — `admin_navigation_apply_feature_gating()` / `admin_navigation_is_active()` ([admin-navigation.php](public/app/helpers/admin-navigation.php))
 
-- **Role:** Helper — the admin-side counterpart of §7.4.
+- **Role:** Helper — the admin-side counterpart of [§7.4](#s7-4).
 - **Type:** Filtering by a test, plus longest-prefix path matching.
 - **Language:** PHP
 - **What it does:** Hides admin navigation for switched-off features, and
@@ -5422,9 +5582,11 @@ built on. The schema probes here are the primitives §9.6 composes.
     where p is small and fixed. Simplified: **O(n)**.
   - Space — Total: O(n) for the filtered result. Simplified: **O(n)**.
 
+<a id="s14-4"></a>
+
 ### 14.4 Schema existence probes — `ah_table_exists()` / `ah_column_exists()` / `ah_existing_columns()` ([schema.php](public/app/helpers/schema.php))
 
-- **Role:** Helper — the runtime half of §9.6's convergence design. Every
+- **Role:** Helper — the runtime half of [§9.6](#s9-6)'s convergence design. Every
   feature that might predate its own table depends on these.
 - **Type:** Memoized existence tests, against the database's catalog.
 - **Language:** PHP
@@ -5435,8 +5597,8 @@ built on. The schema probes here are the primitives §9.6 composes.
   - Remember the answer for the rest of the request, so repeat questions are
     free.
 - **Characteristics:**
-  - Features ask rather than assume, which is what lets comments (§6), sonic
-    params (§12), and rate limits (§9.2) all degrade quietly on a deployment
+  - Features ask rather than assume, which is what lets comments ([§6](#s6)), sonic
+    params ([§12](#s12)), and rate limits ([§9.2](#s9-2)) all degrade quietly on a deployment
     that has not caught up yet.
   - A probe returning false is the intended signal, not an error.
 - **Data Structures:**
@@ -5451,6 +5613,8 @@ built on. The schema probes here are the primitives §9.6 composes.
     for the rest of the request. Simplified: **O(1)**.
   - Space — Total: O(q) for q = distinct probes in a request, bounded by the
     fixed set of schema-dependent features. Simplified: **O(1)**.
+
+<a id="s14-5"></a>
 
 ### 14.5 Connection-failure classification — `ah_is_pdo_connection_failure()` ([database-errors.php](public/app/helpers/database-errors.php))
 
@@ -5480,6 +5644,8 @@ built on. The schema probes here are the primitives §9.6 composes.
     Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s14-6"></a>
+
 ### 14.6 Env-file parsing — `ah_load_env_file()` ([env.php](public/app/helpers/env.php))
 
 - **Role:** Helper — how every deployment gets its own configuration.
@@ -5508,14 +5674,14 @@ built on. The schema probes here are the primitives §9.6 composes.
 ### Analysis — Platform utilities (shared)
 
 **Edge cases**
-- The sanitiser (§14.2) unwraps unknown elements rather than deleting them,
+- The sanitiser ([§14.2](#s14-2)) unwraps unknown elements rather than deleting them,
   so pasted content loses its markup but never its words.
-- Setting a dot-path (§14.1) creates any missing levels, so writing a deep
+- Setting a dot-path ([§14.1](#s14-1)) creates any missing levels, so writing a deep
   key never requires the structure to exist first.
 
 **Failure points**
 - *Fail-open by design* (it degrades and keeps going): a schema probe
-  (§14.4) returning false is the signal every optional feature relies on. A
+  ([§14.4](#s14-4)) returning false is the signal every optional feature relies on. A
   probe error surfaces as "feature absent", never as a crash.
 
 **Efficiency**
@@ -5524,7 +5690,7 @@ built on. The schema probes here are the primitives §9.6 composes.
 - None of these run on a hot loop.
 
 **Potential improvements**
-- 14.2: use a shared sanitizer profile with §4.9 (one allowlist definition,
+- 14.2: use a shared sanitizer profile with [§4.9](#s4-9) (one allowlist definition,
   two renderers) so the PHP and JS sanitizers can't drift apart.
 - 14.4: batch the per-column probes into one `ah_existing_columns()` call at
   bootstrap for features that check several columns; saves a few queries per
@@ -5556,7 +5722,7 @@ rather than matched to something that merely resembles them.
   individual uses are not listed; that would mean citing nearly every
   function in this document. PHP indexed arrays, JavaScript `Array`s, and
   typed arrays such as the `Uint8ClampedArray` of pixels read by the
-  blank-canvas check (§3.3.1) are all arrays. Where an array is doing
+  blank-canvas check ([§3.3.1](#s3-3-1)) are all arrays. Where an array is doing
   something more specific than holding a general-purpose collection, it is
   described under that more specific heading instead.
 
@@ -5569,8 +5735,8 @@ rather than matched to something that merely resembles them.
 - **Used here:** Yes, but always backed by an **Array**. PHP and JavaScript
   have no separate list type, so "list" in this document describes how an
   array is being used, not a different structure. Examples: the search
-  results assembled in §1.3, the parsed feed items iterated in §2.2, and
-  the patch set applied in §3.2.
+  results assembled in [§1.3](#s1-3), the parsed feed items iterated in [§2.2](#s2-2), and
+  the patch set applied in [§3.2](#s3-2).
 
 ### Hash Table
 
@@ -5582,28 +5748,28 @@ rather than matched to something that merely resembles them.
   records and descriptors, which are hash tables with a known set of keys.
   Confirmed uses:
   - The `$seen` set that removes duplicate search terms in
-    `search_parse_query()` ([search.php](public/app/helpers/search.php)) — §1.1.
+    `search_parse_query()` ([search.php](public/app/helpers/search.php)) — [§1.1](#s1-1).
   - The `Set` of currently-held keyboard keys in
     `computeOrbitKeyboardMotion()`
     ([piece-runtime.js](public/assets/js/piece-runtime.js),
-    [immersive-gallery.js](public/assets/js/immersive-gallery.js)) — §4.3.
+    [immersive-gallery.js](public/assets/js/immersive-gallery.js)) — [§4.3](#s4-3).
   - The `Map` used as an image cache in `loadImage()`, and the
     `activeRuntimes` map from gallery position to running artwork
-    ([immersive-gallery.js](public/assets/js/immersive-gallery.js)) — §4, §5.
+    ([immersive-gallery.js](public/assets/js/immersive-gallery.js)) — [§4](#s4), [§5](#s5).
   - The `Set` of live-canvas positions returned by
-    `selectProgressiveExhibitSlots()`, used only to ask "is this one live?" — §4.7.
+    `selectProgressiveExhibitSlots()`, used only to ask "is this one live?" — [§4.7](#s4-7).
   - The list of images the prompt allowed, checked in
     `validate_art_piece_prompted_media_refs()`
-    ([art-piece-generation.php](public/app/helpers/art-piece-generation.php)) — §3.1.1.
+    ([art-piece-generation.php](public/app/helpers/art-piece-generation.php)) — [§3.1.1](#s3-1-1).
   - The capability descriptor returned by
-    `piece_sound_capability_contract()` — a fixed set of named fields — §3.4.
+    `piece_sound_capability_contract()` — a fixed set of named fields — [§3.4](#s3-4).
 - **Two things that look like this but are not:**
   `oauth_allowed_identity()` ([oauth.php](public/app/helpers/oauth.php))
   checks its allowlist by scanning it with `in_array()`, which reads every
-  entry rather than jumping straight to one (§9.5). `feed_item_seen()`
+  entry rather than jumping straight to one ([§9.5](#s9-5)). `feed_item_seen()`
   ([feed-ingest.php](public/app/helpers/feed-ingest.php)) leaves the
   "have we seen this before?" question to an indexed database lookup rather
-  than holding a set in memory (§2.2).
+  than holding a set in memory ([§2.2](#s2-2)).
 
 ### Tree
 
@@ -5614,15 +5780,15 @@ rather than matched to something that merely resembles them.
   - HTML parsed into a document tree with PHP's `DOMDocument` and queried
     with `DOMXPath` in the A-Frame asset builder
     ([piece-render.php](public/app/helpers/piece-render.php)) — it walks
-    from a parent element down to its descendants — §3.3.2.
+    from a parent element down to its descendants — [§3.3.2](#s3-3-2).
   - The browser's own page tree, walked recursively by
     `sanitizeArtPieceHtml()`
     ([immersive-gallery.js](public/assets/js/immersive-gallery.js)) to
-    rebuild a cleaned copy — §4.9.
+    rebuild a cleaned copy — [§4.9](#s4-9).
   - The Three.js scene graph, walked by `scene.traverse()` to gather the
-    bounding box the camera fits around — §4.8.
+    bounding box the camera fits around — [§4.8](#s4-8).
 - **Two things that look like this but are not:** the "parts tree" that
-  assembles an exported document (§3.3) is tree-*shaped* when described —
+  assembles an exported document ([§3.3](#s3-3)) is tree-*shaped* when described —
   document, then imports, then runtime, then bootstrap, then the artwork's
   own code — but it is built by joining strings together in order, not by
   linking node objects that can be walked. Categories
@@ -5653,9 +5819,9 @@ rather than matched to something that merely resembles them.
 - **Used here:** **No.** There is no `SplStack` anywhere, and no place
   where values are pushed on and later popped off in reverse order. The
   only last-in-first-out behaviour is the one the language provides for
-  free: recursion. `sanitizeArtPieceHtml()`'s `walk()` (§4.9) and the
+  free: recursion. `sanitizeArtPieceHtml()`'s `walk()` ([§4.9](#s4-9)) and the
   nested document assembly in
-  [piece-render.php](public/app/helpers/piece-render.php) (§3.3) both rely
+  [piece-render.php](public/app/helpers/piece-render.php) ([§3.3](#s3-3)) both rely
   on the runtime's own call stack, but neither builds a stack of its own.
 
 ### Queue
@@ -5667,9 +5833,9 @@ rather than matched to something that merely resembles them.
   item by item from the front over time. The `array_shift()` and
   `array_unshift()` calls that exist ([router.php](public/app/router.php)
   and several model files) each remove or add exactly one value once, which
-  is not a queue. Feed items in `ingest_feed()` (§2.2) are handled in
+  is not a queue. Feed items in `ingest_feed()` ([§2.2](#s2-2)) are handled in
   arrival order, which *looks* like a queue, but they are simply read
-  through an array from start to end. The rate limiter (§9.2) counts
+  through an array from start to end. The rate limiter ([§9.2](#s9-2)) counts
   requests in a database column rather than holding a queue of timestamps.
 
 ### Binary Search Tree
@@ -5688,7 +5854,7 @@ rather than matched to something that merely resembles them.
   always at the top, which makes "give me the best few" cheap.
 - **Used here:** **No.** There is no `SplHeap`, `SplMinHeap`, `SplMaxHeap`,
   or `SplPriorityQueue`, and no hand-written equivalent. The one place a
-  heap would fit naturally is `selectProgressiveExhibitSlots()` (§4.7),
+  heap would fit naturally is `selectProgressiveExhibitSlots()` ([§4.7](#s4-7)),
   which picks the few nearest artworks to keep running live — it sorts the
   entire list and then takes the first few, rather than using a heap. That
   entry's own Potential improvements already notes a heap as a possible
@@ -5707,7 +5873,7 @@ rather than matched to something that merely resembles them.
   [InstagramAdapter.php](public/app/lib/syndication/InstagramAdapter.php),
   [oauth.php](public/app/helpers/oauth.php)), or **Open Graph** preview
   tags ([admin/pages/form.php](public/app/views/admin/pages/form.php)).
-  `AdapterFactory::create()` (§8.2) and `oauth_provider_registry()` (§9.5)
+  `AdapterFactory::create()` ([§8.2](#s8-2)) and `oauth_provider_registry()` ([§9.5](#s9-5))
   each pick one item from a flat list by name — a single lookup, not a
   network of connections.
 
@@ -5741,11 +5907,11 @@ and what the self-hosting alternative would be — is recorded in
 | Library | Version | What it does here |
 |---|---|---|
 | `phpmailer/phpmailer` (Composer) | ^7.0 | Sends the contact form's email through an authenticated mail server. [Details](docs/dependencies.md#phpmailer). |
-| `guzzlehttp/guzzle` (Composer) | ^7.0 | Makes the outbound web requests: every social-media adapter that publishes a post (§8) and every call to an AI vendor (§11). [Details](docs/dependencies.md#guzzlehttp-7). |
-| `PDO` (built into PHP) | with PHP ^8.1 | Talks to the database. Everything in this document that reads or writes data goes through it — search (§1.2), feed de-duplication (§2.2), schema checks (§9.6, §14.4), rate limiting (§9.2). |
-| `DOMDocument` / `DOMXPath` (built into PHP) | with PHP ^8.1 | Reads HTML as a **Tree** so it can be searched and rewritten: the A-Frame asset builder (§3.3.2) and the HTML sanitiser (§14.2). |
-| `openssl_encrypt` / `openssl_decrypt` (built into PHP) | with PHP ^8.1 | Encrypts and decrypts stored secrets, such as saved AI vendor keys (§9.1). |
-| `hash()` (built into PHP) | with PHP ^8.1 | Turns a value into a fixed-length fingerprint — used for an older key format (§9.1) and for identifying someone in the audit log without storing who they are (§9.3). |
+| `guzzlehttp/guzzle` (Composer) | ^7.0 | Makes the outbound web requests: every social-media adapter that publishes a post ([§8](#s8)) and every call to an AI vendor ([§11](#s11)). [Details](docs/dependencies.md#guzzlehttp-7). |
+| `PDO` (built into PHP) | with PHP ^8.1 | Talks to the database. Everything in this document that reads or writes data goes through it — search ([§1.2](#s1-2)), feed de-duplication ([§2.2](#s2-2)), schema checks ([§9.6](#s9-6), [§14.4](#s14-4)), rate limiting ([§9.2](#s9-2)). |
+| `DOMDocument` / `DOMXPath` (built into PHP) | with PHP ^8.1 | Reads HTML as a **Tree** so it can be searched and rewritten: the A-Frame asset builder ([§3.3.2](#s3-3-2)) and the HTML sanitiser ([§14.2](#s14-2)). |
+| `openssl_encrypt` / `openssl_decrypt` (built into PHP) | with PHP ^8.1 | Encrypts and decrypts stored secrets, such as saved AI vendor keys ([§9.1](#s9-1)). |
+| `hash()` (built into PHP) | with PHP ^8.1 | Turns a value into a fixed-length fingerprint — used for an older key format ([§9.1](#s9-1)) and for identifying someone in the audit log without storing who they are ([§9.3](#s9-3)). |
 
 ### JavaScript (frontend)
 
@@ -5755,13 +5921,13 @@ that carries.
 
 | Library | Version | What it does here |
 |---|---|---|
-| Three.js — with `OrbitControls`, `GLTFLoader`, `DeviceOrientationControls` | r160 | Draws and moves through 3D. It powers the immersive gallery's room, its camera framing and orbiting, and its 3D model loading (§4.1–4.10), and renders artworks built on the `three` and `aframe` engines (§3.3). Its scene graph is the **Tree** that §4.8 walks to frame the camera. [Details](docs/dependencies.md#threejs-deviceorientationcontrols-self-hosted). |
-| A-Frame | self-hosted | Builds VR-capable 3D scenes from HTML tags. Runs the `aframe` artwork engine and the gallery wall (§3.3.2, §3.5). [Details](docs/dependencies.md#a-frame-runtime-self-hosted). |
-| C2.js | 1.0.9 | Draws the 2D interactive artworks made with the `c2_interactive` engine (§3.4, §12.8). |
-| p5.js | 1.9.0 | Draws the sketch-style artworks made with the `p5` engine (§3.3). |
-| Tone.js | self-hosted | Makes the sound. It provides the instruments and effects behind movement sonification (§12.3) and the live microphone chain (§12.6). [Details](docs/dependencies.md#tonejs-self-hosted). |
-| MediaPipe Tasks-Vision `HandLandmarker` | 0.10.8 | Finds the position of a visitor's hand in the camera feed, which drives the hand-played theremin (§12.5) and gesture steering of the camera (§12.8, §12.9). [Details](docs/dependencies.md#mediapipe-handlandmarker-self-hosted). |
-| Tiptap | via esm.sh | Runs the admin rich-text editor, including how it handles pasted embeds (§13.3). [Details](docs/dependencies.md#tiptap-rich-text-editor-via-esmsh-cdn). |
+| Three.js — with `OrbitControls`, `GLTFLoader`, `DeviceOrientationControls` | r160 | Draws and moves through 3D. It powers the immersive gallery's room, its camera framing and orbiting, and its 3D model loading ([§4.1–4.10](#s4-1)), and renders artworks built on the `three` and `aframe` engines ([§3.3](#s3-3)). Its scene graph is the **Tree** that [§4.8](#s4-8) walks to frame the camera. [Details](docs/dependencies.md#threejs-deviceorientationcontrols-self-hosted). |
+| A-Frame | self-hosted | Builds VR-capable 3D scenes from HTML tags. Runs the `aframe` artwork engine and the gallery wall ([§3.3.2](#s3-3-2), [§3.5](#s3-5)). [Details](docs/dependencies.md#a-frame-runtime-self-hosted). |
+| C2.js | 1.0.9 | Draws the 2D interactive artworks made with the `c2_interactive` engine ([§3.4](#s3-4), [§12.8](#s12-8)). |
+| p5.js | 1.9.0 | Draws the sketch-style artworks made with the `p5` engine ([§3.3](#s3-3)). |
+| Tone.js | self-hosted | Makes the sound. It provides the instruments and effects behind movement sonification ([§12.3](#s12-3)) and the live microphone chain ([§12.6](#s12-6)). [Details](docs/dependencies.md#tonejs-self-hosted). |
+| MediaPipe Tasks-Vision `HandLandmarker` | 0.10.8 | Finds the position of a visitor's hand in the camera feed, which drives the hand-played theremin ([§12.5](#s12-5)) and gesture steering of the camera ([§12.8](#s12-8), [§12.9](#s12-9)). [Details](docs/dependencies.md#mediapipe-handlandmarker-self-hosted). |
+| Tiptap | via esm.sh | Runs the admin rich-text editor, including how it handles pasted embeds ([§13.3](#s13-3)). [Details](docs/dependencies.md#tiptap-rich-text-editor-via-esmsh-cdn). |
 
 ---
 
@@ -5769,19 +5935,19 @@ that carries.
 
 | Type | Where used |
 |---|---|
-| Brute-force | Slug collision probing (§7.1), excerpt truncation (§2.1), zip-path collision suffixing (§3.3.2) |
-| Searching | FULLTEXT/LIKE retrieval (§1.2), snippet term scan (§1.3), patch matching (§3.2, §10), GUID dedup (§2.2), raycasting (§4.4), media-ref harvest (§3.3.2) |
-| Sorting | Delegated to DB indexes (§6.1); single insertion step in reorder (§7.2); weighted-distance sort for live slots (§4.7) |
-| Recursive | Redaction traversal (§9.4), document assembly (§3.3), DOM sanitizers (§4.9, §13.3, §14.2), dot-path traversal (§14.1) |
-| Greedy | Live-render budgeting + slot selection (§4.5, §4.7), post-text truncation under budget (§8.1), LIKE-branch trade-off (§1.2) |
-| Randomized | LLM generation (§3.1, §10, §11), crypto IVs (§9.1), star-field categorical sampling (§13.1) |
-| Divide and combine | Collection bundle assembly (§5.1) |
-| Counting / windowing | Rate limiting (§9.2) |
-| Geometric (closed-form) | Gallery layout, camera fit, letterboxing (§4.1–4.6); auto-fit box union (§4.8) |
-| Protocol / state machine | OAuth flow (§9.5), soft-delete lifecycle (§6.3), schema convergence (§9.6), purpose-domain scoping (§3.1.2), sound-toggle handshake (§12.4), clutched gesture pose/pinch-dwell classification (§12.8) |
-| Strategy / dispatch | Syndication adapters (§8.2), provider transport routing (§11.1), export media-ref dispatch (§3.3.2), engine bootstrap selection (§3.3), per-engine gesture-mapping registry (§12.8) |
-| Normalization / classification | Sonic-parameter coercion (§12.1–12.2), response-shape extraction + truncation classification (§11.3–11.4), model-id normalization (§11.2), blank-frame classifier (§3.3.1), connection-failure classification (§14.5), A-Frame look-controls/camera normalization (§3.3.2), MediaPipe handedness-score gating (§12.8) |
-| Validation chain | Upload pipeline (§7.3), view-state decode/clamp (§3.3.3), iframe embed normalization (§13.3), content-aware gesture roam/zoom clamping (§12.8) |
-| Heuristic / sampled mapping | Motion→note mapping (§12.3), hand-tracking theremin (§12.5), feel-text keywords (§12.2), auto-fit subject isolation (§4.8), relative-motion deadzone steering mapping (§12.8) |
-| Pipeline / graph assembly | Mic effects chain rebuild (§12.6), export module-syntax guard (§3.3) |
-| Resource lifecycle | Shared camera stream health-check-then-repair + memoized MediaPipe singleton (§12.9) |
+| Brute-force | Slug collision probing ([§7.1](#s7-1)), excerpt truncation ([§2.1](#s2-1)), zip-path collision suffixing ([§3.3.2](#s3-3-2)) |
+| Searching | FULLTEXT/LIKE retrieval ([§1.2](#s1-2)), snippet term scan ([§1.3](#s1-3)), patch matching ([§3.2](#s3-2), [§10](#s10)), GUID dedup ([§2.2](#s2-2)), raycasting ([§4.4](#s4-4)), media-ref harvest ([§3.3.2](#s3-3-2)) |
+| Sorting | Delegated to DB indexes ([§6.1](#s6-1)); single insertion step in reorder ([§7.2](#s7-2)); weighted-distance sort for live slots ([§4.7](#s4-7)) |
+| Recursive | Redaction traversal ([§9.4](#s9-4)), document assembly ([§3.3](#s3-3)), DOM sanitizers ([§4.9](#s4-9), [§13.3](#s13-3), [§14.2](#s14-2)), dot-path traversal ([§14.1](#s14-1)) |
+| Greedy | Live-render budgeting + slot selection ([§4.5](#s4-5), [§4.7](#s4-7)), post-text truncation under budget ([§8.1](#s8-1)), LIKE-branch trade-off ([§1.2](#s1-2)) |
+| Randomized | LLM generation ([§3.1](#s3-1), [§10](#s10), [§11](#s11)), crypto IVs ([§9.1](#s9-1)), star-field categorical sampling ([§13.1](#s13-1)) |
+| Divide and combine | Collection bundle assembly ([§5.1](#s5-1)) |
+| Counting / windowing | Rate limiting ([§9.2](#s9-2)) |
+| Geometric (closed-form) | Gallery layout, camera fit, letterboxing ([§4.1–4.6](#s4-1)); auto-fit box union ([§4.8](#s4-8)) |
+| Protocol / state machine | OAuth flow ([§9.5](#s9-5)), soft-delete lifecycle ([§6.3](#s6-3)), schema convergence ([§9.6](#s9-6)), purpose-domain scoping ([§3.1.2](#s3-1-2)), sound-toggle handshake ([§12.4](#s12-4)), clutched gesture pose/pinch-dwell classification ([§12.8](#s12-8)) |
+| Strategy / dispatch | Syndication adapters ([§8.2](#s8-2)), provider transport routing ([§11.1](#s11-1)), export media-ref dispatch ([§3.3.2](#s3-3-2)), engine bootstrap selection ([§3.3](#s3-3)), per-engine gesture-mapping registry ([§12.8](#s12-8)) |
+| Normalization / classification | Sonic-parameter coercion ([§12.1–12.2](#s12-1)), response-shape extraction + truncation classification ([§11.3–11.4](#s11-3)), model-id normalization ([§11.2](#s11-2)), blank-frame classifier ([§3.3.1](#s3-3-1)), connection-failure classification ([§14.5](#s14-5)), A-Frame look-controls/camera normalization ([§3.3.2](#s3-3-2)), MediaPipe handedness-score gating ([§12.8](#s12-8)) |
+| Validation chain | Upload pipeline ([§7.3](#s7-3)), view-state decode/clamp ([§3.3.3](#s3-3-3)), iframe embed normalization ([§13.3](#s13-3)), content-aware gesture roam/zoom clamping ([§12.8](#s12-8)) |
+| Heuristic / sampled mapping | Motion→note mapping ([§12.3](#s12-3)), hand-tracking theremin ([§12.5](#s12-5)), feel-text keywords ([§12.2](#s12-2)), auto-fit subject isolation ([§4.8](#s4-8)), relative-motion deadzone steering mapping ([§12.8](#s12-8)) |
+| Pipeline / graph assembly | Mic effects chain rebuild ([§12.6](#s12-6)), export module-syntax guard ([§3.3](#s3-3)) |
+| Resource lifecycle | Shared camera stream health-check-then-repair + memoized MediaPipe singleton ([§12.9](#s12-9)) |
