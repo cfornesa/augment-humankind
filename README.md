@@ -33,7 +33,7 @@ home; other files link to it rather than repeat it.
 | **[SETUP.md](SETUP.md)** | The canonical step-by-step procedure to install, verify, upgrade, and duplicate a deployment — including installer flags and the schema-change convention. | Standing up or updating a site. |
 | **[docs/api.md](docs/api.md)** | The request/response contract for every public and admin route, plus feature-flag mechanics, forms, comments, syndication, and cron. | Integrating with, or changing, an endpoint. |
 | **[docs/dependencies.md](docs/dependencies.md)** | Every external dependency: what data leaves the domain, failure modes, config keys, and self-hosting alternatives. | Adding a dependency or auditing privacy/risk. |
-| **[ALGORITHMS.md](ALGORITHMS.md)** | The algorithms behind each feature, as pseudocode "recipes" with plain-English instructions and complexity analysis. | Understanding *how* a pipeline works internally. |
+| **[ALGORITHMS.md](ALGORITHMS.md)** | Portal for the algorithm doc set: conventions, the data-structure vocabulary, the library inventory, and the improvement plan. One file per functional area under **[algorithms/](algorithms)**, each with pseudocode "recipes", plain-English instructions, and complexity analysis. | Understanding *how* a pipeline works internally. |
 
 ### Project memory & history
 

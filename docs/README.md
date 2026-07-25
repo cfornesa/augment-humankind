@@ -17,10 +17,12 @@ references:
   [SETUP.md](../SETUP.md)).
 
 The generative-art algorithms write-up lives at the repo root:
-[../ALGORITHMS.md](../ALGORITHMS.md). Its rendered `ALGORITHMS.pdf` is a
-build artifact published as a GitHub Release asset (tagged
-`algorithms-latest`) rather than committed to the tree. The
+[../ALGORITHMS.md](../ALGORITHMS.md) is the portal, and one file per
+functional area sits under [../algorithms/](../algorithms). The rendered
+`ALGORITHMS.pdf` is a build artifact published as a GitHub Release asset
+(tagged `algorithms-latest`) rather than committed to the tree. The
 [publish-algorithms-pdf.yml](../.github/workflows/publish-algorithms-pdf.yml)
-workflow rebuilds and re-publishes the PDF automatically whenever
-`ALGORITHMS.md` or `diagrams/` change on `main`. To trigger a rebuild
-manually, use the "Run workflow" button on the Actions tab.
+workflow concatenates the portal and every section file into one document,
+then rebuilds and re-publishes the PDF automatically whenever
+`ALGORITHMS.md`, `algorithms/`, or `diagrams/` change on `main`. To trigger a
+rebuild manually, use the "Run workflow" button on the Actions tab.
