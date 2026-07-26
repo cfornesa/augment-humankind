@@ -1,22 +1,16 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§9 Security & Infrastructure**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s9"></a>
-
 ## 9. Security & Infrastructure (supports every function above)
-
-<a id="s9-1"></a>
 
 ### 9.1 Authenticated encryption — `encrypt_string()` / `decrypt_string()` ([encryption.php](../public/app/helpers/encryption.php))
 
 - **Role:** Core — backs the Secret storage pipeline recipe.
-- **Type:** Cryptographic — AES-256-GCM, through OpenSSL.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Authenticated encryption (project-specific).
 - **Language:** PHP
 - **What it does:** Encrypts the secrets this site stores, such as AI vendor
   keys and OAuth tokens, so that reading the database is not enough to use
@@ -41,7 +35,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the byte sequences being encrypted and encoded)*
 - **Libraries:**
   - **`openssl_encrypt` / `openssl_decrypt`** (built into PHP): the cipher
@@ -54,13 +47,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(n) for the output; the IV and tag are fixed sizes added
     to it. Simplified: **O(n)**.
 
-<a id="s9-2"></a>
-
 ### 9.2 Fixed-window rate limiting — `rate_limit_consume()` ([rate-limit.php](../public/app/helpers/rate-limit.php))
 
 - **Role:** Core — backs the Rate-limit gate pipeline recipe, and guards
-  every paid AI call ([§3.1](ArtPieces.md#s3-1), [§3.2](ArtPieces.md#s3-2), [§10](SiteThemeGeneration.md#s10)) before any money is spent.
-- **Type:** Counting, over fixed time windows.
+  every paid AI call ([§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp), [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch), [§10](SiteThemeGeneration.md#10-site-theme-ai-generation-site-theme-generationphp)) before any money is spent.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Fixed-window counting (project-specific).
 - **Language:** PHP
 - **What it does:** Stops one person from making too many expensive requests
   in a short time.
@@ -78,7 +70,7 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - `ai_refine_piece`: 6 per 15 minutes.
   - `ai_process_text`: 12 per 15 minutes.
   - `ai_describe_image`: 12 per 15 minutes.
-  - The OAuth scopes listed in [§9.5](#s9-5).
+  - The OAuth scopes listed in [§9.5](#95-oauth-authorization-code-flow-oauthphp-sharedauthcontrollerphp).
   - Anything unrecognised: 10 per 5 minutes.
 - **Characteristics:**
   - The atomic upsert removes the read-then-write race, which is what makes
@@ -89,7 +81,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the bucket table, keyed by scope and hashed subject and window — note
     that this is a stored counter, not an in-memory **Queue** of timestamps;
     see [Data Structures § Queue](../ALGORITHMS.md#queue))*
@@ -102,13 +93,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(1) per active bucket — one counter row per scope,
     subject and window, cleaned up after it expires. Simplified: **O(1)**.
 
-<a id="s9-3"></a>
-
 ### 9.3 Privacy-preserving subject hashing — `operational_subject_hash()` ([audit-log.php](../public/app/helpers/audit-log.php))
 
-- **Role:** Helper — supports [§9.2](#s9-2) "Fixed-window rate limiting" and the audit
+- **Role:** Helper — supports [§9.2](#92-fixed-window-rate-limiting-ratelimitconsume-rate-limitphp) "Fixed-window rate limiting" and the audit
   log, letting both identify a repeat subject without storing who they are.
-- **Type:** Keyed cryptographic hashing, in the style of an HMAC.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Keyed hashing (project-specific).
 - **Language:** PHP
 - **What it does:** Turns someone's identity into a fingerprint, so rate
   limits and audit trails can recognise the same person twice without ever
@@ -132,12 +122,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     short fixed-format string.
   - Space — Total: O(1) — a fixed-size digest. Simplified: **O(1)**.
 
-<a id="s9-4"></a>
-
 ### 9.4 Audit-log redaction — `audit_log_redact_value()` / `audit_log_redact_array()`
 
 - **Role:** Core — the last gate before anything is written to the audit log.
-- **Type:** Recursive traversal, with a denylist of key patterns.
+- **Taxonomy:** Recursive.
+- **Supplementary classification:** Audit redaction (project-specific).
 - **Language:** PHP
 - **What it does:** Strips secrets out of audit-log metadata before it is
   stored, so a token cannot end up sitting in the log.
@@ -154,7 +143,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Tree**
   - Language: PHP
-  - Type: Composite
   - *(the nested metadata, walked recursively — the recursion uses the
     language's own call stack, not a **Stack** of its own)*
 - **Libraries:**
@@ -165,13 +153,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(d) for the recursion depth d, plus O(m) for the redacted
     copy. Simplified: **O(m)**.
 
-<a id="s9-5"></a>
-
 ### 9.5 OAuth authorization-code flow — [oauth.php](../public/app/helpers/oauth.php), [SharedAuthController.php](../public/app/controllers/SharedAuthController.php)
 
 - **Role:** Core — backs the OAuth login pipeline recipe.
-- **Type:** A multi-step protocol — a state machine spread across two
-  parties.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** OAuth protocol / state machine (project-specific).
 - **Language:** PHP
 - **What it does:** Signs someone in through GitHub, Google, Microsoft, or
   Facebook, without this site ever handling their password.
@@ -196,11 +182,9 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the allowed-identity allowlist, scanned in order)*
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the provider registry, and the session)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: the token exchange and profile fetch.
@@ -212,13 +196,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(1) — one state value and one profile record per
     in-flight login. Simplified: **O(1)**.
 
-<a id="s9-6"></a>
-
 ### 9.6 Schema convergence probing — [setup-database.php](../scripts/setup-database.php), `*_table_exists()` helpers
 
 - **Role:** Core — the mechanism that lets this codebase be duplicated to a
   new deployment and brought to the same schema.
-- **Type:** Idempotent migration — probe, then apply only what is missing.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Idempotent schema convergence (project-specific).
 - **Language:** PHP
 - **What it does:** Brings any deployment's database up to the current schema,
   whatever state it started in, without ever redoing work already done.
@@ -250,11 +233,9 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the manifest steps, applied in order)*
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the memoized probe results, one per thing asked about)*
 - **Libraries:**
   - **PDO** (built into PHP): the `INFORMATION_SCHEMA` probes and the applied
@@ -464,7 +445,7 @@ STEP 4 — DECIDE                 // allow, or say when to come back
 - *Fail-open, deliberately* (it degrades and keeps going): STEP 3's catch
   returns *allowed* if the table is missing or the database errors. A
   half-migrated deployment loses its throttling, not its functionality, and
-  the schema-convergence script ([§9.6](#s9-6)) closes that gap.
+  the schema-convergence script ([§9.6](#96-schema-convergence-probing-setup-databasephp-tableexists-helpers)) closes that gap.
 
 **Efficiency**
 - O(1) per request: one upsert, one read, plus the opportunistic delete.
@@ -588,4 +569,4 @@ STEP 4 — SESSION                // sign in, on both surfaces at once
 
 ---
 
-[← §8 Syndication](Syndication.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§10 Site Theme AI Generation →](SiteThemeGeneration.md)
+[← §8 Syndication](Syndication.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§10 Site Theme AI Generation →](SiteThemeGeneration.md)

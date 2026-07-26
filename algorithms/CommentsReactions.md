@@ -1,22 +1,16 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§6 Comments & Reactions**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s6"></a>
-
 ## 6. Comments & Reactions
-
-<a id="s6-1"></a>
 
 ### 6.1 Comment retrieval and shaping — [Comment.php](../public/app/models/Comment.php)
 
 - **Role:** Core — backs the read steps of the Comment lifecycle pipeline.
-- **Type:** Indexed lookup, then a linear mapping.
+- **Taxonomy:** Sorting.
+- **Supplementary classification:** Comment shaping (project-specific).
 - **Language:** PHP
 - **What it does:** Fetches the comments for one post or artwork and reshapes
   them into the fixed form the public API returns.
@@ -32,7 +26,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the returned comments, in time order)*
 - **Libraries:**
   - **PDO** (built into PHP): the indexed, ordered query.
@@ -43,13 +36,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     set dominates.
   - Space — Total: O(c) for the shaped result. Simplified: **O(c)**.
 
-<a id="s6-2"></a>
-
 ### 6.2 Ownership check — `comment_belongs_to_current_actor()` ([auth.php](../public/app/helpers/auth.php))
 
-- **Role:** Helper — supports [§6.3](#s6-3) "Soft-delete / restore lifecycle" and the
+- **Role:** Helper — supports [§6.3](#63-soft-delete-restore-lifecycle-softdelete-restore-trash-queries) "Soft-delete / restore lifecycle" and the
   edit path, deciding whether the current visitor may act on a comment.
-- **Type:** Predicate — a yes-or-no decision.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Ownership predicate (project-specific).
 - **Language:** PHP
 - **What it does:** Decides whether the person currently signed in is the
   author of a given comment.
@@ -65,7 +57,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the session, read by key)*
 - **Libraries:**
   - **None — vanilla PHP**: session access and field comparison.
@@ -74,13 +65,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     comparisons. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
-<a id="s6-3"></a>
-
 ### 6.3 Soft-delete / restore lifecycle — `softDelete()` / `restore()` / trash queries
 
 - **Role:** Core — backs the delete and restore steps of the Comment
   lifecycle pipeline.
-- **Type:** State-machine transition between two states, active and trashed.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Soft-delete state machine (project-specific).
 - **Language:** PHP
 - **What it does:** Makes deleting a comment reversible, by marking it as
   deleted rather than actually removing it.
@@ -100,7 +90,7 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - **PDO** (built into PHP): the single-row update, and the filtered reads.
 - **Complexity:**
   - Time — Total: O(1) for the single-row timestamp change. Listing the trash
-    costs O(log R + c), the same indexed-filter pattern as [§6.1](#s6-1).
+    costs O(log R + c), the same indexed-filter pattern as [§6.1](#61-comment-retrieval-and-shaping-commentphp).
     Simplified: **O(1)** per transition.
   - Space — Total: O(1) — no storage beyond the existing timestamp column.
     Simplified: **O(1)**.
@@ -216,4 +206,4 @@ STEP 5 — MUTATE                 // the state machine: active ⇄ trashed
 
 ---
 
-[← §5 Collections (downloads / bundling)](Collections.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§7 Content Management →](ContentManagement.md)
+[← §5 Collections (downloads / bundling)](Collections.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§7 Content Management →](ContentManagement.md)

@@ -1,13 +1,8 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§13 Frontend Presentation & Theme Runtime**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
-
-<a id="s13"></a>
 
 ## 13. Frontend Presentation & Theme Runtime
 
@@ -15,13 +10,12 @@ Smaller client-side algorithms that shape presentation outside the immersive
 gallery. These are self-contained enough not to need full recipes, but each
 is a real algorithm with the usual characteristics.
 
-<a id="s13-1"></a>
-
 ### 13.1 Celestial star field — [cosmos.js](../public/assets/js/cosmos.js)
 
 - **Role:** Core — the decorative star field behind the site's celestial
   theme.
-- **Type:** Weighted random generation, plus staggered scheduling.
+- **Taxonomy:** Randomized.
+- **Supplementary classification:** Weighted star-field sampling (project-specific).
 - **Language:** JavaScript
 - **What it does:** Draws a night sky whose star colours follow the real
   distribution of stellar classes, and makes the artwork cards glow slightly
@@ -49,7 +43,6 @@ is a real algorithm with the usual characteristics.
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: JavaScript
-  - Type: Composite
   - *(the weighted class buckets, and the generated star elements)*
 - **Libraries:**
   - **None — vanilla JavaScript**: `Math.random`, DOM creation, and CSS
@@ -63,14 +56,12 @@ is a real algorithm with the usual characteristics.
   - Space — Total: O(s + c) for the generated elements.
     Simplified: **O(s + c)**.
 
-<a id="s13-2"></a>
-
 ### 13.2 Infinite-scroll batch loading — [main.js](../public/assets/js/main.js)
 
 - **Role:** Core — how long listings load more content as the visitor
   scrolls.
-- **Type:** Sentinel-triggered incremental fetching — driven by events, not
-  by polling.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Event-driven incremental loading (project-specific).
 - **Language:** JavaScript
 - **What it does:** Loads the next batch of items when the visitor scrolls
   near the end, sized to suit their screen.
@@ -89,7 +80,6 @@ is a real algorithm with the usual characteristics.
 - **Data Structures:**
   - Data Structure: **List**
   - Language: JavaScript
-  - Type: Composite
   - *(the appended items, in order)*
 - **Libraries:**
   - **None — vanilla JavaScript**: `IntersectionObserver` and `fetch`.
@@ -101,12 +91,11 @@ is a real algorithm with the usual characteristics.
   - Space — Total: O(b) per batch as it is appended. Across a whole session
     of L loaded items, **O(L)**. Simplified: **O(b)** per batch.
 
-<a id="s13-3"></a>
-
 ### 13.3 Rich-text iframe embed normalization — [tiptap-editor.js](../public/assets/js/tiptap-editor.js)
 
 - **Role:** Core — what the admin editor does with a pasted embed.
-- **Type:** Two-form input normalisation, plus attribute allowlisting.
+- **Taxonomy:** Recursive.
+- **Supplementary classification:** Embed normalization (project-specific).
 - **Language:** JavaScript
 - **What it does:** `normalizeIframeInput()` accepts an embed as either a
   bare URL or a full `<iframe>` tag, and reduces it to a safe, minimal
@@ -121,13 +110,12 @@ is a real algorithm with the usual characteristics.
   - Keep only a fixed set of attributes on what survives, plus a marker class
     (`buildIframeAttrs()`).
 - **Characteristics:**
-  - Safe by construction — the same allowlist shape as [§4.9](ImmersiveGallery.md#s4-9).
+  - Safe by construction — the same allowlist shape as [§4.9](ImmersiveGallery.md#49-art-piece-html-sanitization-and-proxy-canvas-mounting-sanitizeartpiecehtml-normalizecmsmediapath).
   - Specific failure messages mean an admin can tell what was wrong with what
     they pasted.
 - **Data Structures:**
   - Data Structure: **Tree**
   - Language: JavaScript
-  - Type: Composite
   - *(the parsed markup, when the input was a tag rather than a URL)*
 - **Libraries:**
   - **Tiptap**: the editor this normalisation feeds.
@@ -141,4 +129,4 @@ is a real algorithm with the usual characteristics.
 
 ---
 
-[← §12 Movement Sonification](MovementSonification.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§14 Platform Utilities →](PlatformUtilities.md)
+[← §12 Movement Sonification](MovementSonification.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§14 Platform Utilities →](PlatformUtilities.md)

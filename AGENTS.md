@@ -144,9 +144,28 @@ Ask even when the person appears to have already decided.
 | CONSTRAINTS.md | Agent (on statement) | Yes |
 | DESIGN.md | Human + agent | Only when design work occurs |
 
-End of session (interactive mode): propose 1–3 MEMORY.md entries + any
-DESIGN.md Observed Taste entries. Ask before writing either. If skipped,
-log as unresolved checkpoint in DECISIONS.md.
+## Session Close (every mode)
+
+Before final handoff, perform a closure assessment even when no files changed:
+
+1. Identify changed behavior, decisions, constraints, design signals, and
+   backlog impact.
+2. Assess algorithm impact. For behavior-changing work, review the affected
+   entry or entries in `ALGORITHMS.md` / `algorithms/` plus direct or shared
+   dependencies; update the catalog when behavior, complexity, invariants, or
+   failure modes changed. For ordinary non-algorithmic work, record
+   `Algorithm impact: not applicable` in the handoff.
+3. Review `BACKLOG.md` for implemented, invalidated, or newly discovered work.
+4. Record durable decisions in `DECISIONS.md`; immediately record newly stated
+   constraints in `CONSTRAINTS.md`; propose stable `MEMORY.md` lessons and
+   relevant `DESIGN.md` Observed Taste entries under their ownership rules.
+5. State the closure outcome in the final handoff. If no durable record is
+   needed, say so explicitly; do not add a no-change entry to `DECISIONS.md`.
+
+In interactive mode, propose 1–3 `MEMORY.md` entries and any queued
+`DESIGN.md` Observed Taste entries before the final response, and ask before
+writing either. If a durable update is deferred, log that unresolved checkpoint
+in `DECISIONS.md`.
 
 ---
 

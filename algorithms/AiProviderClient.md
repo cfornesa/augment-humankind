@@ -1,27 +1,20 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§11 AI Provider Client**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s11"></a>
-
 ## 11. AI Provider Client ([AiProviderClient.php](../public/app/lib/ai/AiProviderClient.php))
 
-The transport layer underneath every AI pipeline in this document — [§3](ArtPieces.md#s3), [§10](SiteThemeGeneration.md#s10),
+The transport layer underneath every AI pipeline in this document — [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines), [§10](SiteThemeGeneration.md#10-site-theme-ai-generation-site-theme-generationphp),
 and the text and image helpers. It turns "call the configured model" into one
 predictable operation across six vendors and four incompatible API shapes.
-
-<a id="s11-1"></a>
 
 ### 11.1 Transport/endpoint selection — `getTransportAttempt()` and the OpenCode variants
 
 - **Role:** Core — backs STEP 1 of the AI provider call pipeline recipe.
-- **Type:** Strategy selection, dispatched in stages: vendor, then endpoint
-  kind, then model-slug prefix.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Strategy dispatch (project-specific).
 - **Language:** PHP
 - **What it does:** Works out which API address to call, and in which format,
   for whichever model the admin configured.
@@ -41,7 +34,6 @@ predictable operation across six vendors and four incompatible API shapes.
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the vendor-to-endpoint table, and the known prefix sets)*
 - **Libraries:**
   - **None — vanilla PHP**: table lookup and prefix comparison.
@@ -50,19 +42,18 @@ predictable operation across six vendors and four incompatible API shapes.
     against a fixed small set of slug conventions. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
-<a id="s11-2"></a>
-
 ### 11.2 Model-id normalization — `normalizeModelForProvider()`, `isPrefixOf()`
 
-- **Role:** Helper — supports [§11.1](#s11-1) "Transport/endpoint selection", which
+- **Role:** Helper — supports [§11.1](#111-transportendpoint-selection-gettransportattempt-and-the-opencode-variants) "Transport/endpoint selection", which
   builds its prefix routing on `isPrefixOf()`.
-- **Type:** String normalisation — stripping and classifying prefixes.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Model-id normalization (project-specific).
 - **Language:** PHP
 - **What it does:** Removes this system's own namespace from a model id
   before it is sent on, so the provider sees the name it expects.
 - **Logic:**
   - Strip the `opencode-go/` prefix from the id before sending it.
-  - Expose `isPrefixOf()` as the shared prefix test that [§11.1](#s11-1)'s routing
+  - Expose `isPrefixOf()` as the shared prefix test that [§11.1](#111-transportendpoint-selection-gettransportattempt-and-the-opencode-variants)'s routing
     uses.
 - **Characteristics:**
   - Keeping one prefix test shared is what stops the routing rules drifting
@@ -70,7 +61,6 @@ predictable operation across six vendors and four incompatible API shapes.
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the id string being trimmed)*
 - **Libraries:**
   - **None — vanilla PHP**: `str_starts_with` and `substr`.
@@ -79,12 +69,11 @@ predictable operation across six vendors and four incompatible API shapes.
     one strip. Simplified: **O(1)**.
   - Space — Total: O(1) beyond the resulting substring. Simplified: **O(1)**.
 
-<a id="s11-3"></a>
-
 ### 11.3 Per-vendor response-shape extraction — `extractChatCompletionText()` / `extractGoogleText()` / `extractOpenAiResponsesText()` / `extractAnthropicText()`
 
 - **Role:** Core — backs STEP 3 of the AI provider call pipeline recipe.
-- **Type:** Structural parsing — shape-tolerant walks over a reply.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Response-shape extraction (project-specific).
 - **Language:** PHP
 - **What it does:** Digs the actual generated text out of whatever shape of
   reply each vendor happens to send back.
@@ -103,7 +92,6 @@ predictable operation across six vendors and four incompatible API shapes.
 - **Data Structures:**
   - Data Structure: **Tree**
   - Language: PHP
-  - Type: Composite
   - *(the decoded reply, walked down a fixed, shallow path)*
 - **Libraries:**
   - **None — vanilla PHP**: `json_decode` and array traversal.
@@ -113,14 +101,12 @@ predictable operation across six vendors and four incompatible API shapes.
   - Space — Total: O(r) for the joined text, which is bounded by the reply
     it came from. Simplified: **O(r)**.
 
-<a id="s11-4"></a>
-
 ### 11.4 Truncation detection — `extractFinishReason()` + `finishReasonMeansTruncated()`
 
-- **Role:** Helper — supports [§11.3](#s11-3), telling callers whether a reply was cut
+- **Role:** Helper — supports [§11.3](#113-per-vendor-response-shape-extraction-extractchatcompletiontext-extractgoogletext-extractopenairesponsestext-extractanthropictext), telling callers whether a reply was cut
   short rather than simply wrong.
-- **Type:** Classification across vocabularies — normalising several vendor
-  words into one yes-or-no answer.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Finish-reason classification (project-specific).
 - **Language:** PHP
 - **What it does:** Works out whether the model stopped because it ran out of
   room, rather than because it had finished.
@@ -140,7 +126,6 @@ predictable operation across six vendors and four incompatible API shapes.
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the set of vendor words that mean "cut off")*
 - **Libraries:**
   - **None — vanilla PHP**.
@@ -237,8 +222,8 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
 
 ### Recipe Diagram — AI provider call pipeline
 
-<!-- diagram pending — generate via the diagram thread -->
-![AI Provider Call Pipeline Diagram](../diagrams/ai_provider_call_pipeline.png)
+*A diagram for this pipeline has not been published yet. The recipe pseudocode
+and instructions above are the current visual-free reference.*
 
 ### Analysis — AI provider call pipeline
 
@@ -248,7 +233,7 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
 - A gateway model slug with an explicit `endpointKind` override skips prefix
   guessing entirely — the escape hatch for new model families.
 - An empty-but-well-formed reply returns `ok: false` with no text, which the
-  [§3](ArtPieces.md#s3)/[§10](SiteThemeGeneration.md#s10) repair loops treat like any other failed attempt.
+  [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines)/[§10](SiteThemeGeneration.md#10-site-theme-ai-generation-site-theme-generationphp) repair loops treat like any other failed attempt.
 
 **Failure points**
 - *Fail-closed* (it stops rather than guessing): an unknown vendor, or a
@@ -256,11 +241,11 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
   made.
 - *Fail-open to the caller* (it degrades and keeps going): HTTP and
   unexpected errors come back as a structured `{ok: false, error}` rather
-  than throwing. The calling pipeline's bounded retry loop ([§3.1](ArtPieces.md#s3-1)) is what
+  than throwing. The calling pipeline's bounded retry loop ([§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp)) is what
   recovers.
 - *Vendor dependency:* a provider changing its reply shape breaks only its
   own extractor. The others are untouched — the same containment argument as
-  [§8](Syndication.md#s8)'s adapters.
+  [§8](Syndication.md#8-syndication-outbound-to-socialblog-platforms-libsyndication)'s adapters.
 
 **Efficiency**
 - The network round trip dominates. Routing is O(1) and extraction is O(r)
@@ -281,4 +266,4 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
 
 ---
 
-[← §10 Site Theme AI Generation](SiteThemeGeneration.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§12 Movement Sonification →](MovementSonification.md)
+[← §10 Site Theme AI Generation](SiteThemeGeneration.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§12 Movement Sonification →](MovementSonification.md)

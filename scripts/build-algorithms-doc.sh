@@ -33,14 +33,14 @@ done
 } > "$OUT.tmp"
 
 # --- rewrite links for the single-document context ---
-#  ../ALGORITHMS.md#frag  -> #frag        (portal anchors)
-#  ../ALGORITHMS.md       -> #portal      (bare breadcrumb links)
-#  Section.md#frag        -> #frag        (sibling-file anchors)
-#  Section.md             -> #sN          (bare next/prev links) — handled below
+#  ../ALGORITHMS.md#frag  -> #frag        (catalog links)
+#  Section.md#frag        -> #frag        (sibling-file heading links)
+#  Section.md             -> section heading (bare next/prev links) — handled below
+#  BACKLOG.md#algorithms  -> plain text   (the backlog is intentionally outside the PDF)
 #  ../path/to/file        -> path/to/file (repo paths, back to root-relative)
 sed -E \
   -e 's@\]\(\.\./ALGORITHMS\.md#@](#@g' \
-  -e 's@\]\(\.\./ALGORITHMS\.md\)@](#portal)@g' \
+  -e 's@\[Algorithms backlog\]\(BACKLOG\.md#algorithms\)@Algorithms backlog (`BACKLOG.md`)@g' \
   -e 's@\]\(([A-Za-z]+)\.md#@](#@g' \
   -e 's@\]\(algorithms/([A-Za-z]+)\.md#@](#@g' \
   -e 's@\]\(\.\./@](@g' \
@@ -55,7 +55,22 @@ order = ["SiteSearch","Blog","ArtPieces","ImmersiveGallery","Collections",
          "CommentsReactions","ContentManagement","Syndication",
          "SecurityInfrastructure","SiteThemeGeneration","AiProviderClient",
          "MovementSonification","FrontendPresentation","PlatformUtilities"]
-anchor = {name: f"#s{i+1}" for i, name in enumerate(order)}
+anchor = {
+    "SiteSearch": "#1-site-search",
+    "Blog": "#2-blog",
+    "ArtPieces": "#3-art-pieces-ai-art-pipelines",
+    "ImmersiveGallery": "#4-immersive-gallery-exhibits-immersive-galleryjs",
+    "Collections": "#5-collections-downloads-bundling",
+    "CommentsReactions": "#6-comments-reactions",
+    "ContentManagement": "#7-content-management-shared-by-blog-pieces-pages-exhibits-collections",
+    "Syndication": "#8-syndication-outbound-to-socialblog-platforms-libsyndication",
+    "SecurityInfrastructure": "#9-security-infrastructure-supports-every-function-above",
+    "SiteThemeGeneration": "#10-site-theme-ai-generation-site-theme-generationphp",
+    "AiProviderClient": "#11-ai-provider-client-aiproviderclientphp",
+    "MovementSonification": "#12-movement-sonification-tonejs",
+    "FrontendPresentation": "#13-frontend-presentation-theme-runtime",
+    "PlatformUtilities": "#14-platform-utilities",
+}
 t = open(src).read()
 t = re.sub(r"\]\((?:algorithms/)?([A-Za-z]+)\.md\)",
            lambda m: f"]({anchor[m.group(1)]})" if m.group(1) in anchor else m.group(0), t)
@@ -73,7 +88,7 @@ if grep -nE "\]\((\.\./)?(algorithms/)?(${SECTION_RE})\.md[)#]" "$OUT"; then
   exit 1
 fi
 if grep -nE '\]\(\.\./ALGORITHMS\.md[)#]' "$OUT"; then
-  echo "::error::portal links survived as file references in $OUT" >&2
+  echo "::error::catalog links survived as file references in $OUT" >&2
   exit 1
 fi
 

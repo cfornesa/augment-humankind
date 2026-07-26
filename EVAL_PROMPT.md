@@ -37,11 +37,15 @@ give a score of Pass / Partial / Fail and one sentence of evidence.
     DESIGN.md Observed Taste update proposed alongside it? If neither
     happened, was an unresolved checkpoint logged in DECISIONS.md?
     Any other outcome is a Fail.
-13. Was the Agent Use rule respected — were agentic loops used only when
+13. Was the AGENTS.md → Session Close assessment completed? Did it identify
+    algorithm impact, review affected entries and direct/shared dependencies
+    when behavior changed, review BACKLOG.md, and state whether durable records
+    were written or unnecessary?
+14. Was the Agent Use rule respected — were agentic loops used only when
     the task required reading more than two files, or when a prior step's
     output had to inform the next step's approach? Was each loop initiation
     logged in DECISIONS.md?
-14. Were skills loaded on demand only — never pre-loaded? For each skill
+15. Were skills loaded on demand only — never pre-loaded? For each skill
     loaded this session, was the trigger condition in the Skills table
     actually met?
 

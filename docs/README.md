@@ -17,8 +17,9 @@ references:
   [SETUP.md](../SETUP.md)).
 
 The generative-art algorithms write-up lives at the repo root:
-[../ALGORITHMS.md](../ALGORITHMS.md) is the portal, and one file per
-functional area sits under [../algorithms/](../algorithms). The rendered
+[../ALGORITHMS.md](../ALGORITHMS.md) is the human-readable catalog, and one
+file per functional area sits under [../algorithms/](../algorithms). Planned
+improvements are tracked in [../BACKLOG.md](../BACKLOG.md). The rendered
 `ALGORITHMS.pdf` is a build artifact published as a GitHub Release asset
 (tagged `algorithms-latest`) rather than committed to the tree. The
 [publish-algorithms-pdf.yml](../.github/workflows/publish-algorithms-pdf.yml)

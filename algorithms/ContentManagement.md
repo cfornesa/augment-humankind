@@ -1,23 +1,17 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§7 Content Management**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s7"></a>
-
 ## 7. Content Management (shared by Blog, Pieces, Pages, Exhibits, Collections)
-
-<a id="s7-1"></a>
 
 ### 7.1 Slug generation with collision probing — `slugify()`, `unique_*_slug()` ([slugify.php](../public/app/helpers/slugify.php))
 
 - **Role:** Core — backs the Path Slug pipeline recipe, and is the shared
-  slug algorithm behind [§2.3](Blog.md#s2-3) and every other content type with a web address.
-- **Type:** Normalisation, then brute-force probing for a free name.
+  slug algorithm behind [§2.3](Blog.md#23-category-slug-uniqueness-uniquecategoryslug-slugifyphp) and every other content type with a web address.
+- **Taxonomy:** Brute-force.
+- **Supplementary classification:** Slug normalization and collision probing (project-specific).
 - **Language:** PHP
 - **What it does:** Turns a title into a clean web address, and makes sure no
   two records ever claim the same one.
@@ -38,7 +32,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the string being normalised — a sequence of characters)*
 - **Libraries:**
   - **None — vanilla PHP**: `preg_replace` with Unicode classes for
@@ -51,12 +44,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     almost always 0.
   - Space — Total: O(s) for the normalised string. Simplified: **O(s)**.
 
-<a id="s7-2"></a>
-
 ### 7.2 Manual reordering — `reorder_shift_position()` ([reorder.php](../public/app/helpers/reorder.php))
 
 - **Role:** Core — backs the Content Reordering pipeline recipe.
-- **Type:** Remove and reinsert — one insertion step, applied once.
+- **Taxonomy:** Sorting.
+- **Supplementary classification:** Position shifting (project-specific).
 - **Language:** PHP
 - **What it does:** Moves one item to a new position in a hand-ordered list,
   and renumbers the rest so the ordering stays clean.
@@ -73,7 +65,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the ids in order, spliced in memory before being written back)*
 - **Libraries:**
   - **PDO** (built into PHP): the read, and the row updates.
@@ -82,13 +73,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     `sort_order`, which is one write per row. Simplified: **O(n)**.
   - Space — Total: O(n) for the in-memory list of ids. Simplified: **O(n)**.
 
-<a id="s7-3"></a>
-
 ### 7.3 Upload validation — `upload_media()` ([upload.php](../public/app/helpers/upload.php))
 
 - **Role:** Core — backs the Content Upload pipeline recipe.
-- **Type:** A validation chain — checks in sequence, stopping at the first
-  failure.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Validation chain (project-specific).
 - **Language:** PHP
 - **What it does:** Decides whether an uploaded file is one this site accepts,
   and stores it if so.
@@ -115,7 +104,7 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - mp3, ogg, and wav go through the normal content-sniffed allowlist, since
     audio formats identify themselves reliably where models do not.
   - Cap: 32 MB. Gated on the `media_audio` feature flag.
-  - These feed the sonification ambient sample ([§12.7](MovementSonification.md#s12-7)).
+  - These feed the sonification ambient sample ([§12.7](MovementSonification.md#127-sonic-extras-schema-validateartpiecesonicextras-art-piece-generationphp)).
 - **Characteristics:**
   - Trusting content over the browser's claim is what stops a renamed file
     slipping through.
@@ -124,7 +113,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the allowlist mapping each accepted type to how it is stored)*
 - **Libraries:**
   - **None — vanilla PHP**: `finfo` for content sniffing, and the filesystem
@@ -138,12 +126,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(b) for the sniff buffer. The file is streamed, never
     held in memory twice. Simplified: **O(1)**.
 
-<a id="s7-4"></a>
-
 ### 7.4 Navigation feature-gating — `ah_navigation_apply_feature_gating()` ([navigation.php](../public/app/helpers/navigation.php))
 
 - **Role:** Core — decides which navigation links a given deployment shows.
-- **Type:** Filtering — one pass with a test per item.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Feature filtering (project-specific).
 - **Language:** PHP
 - **What it does:** Hides navigation links that point at features this
   particular deployment has switched off.
@@ -159,11 +146,9 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the navigation items, filtered in order)*
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the feature-flag lookup, checked once per item)*
 - **Libraries:**
   - **None — vanilla PHP**.
@@ -475,4 +460,4 @@ STEP 5 — REWRITE                // renumber everything, tidily
 
 ---
 
-[← §6 Comments & Reactions](CommentsReactions.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§8 Syndication →](Syndication.md)
+[← §6 Comments & Reactions](CommentsReactions.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§8 Syndication →](Syndication.md)

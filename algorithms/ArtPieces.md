@@ -1,30 +1,24 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§3 Art Pieces (AI art pipelines)**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s3"></a>
-
 ## 3. Art Pieces (AI art pipelines)
 
-> **[§3](#s3) numbering note (pilot restructure):** this section's entries were
+> **[§3](#3-art-pieces-ai-art-pipelines) numbering note (pilot restructure):** this section's entries were
 > renumbered from a flat 3.1–3.11 list into a Core/Helper hierarchy. Old →
 > new: 3.1→3.1, 3.2→3.1.1, 3.3→3.2, 3.4→3.3, 3.5→3.3.1, 3.6→3.1.2,
-> 3.7→3.3.2, 3.8→3.3.3, 3.9→3.3.4, 3.10→3.4, 3.11→3.5. Every `[§3](#s3).X`
+> 3.7→3.3.2, 3.8→3.3.3, 3.9→3.3.4, 3.10→3.4, 3.11→3.5. Every `[§3](#3-art-pieces-ai-art-pipelines).X`
 > reference elsewhere in this file has been updated to match.
-
-<a id="s3-1"></a>
 
 ### 3.1 Bounded generate-validate-repair loop — [PiecesAdminController.php](../public/app/controllers/Admin/PiecesAdminController.php), [art-piece-generation.php](../public/app/helpers/art-piece-generation.php)
 
 - **Role:** Core — backs the "AI Art Piece Generation pipeline" recipe.
-- **Sub-algorithms:** [§3.1.1](#s3-1-1) Media-reference validation; [§3.1.2](#s3-1-2)
-  Purpose-domain scoping (shared with [§3.2](#s3-2)).
-- **Type:** Randomized (the AI's output varies) inside a bounded retry loop.
+- **Sub-algorithms:** [§3.1.1](#311-media-reference-validation-validateartpiecepromptedmediarefs-and-friends) Media-reference validation; [§3.1.2](#312-purpose-domain-scoping-artpiecepurposedomainheader-artpiecenormalizepurposedomain-artpieceelideoutofscoperefs-art-piece-generationphp)
+  Purpose-domain scoping (shared with [§3.2](#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch)).
+- **Taxonomy:** Randomized.
+- **Supplementary classification:** Bounded generate-validate-repair loop (project-specific).
 - **Language:** PHP
 - **What it does:** Asks an AI to write the code for an artwork, checks
   what comes back against the safety rules, and — if it fails — tells the
@@ -52,34 +46,32 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(holds each attempt's code and failure message so the next request can
     quote them; it is only ever read back, never unwound in reverse, so it
     is not a **Stack**)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: makes the AI request, through
-    `AiProviderClient` ([§11](AiProviderClient.md#s11)).
+    `AiProviderClient` ([§11](AiProviderClient.md#11-ai-provider-client-aiproviderclientphp)).
   - **None — vanilla PHP**: `preg_match` and `preg_match_all` pull the code
     blocks out of the reply.
 - **Complexity:**
   - Time — Total: O(A·(L + c)), where A ≤ 5 is the attempt cap, L is how
     long the AI takes to answer (set by the network and the model, treated
     as a fixed cost per attempt), and c is the cost of checking the code,
-    which grows with its length. c includes [§3.1.1](#s3-1-1)'s check and, on
-    regenerate requests, [§3.1.2](#s3-1-2)'s; both are derived in their own entries.
+    which grows with its length. c includes [§3.1.1](#311-media-reference-validation-validateartpiecepromptedmediarefs-and-friends)'s check and, on
+    regenerate requests, [§3.1.2](#312-purpose-domain-scoping-artpiecepurposedomainheader-artpiecenormalizepurposedomain-artpieceelideoutofscoperefs-art-piece-generationphp)'s; both are derived in their own entries.
     Simplified: **O(A)** — at most five calls to a slow black box. The
     logic around it costs almost nothing by comparison.
   - Space — Total: O(A·c) to keep each attempt's code and failure message
     for the next request; in practice only the current and previous attempt
     are held at once. Simplified: **O(c)**.
 
-<a id="s3-1-1"></a>
-
 ### 3.1.1 Media-reference validation — `validate_art_piece_prompted_media_refs()` and friends
 
-- **Role:** Helper — supports [§3.1](#s3-1) "Bounded generate-validate-repair loop",
+- **Role:** Helper — supports [§3.1](#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) "Bounded generate-validate-repair loop",
   as the media half of its checking step.
-- **Type:** Searching (pattern matching) plus an allowlist membership check.
+- **Taxonomy:** Searching.
+- **Supplementary classification:** Allowlist validation (project-specific).
 - **Language:** PHP
 - **What it does:** Confirms that every image the AI referenced in its code
   was one the admin actually offered it, and rejects the code if it made
@@ -97,7 +89,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the set of allowed references; each lookup is immediate rather than a
     scan)*
 - **Libraries:**
@@ -111,14 +102,13 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(a + r), for the allowlist (a entries) and the
     references pulled out (r). Simplified: **O(a + r)**.
 
-<a id="s3-1-2"></a>
-
 ### 3.1.2 Purpose-domain scoping — `art_piece_purpose_domain_header()` / `art_piece_normalize_purpose_domain()` / `art_piece_elide_out_of_scope_refs()` ([art-piece-generation.php](../public/app/helpers/art-piece-generation.php))
 
-- **Role:** Helper — supports [§3.1](#s3-1) "Bounded generate-validate-repair loop"
-  on regenerate requests, and [§3.2](#s3-2) "Refinement patch application" on every
+- **Role:** Helper — supports [§3.1](#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) "Bounded generate-validate-repair loop"
+  on regenerate requests, and [§3.2](#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch) "Refinement patch application" on every
   refinement.
-- **Type:** Three-way selector plus a cautious find-and-replace rewrite.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Purpose-domain policy scoping (project-specific).
 - **Language:** PHP
 - **What it does:** Tells the AI which half of the artwork it is allowed to
   change — the visuals, the sound, or both — and, when only the sound is in
@@ -146,7 +136,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(a fixed three-item list of the permitted scope names)*
 - **Libraries:**
   - **None — vanilla PHP**: `preg_replace` for the elision rewrite.
@@ -156,14 +145,13 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     runs in sound-only mode. Simplified: **O(n)**.
   - Space — Total: O(n) for the rewritten request text. Simplified: **O(n)**.
 
-<a id="s3-2"></a>
-
 ### 3.2 Refinement patch application — `art_piece_apply_refine_patches()` / `art_piece_find_patch_match()`
 
 - **Role:** Core — backs the "AI Art Piece Refinement pipeline" recipe.
-- **Sub-algorithms:** none of its own; it uses [§3.1.2](#s3-1-2) Purpose-domain
-  scoping, shared with [§3.1](#s3-1).
-- **Type:** String searching, with a fallback matcher that ignores spacing.
+- **Sub-algorithms:** none of its own; it uses [§3.1.2](#312-purpose-domain-scoping-artpiecepurposedomainheader-artpiecenormalizepurposedomain-artpieceelideoutofscoperefs-art-piece-generationphp) Purpose-domain
+  scoping, shared with [§3.1](#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp).
+- **Taxonomy:** Searching.
+- **Supplementary classification:** Patch application (project-specific).
 - **Language:** PHP
 - **What it does:** Applies the AI's proposed find-and-replace edits to an
   existing artwork — but only if every single one matches the real code in
@@ -182,17 +170,15 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     document.
 - **Characteristics:**
   - It refuses on purpose rather than guessing between candidate locations.
-  - A refusal goes back to the repair loop ([§3.1](#s3-1)) with a corrective message.
+  - A refusal goes back to the repair loop ([§3.1](#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp)) with a corrective message.
   - Only spacing is interchangeable; every real word and symbol must match.
   - So it can only ever replace the intended text, or nothing at all.
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the set of proposed edits)*
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the search text broken into words and symbols, in order, before being
     rejoined into a pattern)*
 - **Libraries:**
@@ -207,17 +193,15 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(m) per edit for its pattern, released afterwards, plus
     O(n) for the document being spliced. Simplified: **O(n)**.
 
-<a id="s3-3"></a>
-
 ### 3.3 Piece rendering and export — [piece-render.php](../public/app/helpers/piece-render.php)
 
 - **Role:** Core — backs the "AI Art Piece Rendering / export pipeline"
   recipe.
-- **Sub-algorithms:** [§3.3.1](#s3-3-1) Canvas capture and blank detection; [§3.3.2](#s3-3-2)
-  Export media reference resolution; [§3.3.3](#s3-3-3) Shared view-state
-  encode/decode (also used by [§4](ImmersiveGallery.md#s4)); [§3.3.4](#s3-3-4) Downloader-bounded ZIP features.
-- **Type:** Document assembly, built up in parts: document, then imports,
-  then runtime, then bootstrap, then the artwork's own code.
+- **Sub-algorithms:** [§3.3.1](#331-canvas-export-with-paint-readiness-polling-and-blank-detection-public-piece-downloadjs-admin-piece-capturejs-embedded-copies-emitted-by-piece-renderphp) Canvas capture and blank detection; [§3.3.2](#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)
+  Export media reference resolution; [§3.3.3](#333-shared-view-state-encodedecode-with-sanitization-pieceexportdecodeviewstate-pieceexportsanitizeviewstate-piece-renderphp-readviewvector-shellviewstate-encodeviewstate-immersive-galleryjs) Shared view-state
+  encode/decode (also used by [§4](ImmersiveGallery.md#4-immersive-gallery-exhibits-immersive-galleryjs)); [§3.3.4](#334-downloader-bounded-zip-features-pieceexportapplyrequestedvoices-piece-renderphp-live-controls-in-showphp-and-immersivepiecephp) Downloader-bounded ZIP features.
+- **Taxonomy:** Recursive.
+- **Supplementary classification:** Document assembly (project-specific).
 - **Language:** PHP
 - **What it does:** Builds each artwork into a single self-contained web
   page — either the sandboxed version shown on the site, or a downloadable
@@ -233,7 +217,7 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     references between compiled files.
   - Rewrite `cms-media:` references through a resolver
     (`piece_export_rewrite_media_refs()`) so the download carries its own
-    images ([§3.3.2](#s3-3-2)).
+    images ([§3.3.2](#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)).
 - **Logic — the module-syntax guard:** The bundled libraries ship as ES
   modules but have to run as plain scripts, so the conversion is checked
   rather than assumed:
@@ -273,7 +257,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the packaged files walked during the final check)*
   - *(the "parts tree" this entry assembles is tree-shaped when described,
     but it is built by joining strings in order, not by linking nodes — see
@@ -288,21 +271,20 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     rewritten (a fixed ~3 converters, each costing O(v) for its own source
     length v), f is the number of packaged files, and n is the total amount
     of text checked in the final walk. n also absorbs the sub-algorithms'
-    costs: [§3.3.1](#s3-3-1)'s capture check, [§3.3.2](#s3-3-2)'s O(L + r) harvest and lookup,
-    [§3.3.3](#s3-3-3)'s O(1) view state, and [§3.3.4](#s3-3-4)'s O(1) voice narrowing, each
+    costs: [§3.3.1](#331-canvas-export-with-paint-readiness-polling-and-blank-detection-public-piece-downloadjs-admin-piece-capturejs-embedded-copies-emitted-by-piece-renderphp)'s capture check, [§3.3.2](#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)'s O(L + r) harvest and lookup,
+    [§3.3.3](#333-shared-view-state-encodedecode-with-sanitization-pieceexportdecodeviewstate-pieceexportsanitizeviewstate-piece-renderphp-readviewvector-shellviewstate-encodeviewstate-immersive-galleryjs)'s O(1) view state, and [§3.3.4](#334-downloader-bounded-zip-features-pieceexportapplyrequestedvoices-piece-renderphp-live-controls-in-showphp-and-immersivepiecephp)'s O(1) voice narrowing, each
     bounded in its own entry. Simplified: **O(n)** — the final text check
     dominates for typical bundles, since v is small and fixed per
     converter.
   - Space — Total: O(n) to hold the assembled document and bundle text in
     memory while it is transformed and checked. Simplified: **O(n)**.
 
-<a id="s3-3-1"></a>
-
 ### 3.3.1 Canvas export with paint-readiness polling and blank detection — [public-piece-download.js](../public/assets/js/public-piece-download.js), [admin-piece-capture.js](../public/assets/js/admin-piece-capture.js), embedded copies emitted by [piece-render.php](../public/app/helpers/piece-render.php)
 
-- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export", providing
+- **Role:** Helper — supports [§3.3](#33-piece-rendering-and-export-piece-renderphp) "Piece rendering and export", providing
   the PNG capture used by both the live site and downloaded copies.
-- **Type:** A bounded retry loop plus a statistical blank-frame test.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Paint-readiness polling and blank-frame detection (project-specific).
 - **Language:** JavaScript
 - **What it does:** Waits until an artwork has actually drawn something on
   screen before saving a picture of it, so a download is never a blank
@@ -336,7 +318,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: JavaScript
-  - Type: Composite
   - *(the `Uint8ClampedArray` of sampled pixels returned by `getImageData`)*
 - **Libraries:**
   - **None — vanilla JavaScript**: Canvas 2D `getImageData`, and
@@ -349,14 +330,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(p) for the pixel sample, released after each retry.
     Simplified: **O(1)**, as p is a fixed sample size.
 
-<a id="s3-3-2"></a>
-
 ### 3.3.2 Export media reference resolution — `piece_export_collect_media_refs()` / `piece_export_resolve_media_ref()` / `piece_export_media_zip_path()` ([piece-render.php](../public/app/helpers/piece-render.php))
 
-- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export", finding
+- **Role:** Helper — supports [§3.3](#33-piece-rendering-and-export-piece-renderphp) "Piece rendering and export", finding
   and packaging every image or model a download needs.
-- **Type:** Pattern harvest, then a multi-way lookup, then filename
-  collision probing.
+- **Taxonomy:** Searching, Brute-force.
+- **Supplementary classification:** Media-reference resolution and path collision handling (project-specific).
 - **Language:** PHP
 - **What it does:** Finds every image, media file, and 3D model an artwork
   refers to, fetches each one from storage, and gives it a unique filename
@@ -371,7 +350,7 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     media asset by id. Anything that cannot be found throws.
   - Give each asset a path inside the bundle of `media/{kind}-{id}.{ext}`.
     If that name is taken, try `-2`, then `-3`, and so on until one is
-    free — the same idea as making a URL slug unique ([§7.1](ContentManagement.md#s7-1)), applied to
+    free — the same idea as making a URL slug unique ([§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp)), applied to
     filenames.
   - Work out the file extension with `piece_export_filename_extension()`:
     from the original filename where possible, otherwise from a fixed
@@ -402,15 +381,13 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Entirely predictable.
   - A reference that cannot be found stops the export (*fail-closed*).
   - The collection bundle deliberately differs: it substitutes a placeholder
-    instead ([§5](Collections.md#s5)).
+    instead ([§5](Collections.md#5-collections-downloads-bundling)).
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the set of references already seen, which removes duplicates)*
   - Data Structure: **Tree**
   - Language: PHP
-  - Type: Composite
   - *(the parsed `DOMDocument`, queried with `DOMXPath` during the A-Frame
     pass)*
 - **Libraries:**
@@ -433,15 +410,13 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(d) for the parsed document held during the rewrite.
     Simplified: **O(d)**.
 
-<a id="s3-3-3"></a>
-
 ### 3.3.3 Shared view-state encode/decode with sanitization — `piece_export_decode_view_state()` / `piece_export_sanitize_view_state()` ([piece-render.php](../public/app/helpers/piece-render.php)); `readViewVector()` / `shellViewState()` / `encodeViewState()` ([immersive-gallery.js](../public/assets/js/immersive-gallery.js))
 
-- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export" for
-  downloads, and is used directly by [§4](ImmersiveGallery.md#s4)'s shareable camera links and by the
+- **Role:** Helper — supports [§3.3](#33-piece-rendering-and-export-piece-renderphp) "Piece rendering and export" for
+  downloads, and is used directly by [§4](ImmersiveGallery.md#4-immersive-gallery-exhibits-immersive-galleryjs)'s shareable camera links and by the
   immersive collection view.
-- **Type:** A validation chain: decode first, then clamp everything into
-  range.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Validation chain (project-specific).
 - **Language:** PHP + JavaScript
 - **What it does:** Packs the current camera position into a shareable link
   and unpacks it again safely, so that a hand-edited link cannot put the
@@ -469,7 +444,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP + JavaScript
-  - Type: Composite
   - *(the state record: camera position, target, and active index — a fixed
     set of named fields)*
 - **Libraries:**
@@ -483,13 +457,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(1) — the state has the same shape whatever the input.
     Simplified: **O(1)**.
 
-<a id="s3-3-4"></a>
-
 ### 3.3.4 Downloader-bounded ZIP features — `piece_export_apply_requested_voices()` ([piece-render.php](../public/app/helpers/piece-render.php)); live controls in [show.php](../public/app/views/pieces/show.php) and [immersive/piece.php](../public/app/views/immersive/piece.php)
 
-- **Role:** Helper — supports [§3.3](#s3-3) "Piece rendering and export", narrowing
+- **Role:** Helper — supports [§3.3](#33-piece-rendering-and-export-piece-renderphp) "Piece rendering and export", narrowing
   what goes into a download to what the visitor asked for.
-- **Type:** An allowlisted set intersection, applied to a throwaway copy.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Allowlisted capability filtering (project-specific).
 - **Language:** PHP
 - **What it does:** Lets someone downloading an artwork leave out features
   they do not want — and makes sure they can never switch on a feature the
@@ -511,7 +484,7 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Use the Hand-tracking choice to decide whether to include the roughly
     19 MB MediaPipe payload.
 - **Logic — differences between surfaces:** Immersive downloads also carry
-  the checked camera position from [§3.3.3](#s3-3-3). An already-downloaded offline
+  the checked camera position from [§3.3.3](#333-shared-view-state-encodedecode-with-sanitization-pieceexportdecodeviewstate-pieceexportsanitizeviewstate-piece-renderphp-readviewvector-shellviewstate-encodeviewstate-immersive-galleryjs). An already-downloaded offline
   copy offers PNG capture only — the bundle it came from is the finished
   article, and it does not try to build another ZIP in the browser.
 - **Characteristics:**
@@ -521,7 +494,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(two small fixed lists — the public allowlist and the
     administrator-enabled set — intersected against each other)*
 - **Libraries:**
@@ -533,14 +505,13 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     the input controls.
   - Space — Total: O(v) for the narrowed copy. Simplified: **O(1)**.
 
-<a id="s3-4"></a>
-
 ### 3.4 Piece control capability contract — `piece_sound_capability_contract()` ([piece-render.php](../public/app/helpers/piece-render.php))
 
 - **Role:** Core — cross-cutting. It is consumed by the live regular and
-  immersive views, by export assembly ([§3.3](#s3-3)), and by the sound engine
-  ([§12](MovementSonification.md#s12)), so it belongs at the top level rather than under any one of them.
-- **Type:** A capability table, derived from engine and configuration.
+  immersive views, by export assembly ([§3.3](#33-piece-rendering-and-export-piece-renderphp)), and by the sound engine
+  ([§12](MovementSonification.md#12-movement-sonification-tonejs)), so it belongs at the top level rather than under any one of them.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Capability contract derivation (project-specific).
 - **Language:** PHP
 - **What it does:** Decides, in one place, which controls an artwork should
   offer — sound, keyboard, microphone, hand tracking, hand steering, camera
@@ -606,7 +577,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(one descriptor with a fixed set of named yes/no and enum fields)*
 - **Libraries:**
   - **None — vanilla PHP**.
@@ -617,15 +587,13 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
     Simplified: **O(1)**.
   - Space — Total: O(1) — one descriptor of fixed shape. Simplified: **O(1)**.
 
-<a id="s3-5"></a>
-
 ### 3.5 Piece stage reuse, local-media inlining, and hand navigation
 
 - **Role:** Core (shared infrastructure) — no numbered recipe of its own.
   It supports live regular and immersive viewing, embeds, and hand and room
-  navigation across [§3](#s3) and [§4](ImmersiveGallery.md#s4).
-- **Type:** Shared surface reuse, plus an asset-embedding rewrite and an
-  input mapping.
+  navigation across [§3](#3-art-pieces-ai-art-pipelines) and [§4](ImmersiveGallery.md#4-immersive-gallery-exhibits-immersive-galleryjs).
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Surface reuse and asset embedding (project-specific).
 - **Language:** PHP + JavaScript
 - **What it does:** Keeps one canonical viewer that every surface reuses
   instead of each building its own, embeds local images directly into pages
@@ -674,7 +642,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the media manifest, mapping each asset id to its data URL)*
 - **Libraries:**
   - **None — vanilla PHP**: the media embedding rewrite.
@@ -839,7 +806,7 @@ STEP 7 — STORE                  // only checked code ever reaches here
 - Persist failed attempts' messages per piece for offline prompt tuning;
   storage cost only.
 - Surface sonic-coercion decisions to the admin (e.g. "requested 'harp' →
-  using plucksynth") instead of coercing silently ([§12](MovementSonification.md#s12)); UI-only change.
+  using plucksynth") instead of coercing silently ([§12](MovementSonification.md#12-movement-sonification-tonejs)); UI-only change.
 
 ### Recipe Overview — AI Art Piece Refinement pipeline
 
@@ -1063,4 +1030,4 @@ STEP 3 — PNG-CAPTURE            // separate, on demand, in the browser
 
 ---
 
-[← §2 Blog](Blog.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§4 Immersive Gallery / Exhibits →](ImmersiveGallery.md)
+[← §2 Blog](Blog.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§4 Immersive Gallery / Exhibits →](ImmersiveGallery.md)

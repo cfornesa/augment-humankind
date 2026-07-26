@@ -1,23 +1,17 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§8 Syndication**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s8"></a>
-
 ## 8. Syndication (outbound to social/blog platforms) — [lib/syndication](../public/app/lib/syndication)
-
-<a id="s8-1"></a>
 
 ### 8.1 Platform-specific post composition — `buildSocialPostText()` ([ContentHelpers.php](../public/app/lib/syndication/ContentHelpers.php))
 
 - **Role:** Core — backs the composition step of the Content Syndication
   pipeline.
-- **Type:** Constrained assembly — greedy truncation within a budget.
+- **Taxonomy:** Greedy.
+- **Supplementary classification:** Constrained post composition (project-specific).
 - **Language:** PHP
 - **What it does:** Writes the actual text of a social post, fitting the
   title, summary, hashtags, and link into whatever character limit that
@@ -36,7 +30,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the post's parts, in priority order)*
 - **Libraries:**
   - **None — vanilla PHP**: string measurement and truncation.
@@ -47,13 +40,12 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(L) for the output, where L is that platform's character
     limit — a small constant. Simplified: **O(1)**.
 
-<a id="s8-2"></a>
-
 ### 8.2 Adapter dispatch — `AdapterFactory` + per-platform adapters
 
 - **Role:** Core — backs the delivery step of the Content Syndication
   pipeline.
-- **Type:** Strategy selection, by table lookup.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Strategy dispatch (project-specific).
 - **Language:** PHP
 - **What it does:** Picks the right piece of code to talk to each social
   platform, and hands every one of them the same post to publish.
@@ -69,7 +61,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the provider-name to adapter-class table)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: every adapter's HTTP calls to its platform.
@@ -211,4 +202,4 @@ STEP 3 — PER-CONNECTION DELIVERY
 
 ---
 
-[← §7 Content Management](ContentManagement.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§9 Security & Infrastructure →](SecurityInfrastructure.md)
+[← §7 Content Management](ContentManagement.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§9 Security & Infrastructure →](SecurityInfrastructure.md)

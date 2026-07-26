@@ -69,6 +69,57 @@ immersive. Repeat once on piece 109 with Camera on before Steer (camera cells;
 122 has no camera permission). Note any drift while armed (item 3). Then one
 downloaded export + one collection room walk (item 4).
 
+## 2026-07-25 — Human-first algorithms catalog and session-close governance
+
+### Decision
+The algorithms documentation is a reader-facing catalog, while actionable
+algorithm work lives in the new root `BACKLOG.md` under **Algorithms**. The
+catalog retains explanatory per-pipeline improvement notes; `BACKLOG.md` is
+the authoritative prioritized queue, safety boundary, and completion-evidence
+home.
+
+### Changes
+- Removed the operational performance plan from `ALGORITHMS.md`; updated all
+  14 section preambles and the documentation map to point readers to the
+  catalog or backlog as appropriate.
+- Added the all-mode `AGENTS.md` **Session Close** protocol: assess durable
+  outcomes, review changed algorithm areas and direct/shared dependencies,
+  review backlog impact, capture durable records, and explicitly state when
+  no durable record is needed.
+- Kept Claude, Gemini, and Copilot instructions as thin pointers to that
+  protocol; aligned `EVAL_PROMPT.md` and the `memory-files` skill with it.
+- Replaced 83 raw HTML anchors with standard Markdown heading fragments, so
+  section and entry links render cleanly in Markdown readers and the compiled
+  PDF. Removed the redundant `Type: Composite` field and top-of-file catalog
+  breadcrumbs; section navigation now remains only in the footer.
+- Updated the PDF builder to translate footer links to heading fragments and
+  render the out-of-PDF backlog reference as plain text.
+- Replaced the algorithm catalog's prose-only `Type` fields with source
+  `Taxonomy` and explicitly project-specific `Supplementary classification`
+  fields. The portal's taxonomy index has one row per source classification or
+  helper-parent relationship, with Type, linked Section plus parent area,
+  Algorithm, and one human-readable Where Used statement.
+
+### Verification
+- Confirmed no catalog references remain to the retired improvement-plan
+  anchor or agent-directed operational headings.
+- `scripts/build-algorithms-doc.sh /private/tmp/ALGORITHMS.combined.md`
+  succeeded (6,146 lines; 19 top-level sections), confirming catalog links
+  still combine for PDF publication. `BACKLOG.md` intentionally remains
+  outside that PDF.
+- `git diff --check` passed.
+- A generated-fragment check found all 81 internal PDF references resolve to
+  headings; no raw `<a>` tags, legacy `#s…` fragments, or composite-type lines
+  remain in the catalog.
+- The taxonomy inventory covers all 69 numbered entries; its 74 summary rows
+  retain Algorithm, Lineage, Section, Type, and a concise Use Case drawn from
+  each entry's own description. Type combines applicable cited source-taxonomy
+  and project-specific classifications, so no cell is blank. Repeated headers
+  divide the five-column index into small Markdown tables for reliable
+  rendering. Rows are ordered by Algorithm, with each parent preceding its
+  alphabetized helpers; each has exactly one section link that resolves in the
+  combined PDF source.
+
 ## 2026-07-19 — Full Complexity inventory added to ALGORITHMS.md
 
 ### Context

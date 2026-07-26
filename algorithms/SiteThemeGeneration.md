@@ -1,55 +1,47 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§10 Site Theme AI Generation**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s10"></a>
-
 ## 10. Site Theme AI Generation ([site-theme-generation.php](../public/app/helpers/site-theme-generation.php))
-
-<a id="s10-1"></a>
 
 ### 10.1 Theme generation and refinement — `site_theme_preflight()`, `site_theme_find_patch_match()`
 
 - **Role:** Core — backs the AI Site theme generation pipeline recipe. It is
-  the same algorithm family as [§3.1](ArtPieces.md#s3-1) and [§3.2](ArtPieces.md#s3-2), applied to the site's own
+  the same algorithm family as [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) and [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch), applied to the site's own
   appearance instead of to an artwork.
-- **Type:** Randomized AI generation inside a bounded validate-and-repair
-  loop, plus the same find-and-replace patch matcher for refinements.
+- **Taxonomy:** Randomized.
+- **Supplementary classification:** Bounded generation and refinement (project-specific).
 - **Language:** PHP
 - **What it does:** Lets an admin describe how the site should look and have
   the AI write the CSS, JavaScript, and HTML for it — checked before anything
   is applied.
 - **Logic:**
-  - Generate, check, and repair exactly as [§3.1](ArtPieces.md#s3-1) does, with the same attempt
+  - Generate, check, and repair exactly as [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) does, with the same attempt
     cap and the same rule that nothing is stored unless it passes.
-  - Refine through the same SEARCH/REPLACE matcher as [§3.2](ArtPieces.md#s3-2) —
+  - Refine through the same SEARCH/REPLACE matcher as [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch) —
     `site_theme_find_patch_match()` mirrors it — so an edit is applied in
     full or not at all.
   - Check the result with `site_theme_preflight()`.
-- **Logic — how the check differs from [§3.1](ArtPieces.md#s3-1):**
+- **Logic — how the check differs from [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp):**
   - An artwork runs inside a sandboxed frame. A theme does not: its CSS,
     JavaScript, and HTML apply to the whole site.
   - So this check is stricter about anything with a site-wide effect, since
     there is no sandbox to contain a mistake.
 - **Characteristics:**
-  - Sharing the algorithm with [§3](ArtPieces.md#s3) means a fix to the loop benefits both.
+  - Sharing the algorithm with [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines) means a fix to the loop benefits both.
   - The stricter check is the one deliberate difference, and it exists
     because the blast radius is larger.
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the attempts kept for the repair prompt, and the proposed edits)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: the AI request, through `AiProviderClient`
-    ([§11](AiProviderClient.md#s11)).
+    ([§11](AiProviderClient.md#11-ai-provider-client-aiproviderclientphp)).
   - **None — vanilla PHP**: the checking and the patch matching.
-- **Complexity:** The same profile as [§3.1](ArtPieces.md#s3-1) and [§3.2](ArtPieces.md#s3-2), being the same family.
+- **Complexity:** The same profile as [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) and [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch), being the same family.
   - Time — Total: O(A·(L + c)) for A attempts up to the cap, each an AI call
     costing L — external, and treated as a black box — plus O(c) to check the
     CSS, JavaScript, and HTML of combined length c.
@@ -152,7 +144,7 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
   re-preflighted before it can ever be stored.
 
 **Failure points**
-- The same shape as [§3](ArtPieces.md#s3): the checker and the attempt cap contain the AI's
+- The same shape as [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines): the checker and the attempt cap contain the AI's
   variability, an ambiguous edit stops rather than guessing, and a failed run
   leaves the active theme exactly as it was.
 - *Residual:* the check reads the theme without running it, so a theme can
@@ -172,4 +164,4 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
 
 ---
 
-[← §9 Security & Infrastructure](SecurityInfrastructure.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§11 AI Provider Client →](AiProviderClient.md)
+[← §9 Security & Infrastructure](SecurityInfrastructure.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§11 AI Provider Client →](AiProviderClient.md)

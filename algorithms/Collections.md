@@ -1,22 +1,16 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§5 Collections (downloads / bundling)**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s5"></a>
-
 ## 5. Collections (downloads / bundling)
-
-<a id="s5-1"></a>
 
 ### 5.1 Bundle assembly — `collection_export_bundle()`, `collection_export_build_manifest()` ([piece-render.php](../public/app/helpers/piece-render.php))
 
 - **Role:** Core — backs the Collection download pipeline recipe.
-- **Type:** Divide-and-combine document generation.
+- **Taxonomy:** Divide-and-conquer.
+- **Supplementary classification:** Bundle assembly (project-specific).
 - **Language:** PHP
 - **What it does:** Packages a whole collection of artworks into one download
   that runs on its own, with no internet connection.
@@ -27,49 +21,46 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Build each part separately.
   - Combine them all into a single archive.
   - Rewrite media URLs to point inside the bundle, using the same resolver
-    pattern as [§3.3](ArtPieces.md#s3-3).
+    pattern as [§3.3](ArtPieces.md#33-piece-rendering-and-export-piece-renderphp).
 - **Characteristics:**
   - The same collection always produces the same bundle.
   - The output must run standalone with no network — that requirement is the
     whole point of the algorithm.
-  - Unlike the single-artwork path ([§3.3.2](ArtPieces.md#s3-3-2)), a media reference that cannot be
+  - Unlike the single-artwork path ([§3.3.2](ArtPieces.md#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)), a media reference that cannot be
     resolved becomes a placeholder here rather than stopping the download.
     That difference is deliberate: one missing asset should not cost a
     visitor the entire collection.
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the items, and the files gathered for the archive)*
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the manifest, mapping each bundle path to what belongs there)*
 - **Libraries:**
   - **None — vanilla PHP**: `ZipArchive` (built in) writes the archive.
 - **Complexity:**
   - Time — Total: O(i·(p + m)) for i items, each costing O(p) to generate its
-    payload and O(m) to resolve its media references ([§3.3.2](ArtPieces.md#s3-3-2)'s per-item cost),
+    payload and O(m) to resolve its media references ([§3.3.2](ArtPieces.md#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)'s per-item cost),
     plus O(f) for the fixed runtime and README files, which do not depend on
     item count. Simplified: **O(i·(p + m))** — linear in collection size.
   - Space — Total: O(i·(p + m)) — every item's payload and media are held in
     memory during assembly, before the archive is written.
     Simplified: **O(i·(p + m))**.
 
-<a id="s5-2"></a>
-
 ### 5.2 Exhibit-wall grid in exports — `collection_export_document()`
 
-- **Role:** Helper — supports [§5.1](#s5-1) "Bundle assembly", laying the downloaded
+- **Role:** Helper — supports [§5.1](#51-bundle-assembly-collectionexportbundle-collectionexportbuildmanifest-piece-renderphp) "Bundle assembly", laying the downloaded
   collection out as a gallery wall.
-- **Type:** Grid layout, filled row by row.
+- **Taxonomy:** None in the cited source taxonomy.
+- **Supplementary classification:** Grid layout (project-specific).
 - **Language:** PHP
 - **What it does:** Decides where each artwork sits on the wall of a
   downloaded collection.
 - **Logic:**
   - Give each item a `(row, col)` position, filling row by row across a
     `rows × cols` wall.
-  - Mount them through the shared immersive runtime ([§4](ImmersiveGallery.md#s4)), rather than a
+  - Mount them through the shared immersive runtime ([§4](ImmersiveGallery.md#4-immersive-gallery-exhibits-immersive-galleryjs)), rather than a
     separate one built for downloads.
 - **Characteristics:**
   - Reusing the immersive runtime is what keeps a downloaded collection
@@ -77,7 +68,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
-  - Type: Composite
   - *(the assigned positions, one per item)*
 - **Libraries:**
   - **None — vanilla PHP**: index arithmetic only.
@@ -201,4 +191,4 @@ STEP 4 — ARCHIVE                // combine everything into one file
 
 ---
 
-[← §4 Immersive Gallery / Exhibits](ImmersiveGallery.md) · [↑ ALGORITHMS.md](../ALGORITHMS.md) · [§6 Comments & Reactions →](CommentsReactions.md)
+[← §4 Immersive Gallery / Exhibits](ImmersiveGallery.md) · [↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§6 Comments & Reactions →](CommentsReactions.md)

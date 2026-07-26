@@ -1,22 +1,16 @@
-[← ALGORITHMS.md](../ALGORITHMS.md) › **§1 Site Search**
-
-*One section of the [ALGORITHMS.md](../ALGORITHMS.md) doc set. That file holds the
-conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
-the [library inventory](../ALGORITHMS.md#libraries), and the
-[improvement plan](../ALGORITHMS.md#algorithm-performance-improvement-plan).*
+*One section of the [ALGORITHMS.md](../ALGORITHMS.md) catalog. That file holds
+the conventions used here, the [data structure vocabulary](../ALGORITHMS.md#data-structures),
+and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
-<a id="s1"></a>
-
 ## 1. Site Search
-
-<a id="s1-1"></a>
 
 ### 1.1 Query parsing — `search_parse_query()` ([search.php](../public/app/helpers/search.php))
 
 - **Role:** Core — backs STEP 1–4 of the Site Search pipeline recipe.
-- **Type:** Text parsing / tokenisation, in two passes.
+- **Taxonomy:** Searching.
+- **Supplementary classification:** Text parsing / tokenisation (project-specific).
 - **Language:** PHP
 - **What it does:** Turns whatever a visitor typed into a safe database query.
   It takes the raw query string, capped at 200 characters, and returns a
@@ -39,11 +33,9 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **Hash Table**
   - Language: PHP
-  - Type: Composite
   - *(the seen-set that removes duplicate tokens)*
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the phrases, terms, and fallback terms, each kept in order)*
 - **Libraries:**
   - **None — vanilla PHP**: `preg_match_all` and `preg_replace` for both
@@ -55,12 +47,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(t) for the deduplicated terms and phrases, t ≤ n.
     Simplified: **O(n)**, since t shares the same 200-character bound.
 
-<a id="s1-2"></a>
-
 ### 1.2 Hybrid FULLTEXT + LIKE retrieval — `search_like_recall_clause()`
 
 - **Role:** Core — backs STEP 5 of the Site Search pipeline recipe.
-- **Type:** Searching — an index lookup with a linear-scan fallback.
+- **Taxonomy:** Searching, Greedy.
+- **Supplementary classification:** Indexed retrieval with short-token fallback (project-specific).
 - **Language:** PHP
 - **What it does:** Builds one SQL query that asks the database two questions
   at once, so that short search words are never silently dropped.
@@ -77,7 +68,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the fallback terms, each contributing one predicate)*
 - **Libraries:**
   - **PDO** (built into PHP): runs the composed query, with every piece of
@@ -90,12 +80,11 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
   - Space — Total: O(1) beyond the database's own result buffer; the clause
     is one fixed-size string built from s terms. Simplified: **O(1)**.
 
-<a id="s1-3"></a>
-
 ### 1.3 Snippet extraction and highlighting — `search_snippet()`
 
 - **Role:** Core — backs STEP 6 of the Site Search pipeline recipe.
-- **Type:** String searching (first-occurrence scan) plus windowing.
+- **Taxonomy:** Searching.
+- **Supplementary classification:** Windowed highlighting (project-specific).
 - **Language:** PHP
 - **What it does:** Produces the short highlighted preview under each search
   result, cut from around the first place a search word appears.
@@ -113,7 +102,6 @@ the [library inventory](../ALGORITHMS.md#libraries), and the
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
-  - Type: Composite
   - *(the terms scanned for, in order)*
 - **Libraries:**
   - **None — vanilla PHP**: `stripos` for the scan, `htmlspecialchars` for
@@ -242,7 +230,7 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
 **Failure points**
 - *Fail-closed* (it stops rather than guessing): if a deployment has drifted
   and the FULLTEXT index is missing, STEP 5 raises a database error. The fix
-  is the schema-convergence script ([§9.6](SecurityInfrastructure.md#s9-6)).
+  is the schema-convergence script ([§9.6](SecurityInfrastructure.md#96-schema-convergence-probing-setup-databasephp-tableexists-helpers)).
 
 **Efficiency**
 - Parsing costs O(n) in query length n — two passes, no database access.
@@ -264,4 +252,4 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
 
 ---
 
-[↑ ALGORITHMS.md](../ALGORITHMS.md) · [§2 Blog →](Blog.md)
+[↑ Algorithm catalog](../ALGORITHMS.md#table-of-contents) · [§2 Blog →](Blog.md)

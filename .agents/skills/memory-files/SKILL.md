@@ -58,17 +58,23 @@ Constraints are permanent until explicitly lifted. When a person says
 something that could lift a constraint, confirm before acting:
 > "Are you removing this constraint permanently, or just for this feature?"
 
-## End-of-Session Requirement (Interactive Mode)
+## End-of-Session Requirement
 
-Before the final response of any session:
+The authoritative closure protocol is `AGENTS.md` → **Session Close**. Apply
+it in every mode. Before final handoff, identify durable decisions,
+constraints, design signals, and algorithm/backlog impact; record or propose
+the corresponding updates, and explicitly say when no durable record is
+needed.
+
+In interactive mode, also:
 
 1. Propose 1–3 MEMORY.md entries in the standard format above.
 2. Propose any queued DESIGN.md Observed Taste entries.
 3. Ask: "Should I write these to MEMORY.md and DESIGN.md?"
 4. Do not write either without confirmation.
 
-If the session ends without this step, log both as unresolved checkpoints
-in DECISIONS.md.
+If a durable update is deferred, log it as an unresolved checkpoint in
+DECISIONS.md.
 
 ## AGENTS.md Safeguard
 

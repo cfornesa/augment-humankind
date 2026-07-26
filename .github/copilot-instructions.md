@@ -24,6 +24,9 @@ Read at session start, in this order: `AGENTS.md`, `MEMORY.md`,
 `DECISIONS.md`, `CONSTRAINTS.md` (`DESIGN.md` only when design work
 occurs). Their governance table is in AGENTS.md → Memory Files.
 
+Before handoff, follow `AGENTS.md` → **Session Close**. That protocol is the
+only authoritative closure checklist; do not reproduce it here.
+
 ## Skills
 
 Skills live in `.agents/skills/` (one directory per skill containing

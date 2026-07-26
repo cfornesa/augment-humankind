@@ -11,3 +11,6 @@
 Claude Code maps its states onto AGENTS.md → Mode as: interactive chat =
 Interactive; plan mode = Plan/Propose; background/autonomous execution =
 Auto Build.
+
+Before handoff, follow the authoritative `AGENTS.md` → **Session Close**
+protocol. Do not duplicate or override it here.

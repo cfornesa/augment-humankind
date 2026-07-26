@@ -295,6 +295,12 @@ Source: DECISIONS.md 2026-07-05 Shared Top Stage Toolbar session.
 2026-07-10 DECISION ALGORITHMS.md is the maintained algorithm catalog: new algorithmic code must get a matching section/recipe entry, and function moves/removals must be reflected there.
 The OBJ removal and the sonic-controller extraction had left it stale; source: DECISIONS.md 2026-07-10 audit session.
 
+2026-07-25 DECISION ALGORITHMS.md and algorithms/ are human-facing behavior documentation; BACKLOG.md is the authoritative queue for algorithm improvements and their safety evidence. Every session closes by assessing durable records, backlog impact, and changed-area algorithm documentation; source: DECISIONS.md 2026-07-25.
+
+2026-07-25 DECISION Algorithm documentation uses standard Markdown heading fragments, not raw HTML anchor tags; the PDF builder rewrites cross-file links to those same fragments. Footer navigation is the only section navigation; source: DECISIONS.md 2026-07-25.
+
+2026-07-25 DECISION Algorithm entries classify their approach with the cited source taxonomy and a clearly marked project-specific supplementary classification when needed. The portal index separates Algorithm, Lineage, Section, Type, and entry-derived Use Case in small repeated-header Markdown tables; Type combines the applicable source and project-specific labels; source: DECISIONS.md 2026-07-25.
+
 2026-07-10 DECISION Sonification's audio engine lives in sonic-controller.js as four independent continuous voices; the old stillness-gated idle pattern is intentionally gone and a test locks that in.
 
 2026-07-10 CONSTRAINT ALGORITHMS.md diagrams are AI-generated PNGs from the user's diagram thread; agents leave placeholder paths + pending comments, never generate them.
