@@ -203,8 +203,8 @@ unchanged.
 
 | Improvement | Why | Status |
 |---|---|---|
-| Fix the stale MediaPipe `wasmDir` test assertion | `php tests/art-piece-generation.php` reports 161 passed / 1 failed on a clean checkout. Commit `9884798` deliberately removed the trailing slash from the emitted `wasmDir`; the assertion in `tests/art-piece-generation.php` still expects the old form | Proposed |
-| Make `three-runtime-consistency.php` pass at PHP's default memory limit | It dies at 128 MB inside `piece_aframe_normalize_texture_assets()` and passes at 512 MB (148 passed / 0 failed), so it fails on any default setup | Proposed |
+| Fix the stale MediaPipe `wasmDir` test assertion | `php tests/art-piece-generation.php` reports 161 passed / 1 failed on a clean checkout. Commit `9884798` deliberately removed the trailing slash from the emitted `wasmDir`; the assertion in `tests/art-piece-generation.php` still expects the old form | Planned (→ [DT-1](#dt-1--restore-a-green-art-piece-generation-suite)) |
+| Make `three-runtime-consistency.php` pass at PHP's default memory limit | It dies at 128 MB inside `piece_aframe_normalize_texture_assets()` and passes at 512 MB (148 passed / 0 failed), so it fails on any default setup | Planned (→ [DT-2](#dt-2--make-three-runtime-consistency-pass-at-the-default-memory-limit)) |
 | Keep the doc set's explicit `<a id="sN-M">` anchors | Commit `65420dd` replaced them with heading slugs that did not match what GitHub generates, leaving 74 anchor targets unreachable in both the repository view and the built PDF. Anchors were restored 2026-07-28; the risk is that a future tidy-up removes them again. `scripts/build-algorithms-doc.sh` depends on them | Done (2026-07-28) |
 | Generate the two pending pipeline diagrams | `diagrams/ai_provider_call_pipeline.png` and `diagrams/sonification_pipeline.png` are referenced but absent. Per MEMORY.md these are owner-generated from the diagram thread — an agent leaves the placeholder and does not generate them | Blocked — owner-generated |
 
@@ -250,6 +250,75 @@ single verification pass — for example, building the automated
 
 ### Documentation & Tooling Planning
 
-*No entries yet.* For [§5](#5-documentation--tooling) items too large for one
-session. The two test fixes listed there are each small enough not to need an
-entry.
+Both entries below are small enough for one session each. They are written out
+in full because they are the only two things standing between a clean checkout
+and a fully green test run.
+
+<a id="dt-1--restore-a-green-art-piece-generation-suite"></a>
+#### DT-1 — Restore a green art-piece-generation suite
+
+- **Source:** [§5 Documentation & Tooling](#5-documentation--tooling) · **Status:** Planned
+- **Problem:** `php tests/art-piece-generation.php` reports **161 passed, 1
+  failed** on a clean checkout. The failing assertion is *"hand-tracking bundle
+  export includes MediaPipe, fallback loading, and troubleshooting banner"*,
+  which expects the export to contain
+  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm/` — with a
+  trailing slash.
+- **Cause:** commit `9884798` ("ensure MediaPipe wasmDir values do not end with
+  a trailing slash to prevent CDN errors") deliberately changed the emitted
+  value. The test was not updated with it. This is a stale expectation, **not**
+  a code defect — confirmed by running the suite at `9884798`'s parent, where
+  it fails identically.
+- **Session scope:** one sitting; a single test file.
+- **Steps:**
+  1. Read commit `9884798` and confirm the intended emitted form.
+  2. Confirm the current value in
+     [piece-render.php](public/app/helpers/piece-render.php) and
+     [sonic-controller.js](public/assets/js/sonic-controller.js) — the trailing
+     slash must be absent in both, since the CDN rejects the doubled slash.
+  3. Update the assertion in `tests/art-piece-generation.php` to expect the
+     no-trailing-slash form.
+  4. Check no sibling assertion in that file still encodes the old form.
+- **Must not change:** the emitted `wasmDir` value itself. The code is correct;
+  only the expectation is wrong. If the fix seems to require changing
+  `piece-render.php`, stop — that means the diagnosis is wrong.
+- **Verification:** `php tests/art-piece-generation.php` → **162 passed, 0
+  failed**. Then `php -d memory_limit=512M tests/three-runtime-consistency.php`
+  to confirm the export path is still intact.
+- **Done when:** the suite is green on a clean checkout with no other
+  behavior changed.
+
+<a id="dt-2--make-three-runtime-consistency-pass-at-the-default-memory-limit"></a>
+#### DT-2 — Make three-runtime-consistency pass at the default memory limit
+
+- **Source:** [§5 Documentation & Tooling](#5-documentation--tooling) · **Status:** Planned
+- **Problem:** `php tests/three-runtime-consistency.php` dies with *Allowed
+  memory size of 134217728 bytes exhausted (tried to allocate 26000328 bytes)*
+  in [piece-render.php](public/app/helpers/piece-render.php) around line 2105,
+  reached from the "A-Frame asset-texture normalization" test. It passes at a
+  raised limit: `php -d memory_limit=512M …` gives **148 passed, 0 failed**. So
+  the suite fails on any machine using PHP's default 128 MB.
+- **Session scope:** one sitting. Step 1 alone makes the suite pass; step 2 is
+  the optional investigation and may end in "no change needed".
+- **Steps:**
+  1. Make the suite self-sufficient — set the limit it needs at the top of
+     `tests/three-runtime-consistency.php` (an `ini_set('memory_limit', …)`),
+     and state the requirement wherever the test commands are listed.
+  2. Then look at whether the ~26 MB single allocation inside
+     `piece_aframe_normalize_texture_assets()` is proportionate to the fixture
+     being passed, or whether the `DOMDocument` handling is heavier than it
+     needs to be for large A-Frame documents.
+- **Must not change:** the behavior of
+  `piece_aframe_normalize_texture_assets()`. It is covered by the export
+  guards described in [§3.3.2](algorithms/ArtPieces.md#s3-3-2), and its
+  exact-occurrence assertions are listed under
+  [Deliberate behavior to preserve](#deliberate-behavior-to-preserve). Step 2
+  is a memory-profile question only; if reducing the allocation would alter
+  what the function emits, do not do it — record the finding instead.
+- **Verification:** `php tests/three-runtime-consistency.php` (no `-d` flag)
+  → **148 passed, 0 failed**. If step 2 touched anything, also
+  `php tests/art-piece-generation.php` → 162 passed, and
+  `./scripts/build-algorithms-doc.sh /tmp/check.md` still builds.
+- **Done when:** the suite passes on a default PHP configuration, and step 2
+  has either landed with behavior unchanged or been recorded as not worth
+  doing.
