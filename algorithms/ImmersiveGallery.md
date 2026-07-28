@@ -4,7 +4,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s4"></a>
+
 ## 4. Immersive Gallery / Exhibits ([immersive-gallery.js](../public/assets/js/immersive-gallery.js))
+
+<a id="s4-1"></a>
 
 ### 4.1 Mounted-artwork layout — `computeMountedArtworkLayout()`, `computeExhibitGridCenterY()`
 
@@ -35,9 +39,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     plain numbers. Simplified: **O(1)**.
   - Space — Total: O(1) — one fixed-size result. Simplified: **O(1)**.
 
+<a id="s4-2"></a>
+
 ### 4.2 Camera auto-fit — `fitMountedGalleryCamera()`, `computeThreeAutoFitView()`
 
-- **Role:** Core — used directly for gallery framing, and again by [§4.8](#48-auto-fit-subject-isolation-autofitcamera) once
+- **Role:** Core — used directly for gallery framing, and again by [§4.8](#s4-8) once
   it has isolated the subject.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Geometric camera fitting (project-specific).
@@ -62,6 +68,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     check. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s4-3"></a>
+
 ### 4.3 Keyboard/orbit navigation — `computeOrbitKeyboardMotion()`, `createKeyboardNavigation()`
 
 - **Role:** Core — backs the navigation step of the Immersive viewing pipeline.
@@ -80,7 +88,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     window loses focus so a key cannot get stuck down.
 - **Logic — why arrow keys only:** `disableAFrameWASD()` — here and in
   piece-runtime.js — switches off A-Frame's built-in `wasd-controls`. That
-  keeps the letter keys free for the sonification piano ([§12](MovementSonification.md#12-movement-sonification-tonejs)). The two
+  keeps the letter keys free for the sonification piano ([§12](MovementSonification.md#s12)). The two
   keyboard consumers are separated by which keys they claim, rather than by
   which one has focus.
 - **Characteristics:**
@@ -96,6 +104,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Time — Total: O(k) per frame for k = number of keys held, each a constant
     vector operation. Since k ≤ 4, this is **O(1)** per frame.
   - Space — Total: O(k) for the held-key set. Simplified: **O(1)**.
+
+<a id="s4-4"></a>
 
 ### 4.4 Floor click-to-walk — `createFloorClickNavigation()`
 
@@ -128,9 +138,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     Simplified: **O(f)** for the whole movement, **O(1)** per frame.
   - Space — Total: O(1) — one destination vector. Simplified: **O(1)**.
 
+<a id="s4-5"></a>
+
 ### 4.5 Progressive live-render budgeting — `getProgressiveExhibitLiveBudget()`
 
-- **Role:** Core — decides the budget k that [§4.7](#47-greedy-live-slot-selection-selectprogressiveexhibitslots) then spends.
+- **Role:** Core — decides the budget k that [§4.7](#s4-7) then spends.
 - **Taxonomy:** Greedy.
 - **Supplementary classification:** Render-budget allocation (project-specific).
 - **Language:** JavaScript
@@ -152,6 +164,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Time — Total: O(1) — k comes from the viewport width and a flag by fixed
     arithmetic, never from the item count. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
+
+<a id="s4-6"></a>
 
 ### 4.6 Presentation-surface letterboxing — `drawContainedIntoPresentationSurface()`
 
@@ -182,9 +196,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Space — Total: O(1) beyond the destination surface — no extra buffer is
     allocated. Simplified: **O(1)**.
 
+<a id="s4-7"></a>
+
 ### 4.7 Greedy live-slot selection — `selectProgressiveExhibitSlots()`
 
-- **Role:** Core — spends the budget [§4.5](#45-progressive-live-render-budgeting-getprogressiveexhibitlivebudget) decided, choosing which artworks
+- **Role:** Core — spends the budget [§4.5](#s4-5) decided, choosing which artworks
   run live.
 - **Taxonomy:** Greedy, Sorting.
 - **Supplementary classification:** Weighted-distance slot selection (project-specific).
@@ -197,7 +213,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Weight the depth component down by ×0.35, because on a wall, being far
     to the side matters more than being far back.
   - Sort those distances ascending.
-  - Take the first k, where k is [§4.5](#45-progressive-live-render-budgeting-getprogressiveexhibitlivebudget)'s budget, as the live set.
+  - Take the first k, where k is [§4.5](#s4-5)'s budget, as the live set.
   - Ignore items that are not artworks, and items with no centre — they never
     compete for a slot.
 - **Characteristics:**
@@ -221,10 +237,12 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Space — Total: O(n) for the distance-tagged array being sorted.
     Simplified: **O(n)**.
 
+<a id="s4-8"></a>
+
 ### 4.8 Auto-fit subject isolation — `autoFitCamera()`
 
 - **Role:** Core — decides what the camera should frame, then hands the
-  answer to [§4.2](#42-camera-auto-fit-fitmountedgallerycamera-computethreeautofitview) to position it.
+  answer to [§4.2](#s4-2) to position it.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Spatial aggregation (project-specific).
 - **Language:** JavaScript
@@ -242,7 +260,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Skip oversized geometry — anything 30 world units or more on any
     dimension, or 15 for planes.
   - Feed the surviving union's centre and size to `computeThreeAutoFitView`
-    ([§4.2](#42-camera-auto-fit-fitmountedgallerycamera-computethreeautofitview)), and derive the near and far planes from the resulting distance.
+    ([§4.2](#s4-2)), and derive the near and far planes from the resulting distance.
   - If the artwork already placed its own camera, only recentre the orbit
     target and leave the camera where it is.
 - **Logic — the duplicated sibling:** a deliberately duplicated `autoFit()`
@@ -267,6 +285,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     threshold). Simplified: **O(o)**.
   - Space — Total: O(1) beyond the walk — it keeps a running minimum and
     maximum, not a list of every object. Simplified: **O(1)**.
+
+<a id="s4-9"></a>
 
 ### 4.9 Art-piece HTML sanitization and proxy-canvas mounting — `sanitizeArtPieceHtml()`, `normalizeCmsMediaPath()`
 
@@ -314,6 +334,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     once, **O(P)** per repainted frame.
   - Space — Total: O(n) for the rewritten document. Simplified: **O(n)**.
 
+<a id="s4-10"></a>
+
 ### 4.10 3D model loading via instrumented runtime — GLTFLoader wiring
 
 - **Role:** Core — the capability contract that lets generated code load 3D
@@ -331,8 +353,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     `new THREE.GLTFLoader().load('/media/{id}', …)` without any `import` or
     `fetch` of its own, both of which remain banned.
   - Which model URLs are allowed at all is still decided by the allowlist
-    check in [§3.1.1](ArtPieces.md#311-media-reference-validation-validateartpiecepromptedmediarefs-and-friends).
-  - For offline downloads, substitute blob-URL module sources ([§3.3](ArtPieces.md#33-piece-rendering-and-export-piece-renderphp)), so the
+    check in [§3.1.1](ArtPieces.md#s3-1-1).
+  - For offline downloads, substitute blob-URL module sources ([§3.3](ArtPieces.md#s3-3)), so the
     same code runs with no network at all.
 - **Characteristics:**
   - Capabilities flow *to* code that has already been checked, never the
@@ -350,6 +372,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Space — Total: O(1) for the wiring. The loaded model's memory is the
     model's own size, which is unrelated to this algorithm.
     Simplified: **O(1)**.
+
+<a id="s4-11"></a>
 
 ### 4.11 Collection slideshow suspension — `suspendPresentation()`, `resumePresentation()`
 
@@ -385,11 +409,13 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - **Three.js**: the renderer and contexts being released and restored.
 - **Complexity:**
   - Time — Total: O(k) for k = live slots being released or restored, which
-    is bounded by [§4.5](#45-progressive-live-render-budgeting-getprogressiveexhibitlivebudget)'s budget rather than by the size of the exhibit.
+    is bounded by [§4.5](#s4-5)'s budget rather than by the size of the exhibit.
     Simplified: **O(k)**, and since k is a small budgeted constant,
     effectively **O(1)**.
   - Space — Total: O(1) beyond the existing slot state — one epoch counter
     and one saved camera and selection snapshot. Simplified: **O(1)**.
+
+<a id="s4-12"></a>
 
 ### 4.12 Active collection sound ownership — `bindWallAudioController()`
 
@@ -423,7 +449,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Language: JavaScript
   - *(the saved owner record kept while a slideshow is open)*
 - **Libraries:**
-  - **Tone.js**: the sound engine each controller drives ([§12.3](MovementSonification.md#123-shared-voice-engine-creatrsoniccontrollercreate-sonic-controllerjs)).
+  - **Tone.js**: the sound engine each controller drives ([§12.3](MovementSonification.md#s12-3)).
 - **Complexity:**
   - Time — Total: O(1) per handover — dispose the old controller, build at
     most one replacement, reapply the stored mute flag. None of this depends
@@ -567,13 +593,13 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
   until they tap "enable sound". Tone.js loads only at that point, and if
   that load fails, rendering is unaffected — the same fail-open shape as the
   gyroscope gate. Focus handling, offline parity, and the full mapping are
-  covered in [§12](MovementSonification.md#12-movement-sonification-tonejs).
+  covered in [§12](MovementSonification.md#s12).
 - Typing in a form field is ignored, and losing window focus clears the held
   keys, so the camera never moves by accident and keys never stick.
 - Toolbar controls: PNG capture is a standalone, always-visible screenshot
   button (`screenshot_action` in immersive-chrome.php). Live artwork surfaces
   pair it with a ZIP menu holding the downloader's Keyboard and Hand-tracking
-  choices from [§3.3.4](ArtPieces.md#334-downloader-bounded-zip-features-pieceexportapplyrequestedvoices-piece-renderphp-live-controls-in-showphp-and-immersivepiecephp), plus an explicit final download action. Already-
+  choices from [§3.3.4](ArtPieces.md#s3-3-4), plus an explicit final download action. Already-
   downloaded surfaces offer PNG only. Both controls sit upper-left, respect
   the device's safe area, and stay put when the regular view goes fullscreen.
 
@@ -594,7 +620,7 @@ STEP 6 — CAPTURE                // on demand; returns to the loop either way
 **Potential improvements**
 - Make the live budget dynamic: promote/demote items as the camera moves
   (distance-sorted priority queue) rather than fixing k at load; smoother
-  close-up experience, adds texture-swap churn. If added, give [§4.7](#47-greedy-live-slot-selection-selectprogressiveexhibitslots)'s
+  close-up experience, adds texture-swap churn. If added, give [§4.7](#s4-7)'s
   selection hysteresis (a promote threshold tighter than the demote
   threshold) so items near the budget boundary don't thrash between live
   and static as the camera drifts.

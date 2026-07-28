@@ -4,12 +4,16 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s7"></a>
+
 ## 7. Content Management (shared by Blog, Pieces, Pages, Exhibits, Collections)
+
+<a id="s7-1"></a>
 
 ### 7.1 Slug generation with collision probing — `slugify()`, `unique_*_slug()` ([slugify.php](../public/app/helpers/slugify.php))
 
 - **Role:** Core — backs the Path Slug pipeline recipe, and is the shared
-  slug algorithm behind [§2.3](Blog.md#23-category-slug-uniqueness-uniquecategoryslug-slugifyphp) and every other content type with a web address.
+  slug algorithm behind [§2.3](Blog.md#s2-3) and every other content type with a web address.
 - **Taxonomy:** Brute-force.
 - **Supplementary classification:** Slug normalization and collision probing (project-specific).
 - **Language:** PHP
@@ -44,6 +48,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     almost always 0.
   - Space — Total: O(s) for the normalised string. Simplified: **O(s)**.
 
+<a id="s7-2"></a>
+
 ### 7.2 Manual reordering — `reorder_shift_position()` ([reorder.php](../public/app/helpers/reorder.php))
 
 - **Role:** Core — backs the Content Reordering pipeline recipe.
@@ -72,6 +78,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Time — Total: O(n) across n active rows — load, splice, and rewrite
     `sort_order`, which is one write per row. Simplified: **O(n)**.
   - Space — Total: O(n) for the in-memory list of ids. Simplified: **O(n)**.
+
+<a id="s7-3"></a>
 
 ### 7.3 Upload validation — `upload_media()` ([upload.php](../public/app/helpers/upload.php))
 
@@ -104,7 +112,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - mp3, ogg, and wav go through the normal content-sniffed allowlist, since
     audio formats identify themselves reliably where models do not.
   - Cap: 32 MB. Gated on the `media_audio` feature flag.
-  - These feed the sonification ambient sample ([§12.7](MovementSonification.md#127-sonic-extras-schema-validateartpiecesonicextras-art-piece-generationphp)).
+  - These feed the sonification ambient sample ([§12.7](MovementSonification.md#s12-7)).
 - **Characteristics:**
   - Trusting content over the browser's claim is what stops a renamed file
     slipping through.
@@ -125,6 +133,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     the move; **O(1)** for the decision logic itself.
   - Space — Total: O(b) for the sniff buffer. The file is streamed, never
     held in memory twice. Simplified: **O(1)**.
+
+<a id="s7-4"></a>
 
 ### 7.4 Navigation feature-gating — `ah_navigation_apply_feature_gating()` ([navigation.php](../public/app/helpers/navigation.php))
 

@@ -44,3 +44,8 @@ CONSTRAINT: Feed-imported and other external HTML is intentionally rendered unsa
 SCOPE: Feed ingest, feed approval, stored post rendering, and admin moderation views that display external HTML.
 SET: 2026-07-03
 STATUS: Owner accepted the risk during the platform-harvest search upgrade; no sanitizer should be added unless this constraint is explicitly revisited.
+
+CONSTRAINT: Improvements to existing algorithms must be implemented as refactors that preserve behavior exactly. Every behavior described in ALGORITHMS.md and its algorithms/*.md section files must keep working unchanged. Any improvement that would alter behavior, database schema, public URLs, the public API, OAuth configuration, or vendor dependencies is out of scope until this constraint is explicitly lifted for that specific item.
+SCOPE: All algorithmic work tracked in BACKLOG.md, and any change to code documented in ALGORITHMS.md / algorithms/*.md.
+SET: 2026-07-28
+STATUS: Set while restructuring BACKLOG.md into the improvement register. It is what separates BACKLOG.md's "Algorithms" section (permitted now) from its "Improvements" section (blocked until this constraint is lifted for a given item).

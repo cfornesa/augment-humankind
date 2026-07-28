@@ -21,8 +21,13 @@ When instructions conflict, resolve in this order:
 ## Project Memory Files
 
 Read at session start, in this order: `AGENTS.md`, `MEMORY.md`,
-`DECISIONS.md`, `CONSTRAINTS.md` (`DESIGN.md` only when design work
-occurs). Their governance table is in AGENTS.md → Memory Files.
+`DECISIONS.md`, `CONSTRAINTS.md`, `BACKLOG.md` (`DESIGN.md` only when design
+work occurs). Their governance table is in AGENTS.md → Memory Files.
+
+`BACKLOG.md` is the register for every recommended improvement. Record a
+recommendation there before any work on it begins, and update it the moment
+the person approves one — see AGENTS.md → **Improvement Intake**, including
+the session-start prompt.
 
 Before handoff, follow `AGENTS.md` → **Session Close**. That protocol is the
 only authoritative closure checklist; do not reproduce it here.

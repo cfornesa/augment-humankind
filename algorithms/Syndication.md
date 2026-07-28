@@ -4,7 +4,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s8"></a>
+
 ## 8. Syndication (outbound to social/blog platforms) — [lib/syndication](../public/app/lib/syndication)
+
+<a id="s8-1"></a>
 
 ### 8.1 Platform-specific post composition — `buildSocialPostText()` ([ContentHelpers.php](../public/app/lib/syndication/ContentHelpers.php))
 
@@ -39,6 +43,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     Simplified: **O(n)**.
   - Space — Total: O(L) for the output, where L is that platform's character
     limit — a small constant. Simplified: **O(1)**.
+
+<a id="s8-2"></a>
 
 ### 8.2 Adapter dispatch — `AdapterFactory` + per-platform adapters
 

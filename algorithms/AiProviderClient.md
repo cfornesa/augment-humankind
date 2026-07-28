@@ -4,11 +4,15 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s11"></a>
+
 ## 11. AI Provider Client ([AiProviderClient.php](../public/app/lib/ai/AiProviderClient.php))
 
-The transport layer underneath every AI pipeline in this document — [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines), [§10](SiteThemeGeneration.md#10-site-theme-ai-generation-site-theme-generationphp),
+The transport layer underneath every AI pipeline in this document — [§3](ArtPieces.md#s3), [§10](SiteThemeGeneration.md#s10),
 and the text and image helpers. It turns "call the configured model" into one
 predictable operation across six vendors and four incompatible API shapes.
+
+<a id="s11-1"></a>
 
 ### 11.1 Transport/endpoint selection — `getTransportAttempt()` and the OpenCode variants
 
@@ -42,9 +46,11 @@ predictable operation across six vendors and four incompatible API shapes.
     against a fixed small set of slug conventions. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s11-2"></a>
+
 ### 11.2 Model-id normalization — `normalizeModelForProvider()`, `isPrefixOf()`
 
-- **Role:** Helper — supports [§11.1](#111-transportendpoint-selection-gettransportattempt-and-the-opencode-variants) "Transport/endpoint selection", which
+- **Role:** Helper — supports [§11.1](#s11-1) "Transport/endpoint selection", which
   builds its prefix routing on `isPrefixOf()`.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Model-id normalization (project-specific).
@@ -53,7 +59,7 @@ predictable operation across six vendors and four incompatible API shapes.
   before it is sent on, so the provider sees the name it expects.
 - **Logic:**
   - Strip the `opencode-go/` prefix from the id before sending it.
-  - Expose `isPrefixOf()` as the shared prefix test that [§11.1](#111-transportendpoint-selection-gettransportattempt-and-the-opencode-variants)'s routing
+  - Expose `isPrefixOf()` as the shared prefix test that [§11.1](#s11-1)'s routing
     uses.
 - **Characteristics:**
   - Keeping one prefix test shared is what stops the routing rules drifting
@@ -68,6 +74,8 @@ predictable operation across six vendors and four incompatible API shapes.
   - Time — Total: O(k) for k = the fixed prefix length — one comparison and
     one strip. Simplified: **O(1)**.
   - Space — Total: O(1) beyond the resulting substring. Simplified: **O(1)**.
+
+<a id="s11-3"></a>
 
 ### 11.3 Per-vendor response-shape extraction — `extractChatCompletionText()` / `extractGoogleText()` / `extractOpenAiResponsesText()` / `extractAnthropicText()`
 
@@ -101,9 +109,11 @@ predictable operation across six vendors and four incompatible API shapes.
   - Space — Total: O(r) for the joined text, which is bounded by the reply
     it came from. Simplified: **O(r)**.
 
+<a id="s11-4"></a>
+
 ### 11.4 Truncation detection — `extractFinishReason()` + `finishReasonMeansTruncated()`
 
-- **Role:** Helper — supports [§11.3](#113-per-vendor-response-shape-extraction-extractchatcompletiontext-extractgoogletext-extractopenairesponsestext-extractanthropictext), telling callers whether a reply was cut
+- **Role:** Helper — supports [§11.3](#s11-3), telling callers whether a reply was cut
   short rather than simply wrong.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Finish-reason classification (project-specific).
@@ -233,7 +243,7 @@ and instructions above are the current visual-free reference.*
 - A gateway model slug with an explicit `endpointKind` override skips prefix
   guessing entirely — the escape hatch for new model families.
 - An empty-but-well-formed reply returns `ok: false` with no text, which the
-  [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines)/[§10](SiteThemeGeneration.md#10-site-theme-ai-generation-site-theme-generationphp) repair loops treat like any other failed attempt.
+  [§3](ArtPieces.md#s3)/[§10](SiteThemeGeneration.md#s10) repair loops treat like any other failed attempt.
 
 **Failure points**
 - *Fail-closed* (it stops rather than guessing): an unknown vendor, or a
@@ -241,11 +251,11 @@ and instructions above are the current visual-free reference.*
   made.
 - *Fail-open to the caller* (it degrades and keeps going): HTTP and
   unexpected errors come back as a structured `{ok: false, error}` rather
-  than throwing. The calling pipeline's bounded retry loop ([§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp)) is what
+  than throwing. The calling pipeline's bounded retry loop ([§3.1](ArtPieces.md#s3-1)) is what
   recovers.
 - *Vendor dependency:* a provider changing its reply shape breaks only its
   own extractor. The others are untouched — the same containment argument as
-  [§8](Syndication.md#8-syndication-outbound-to-socialblog-platforms-libsyndication)'s adapters.
+  [§8](Syndication.md#s8)'s adapters.
 
 **Efficiency**
 - The network round trip dominates. Routing is O(1) and extraction is O(r)

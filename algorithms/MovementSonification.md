@@ -4,20 +4,24 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s12"></a>
+
 ## 12. Movement Sonification (Tone.js)
 
 The artwork-sound feature, end to end: an optional fourth ```sonic``` block
-arrives from generation ([§3](ArtPieces.md#3-art-pieces-ai-art-pipelines)), is leniently checked and stored per version,
+arrives from generation ([§3](ArtPieces.md#s3)), is leniently checked and stored per version,
 then played at view time by a shared voice engine
 ([sonic-controller.js](../public/assets/js/sonic-controller.js)) that layers
 ambient, movement, melodic (keys plus hand tracking), and live-microphone
-voices. This section gathers the side-channel notes from [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines) and [§4](ImmersiveGallery.md#4-immersive-gallery-exhibits-immersive-galleryjs)'s sound
+voices. This section gathers the side-channel notes from [§3](ArtPieces.md#s3) and [§4](ImmersiveGallery.md#s4)'s sound
 branch into one place.
+
+<a id="s12-1"></a>
 
 ### 12.1 Sonic-parameter validation — `validate_art_piece_sonic_params()` ([art-piece-generation.php](../public/app/helpers/art-piece-generation.php))
 
-- **Role:** Helper — supports [§12.3](#123-shared-voice-engine-creatrsoniccontrollercreate-sonic-controllerjs) "Shared voice engine" by guaranteeing the
-  parameters it receives are always usable, and supports [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) by never
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine" by guaranteeing the
+  parameters it receives are always usable, and supports [§3.1](ArtPieces.md#s3-1) by never
   vetoing an artwork's code.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Parameter normalization (project-specific).
@@ -28,7 +32,7 @@ branch into one place.
 - **Logic:**
   - Decode the model's JSON. If it is unusable, return `null`, meaning "no
     sound". This is never an error, and never blocks the artwork's code from
-    being accepted ([§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) STEP 5).
+    being accepted ([§3.1](ArtPieces.md#s3-1) STEP 5).
   - Coerce the instrument and scale to the nearest supported one: strip
     non-alphanumeric characters, lowercase, try an exact match, then a
     substring match in either direction, and otherwise fall back to the
@@ -55,9 +59,11 @@ branch into one place.
   - Space — Total: O(n) for the decoded structure and the canonical output.
     Simplified: **O(n)**.
 
+<a id="s12-2"></a>
+
 ### 12.2 Feel-text heuristic — `art_piece_sonic_params_from_feel()`
 
-- **Role:** Helper — supports [§12.1](#121-sonic-parameter-validation-validateartpiecesonicparams-art-piece-generationphp), producing candidate settings that are
+- **Role:** Helper — supports [§12.1](#s12-1), producing candidate settings that are
   then passed through it.
 - **Taxonomy:** Searching.
 - **Supplementary classification:** Keyword heuristic (project-specific).
@@ -74,11 +80,11 @@ branch into one place.
   - Take the tempo from an explicit BPM number in 40–220 if one is present.
   - Otherwise infer it from mood words: slow, ambient or drone → 72; fast,
     urgent or energetic → 128; anything else → 90.
-  - Pass the result through [§12.1](#121-sonic-parameter-validation-validateartpiecesonicparams-art-piece-generationphp), so this heuristic can never produce an
+  - Pass the result through [§12.1](#s12-1), so this heuristic can never produce an
     unsupported value.
 - **Characteristics:**
   - Ordering the scale list longest-first is load-bearing, not cosmetic.
-  - Passing the output through [§12.1](#121-sonic-parameter-validation-validateartpiecesonicparams-art-piece-generationphp) is what bounds what this can emit.
+  - Passing the output through [§12.1](#s12-1) is what bounds what this can emit.
 - **Data Structures:**
   - Data Structure: **List**
   - Language: PHP
@@ -93,10 +99,12 @@ branch into one place.
   - Space — Total: O(1) beyond the fixed output settings.
     Simplified: **O(1)**.
 
+<a id="s12-3"></a>
+
 ### 12.3 Shared voice engine — `CreatrSonicController.create()` ([sonic-controller.js](../public/assets/js/sonic-controller.js))
 
 - **Role:** Core — backs the Sonification pipeline recipe. Its four voices
-  are [§12.5](#125-hand-tracking-theremin-handframestep-loadhandlandmarkeronce-sonic-controllerjs) and [§12.6](#126-live-mic-voice-with-effects-chain-enablemic-createeffectnode-rebuildmicchain-sonic-controllerjs); its settings come from [§12.1](#121-sonic-parameter-validation-validateartpiecesonicparams-art-piece-generationphp) and [§12.7](#127-sonic-extras-schema-validateartpiecesonicextras-art-piece-generationphp); [§12.4](#124-gesture-bridge-iframe-relay-and-autoplay-gated-lazy-loading-createpieceruntimeaudiocontroller-windowcreatrsonicgesture-piece-runtimejs-piece-fullscreenjs) is what
+  are [§12.5](#s12-5) and [§12.6](#s12-6); its settings come from [§12.1](#s12-1) and [§12.7](#s12-7); [§12.4](#s12-4) is what
   switches it on.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Concurrent voice orchestration (project-specific).
@@ -109,7 +117,7 @@ branch into one place.
   - It is *never* gated on the visitor holding still. Sound that has been
     switched on never sits silent, and a test locks that behaviour in.
   - It can optionally be replaced by an admin-uploaded audio loop
-    (`ambient_sample`, [§12.7](#127-sonic-extras-schema-validateartpiecesonicextras-art-piece-generationphp)).
+    (`ambient_sample`, [§12.7](#s12-7)).
 - **Logic — the movement voice (`movementStep()`):**
   - Take the mover's displacement each frame and compute
     `speed = hypot(dx,dy,dz)`.
@@ -123,13 +131,13 @@ branch into one place.
     the ambient voice only.
 - **Logic — the melodic voice:** discrete notes from the on-screen piano
   keys and letter keys (`attachPianoKeyListener()`), and from the
-  hand-tracking theremin ([§12.5](#125-hand-tracking-theremin-handframestep-loadhandlandmarkeronce-sonic-controllerjs)).
+  hand-tracking theremin ([§12.5](#s12-5)).
 - **Logic — the microphone voice:** the visitor's live microphone, through an
-  effects chain ([§12.6](#126-live-mic-voice-with-effects-chain-enablemic-createeffectnode-rebuildmicchain-sonic-controllerjs)).
+  effects chain ([§12.6](#s12-6)).
 - **Logic — shared details:**
   - Frequencies come from the standard `440·2^((m−69)/12)`.
   - Per-voice instrument overrides, and octave and filter tuning, come from
-    the extras schema ([§12.7](#127-sonic-extras-schema-validateartpiecesonicextras-art-piece-generationphp)).
+    the extras schema ([§12.7](#s12-7)).
 - **Characteristics:**
   - Each voice costs O(1) per tick.
   - Each voice fails independently — one failing never silences the others.
@@ -148,9 +156,11 @@ branch into one place.
   - Space — Total: O(1) per voice for its current state; nothing accumulates
     across ticks. Simplified: **O(1)**.
 
+<a id="s12-4"></a>
+
 ### 12.4 Gesture bridge, iframe relay, and autoplay-gated lazy loading — `createPieceRuntimeAudioController()` / `window.__creatrSonicGesture` ([piece-runtime.js](../public/assets/js/piece-runtime.js), [piece-fullscreen.js](../public/assets/js/piece-fullscreen.js))
 
-- **Role:** Helper — supports [§12.3](#123-shared-voice-engine-creatrsoniccontrollercreate-sonic-controllerjs) "Shared voice engine", getting it
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine", getting it
   switched on legally inside a sandboxed frame.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Gesture relay protocol (project-specific).
@@ -161,7 +171,7 @@ branch into one place.
 - **Logic — loading:**
   - Preload the controller script when the artwork loads, with no audio.
   - Load Tone.js only on the first unmute. It is served from this site, and
-    downloads bundle it as a blob URL exactly like OrbitControls ([§3.3](ArtPieces.md#33-piece-rendering-and-export-piece-renderphp)) —
+    downloads bundle it as a blob URL exactly like OrbitControls ([§3.3](ArtPieces.md#s3-3)) —
     with `PluckSynth` swapped for `FMSynth` in bundles, where the audio
     worklet is unavailable.
 - **Logic — the two channels, and why there are two:**
@@ -201,11 +211,13 @@ branch into one place.
     before the next is built, so nothing accumulates as focus moves.
     Simplified: **O(1)**.
 
+<a id="s12-5"></a>
+
 ### 12.5 Hand-tracking theremin — `handFrameStep()` / `loadHandLandmarkerOnce()` ([sonic-controller.js](../public/assets/js/sonic-controller.js))
 
-- **Role:** Helper — supports [§12.3](#123-shared-voice-engine-creatrsoniccontrollercreate-sonic-controllerjs) "Shared voice engine", supplying its
-  melodic voice from hand position. Shares the camera pipeline with [§12.8](#128-clutched-gestural-camera-control-and-camera-background-enablehandcontrol-createclutchedgesturerouter-acquirecamerafeed-sonic-controllerjs-handcommand-consumers-piece-runtimejs-immersive-galleryjs-export-twins-in-piece-renderphp),
-  managed by [§12.9](#129-camera-stream-health-landmarker-lifecycle-and-visibility-constraints-acquiresharedcamera-preloadhandtracker-loadhandlandmarkeronce-sonic-controllerjs).
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine", supplying its
+  melodic voice from hand position. Shares the camera pipeline with [§12.8](#s12-8),
+  managed by [§12.9](#s12-9).
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Landmark-to-sound mapping (project-specific).
 - **Language:** JavaScript
@@ -234,10 +246,10 @@ branch into one place.
 - **Logic — the shared camera:** the stream and its hidden `<video>` are a
   reference-counted shared resource
   (`acquireHandCamera()` / `releaseHandCamera()`). The theremin, the
-  steering subscriber ([§12.8](#128-clutched-gestural-camera-control-and-camera-background-enablehandcontrol-createclutchedgesturerouter-acquirecamerafeed-sonic-controllerjs-handcommand-consumers-piece-runtimejs-immersive-galleryjs-export-twins-in-piece-renderphp)), and the camera-background consumer ([§12.8](#128-clutched-gestural-camera-control-and-camera-background-enablehandcontrol-createclutchedgesturerouter-acquirecamerafeed-sonic-controllerjs-handcommand-consumers-piece-runtimejs-immersive-galleryjs-export-twins-in-piece-renderphp))
+  steering subscriber ([§12.8](#s12-8)), and the camera-background consumer ([§12.8](#s12-8))
   each hold one reference, so a single permission prompt serves all three,
   and the stream is torn down only when the last holder lets go. One
-  landmark loop feeds every consumer ([§12.9](#129-camera-stream-health-landmarker-lifecycle-and-visibility-constraints-acquiresharedcamera-preloadhandtracker-loadhandlandmarkeronce-sonic-controllerjs)).
+  landmark loop feeds every consumer ([§12.9](#s12-9)).
 - **Logic — recovering on Safari:**
   - If the model fails to start, clear the cached promise so one fresh
     attempt is allowed.
@@ -265,9 +277,11 @@ branch into one place.
   - Space — Total: O(1) — one retained landmark frame and the glide state.
     Simplified: **O(1)**.
 
+<a id="s12-6"></a>
+
 ### 12.6 Live mic voice with effects chain — `enableMic()` / `createEffectNode()` / `rebuildMicChain()` ([sonic-controller.js](../public/assets/js/sonic-controller.js))
 
-- **Role:** Helper — supports [§12.3](#123-shared-voice-engine-creatrsoniccontrollercreate-sonic-controllerjs) "Shared voice engine", adding the
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine", adding the
   visitor's own microphone as a voice.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Audio-graph assembly (project-specific).
@@ -309,10 +323,12 @@ branch into one place.
     fixed maximum.
   - Space — Total: O(e) for the live chain. Simplified: **O(1)**.
 
+<a id="s12-7"></a>
+
 ### 12.7 Sonic extras schema — `validate_art_piece_sonic_extras()` ([art-piece-generation.php](../public/app/helpers/art-piece-generation.php))
 
-- **Role:** Helper — supports [§12.3](#123-shared-voice-engine-creatrsoniccontrollercreate-sonic-controllerjs) "Shared voice engine" with the
-  admin-tuned half of the sound design, alongside [§12.1](#121-sonic-parameter-validation-validateartpiecesonicparams-art-piece-generationphp)'s AI-authored half.
+- **Role:** Helper — supports [§12.3](#s12-3) "Shared voice engine" with the
+  admin-tuned half of the sound design, alongside [§12.1](#s12-1)'s AI-authored half.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Schema normalization (project-specific).
 - **Language:** PHP
@@ -321,16 +337,16 @@ branch into one place.
 - **Logic:**
   - Coerce or default every field. Nothing here is ever an error.
   - `voices.hand_tracking`: defaults to false.
-  - A `synth.effects` block: the seven effects from [§12.6](#126-live-mic-voice-with-effects-chain-enablemic-createeffectnode-rebuildmicchain-sonic-controllerjs), each disabled by
+  - A `synth.effects` block: the seven effects from [§12.6](#s12-6), each disabled by
     default, with clamped parameters.
   - `synth.ambient_sample`: `{enabled, media_id}`, where the media id must
     pass `MediaFile::isActiveOfKind(id, 'audio')`. If it does not, the sample
     quietly switches itself off.
 - **Logic — where the sample comes from:** audio uploads arrive through the
-  [§7.3](ContentManagement.md#73-upload-validation-uploadmedia-uploadphp) pipeline — a content-sniffed mp3, ogg and wav allowlist, a 32 MB cap,
+  [§7.3](ContentManagement.md#s7-3) pipeline — a content-sniffed mp3, ogg and wav allowlist, a 32 MB cap,
   and the `media_audio` feature flag.
 - **Characteristics:**
-  - Being separate from [§12.1](#121-sonic-parameter-validation-validateartpiecesonicparams-art-piece-generationphp) is what lets an admin tune the sound without
+  - Being separate from [§12.1](#s12-1) is what lets an admin tune the sound without
     their edits being overwritten the next time the AI touches the artwork.
 - **Data Structures:**
   - Data Structure: **Hash Table**
@@ -345,10 +361,12 @@ branch into one place.
     Simplified: **O(1)**.
   - Space — Total: O(1) — one fixed-shape record. Simplified: **O(1)**.
 
+<a id="s12-8"></a>
+
 ### 12.8 Clutched-gestural camera control and camera background — `enableHandControl()` / `createClutchedGestureRouter()` / `acquireCameraFeed()` ([sonic-controller.js](../public/assets/js/sonic-controller.js)); `handCommand` consumers ([piece-runtime.js](../public/assets/js/piece-runtime.js), [immersive-gallery.js](../public/assets/js/immersive-gallery.js), export twins in [piece-render.php](../public/app/helpers/piece-render.php))
 
 - **Role:** Core — the steering and camera-background capability. It shares
-  [§12.5](#125-hand-tracking-theremin-handframestep-loadhandlandmarkeronce-sonic-controllerjs)'s camera pipeline and [§12.9](#129-camera-stream-health-landmarker-lifecycle-and-visibility-constraints-acquiresharedcamera-preloadhandtracker-loadhandlandmarkeronce-sonic-controllerjs)'s lifecycle management, but is its own
+  [§12.5](#s12-5)'s camera pipeline and [§12.9](#s12-9)'s lifecycle management, but is its own
   feature with its own visitor toggles, and does not require sound at all.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Gesture state machine and command adaptation (project-specific).
@@ -568,9 +586,11 @@ branch into one place.
   - MediaPipe's own inference dominates the wall time, but it is constant per
     frame with respect to scene or input size.
 
+<a id="s12-9"></a>
+
 ### 12.9 Camera-stream health, landmarker lifecycle, and visibility constraints — `acquireSharedCamera()` / `preloadHandTracker()` / `loadHandLandmarkerOnce()` ([sonic-controller.js](../public/assets/js/sonic-controller.js))
 
-- **Role:** Helper — supports [§12.5](#125-hand-tracking-theremin-handframestep-loadhandlandmarkeronce-sonic-controllerjs) "Hand-tracking theremin" and [§12.8](#128-clutched-gestural-camera-control-and-camera-background-enablehandcontrol-createclutchedgesturerouter-acquirecamerafeed-sonic-controllerjs-handcommand-consumers-piece-runtimejs-immersive-galleryjs-export-twins-in-piece-renderphp)
+- **Role:** Helper — supports [§12.5](#s12-5) "Hand-tracking theremin" and [§12.8](#s12-8)
   "Clutched-gestural camera control", owning the camera stream and the
   landmark model they both share.
 - **Taxonomy:** None in the cited source taxonomy.
@@ -762,18 +782,18 @@ and instructions above are the current visual-free reference.*
   melodic/mic voices still work.
 - A `sonic_params` column missing on a drifted deployment → the feature
   reports unsupported and every piece is silent; no crash (probe pattern,
-  [§9.6](SecurityInfrastructure.md#96-schema-convergence-probing-setup-databasephp-tableexists-helpers)).
+  [§9.6](SecurityInfrastructure.md#s9-6)).
 - Scale-name shadowing ("lydian" inside "mixolydian") is prevented by
-  checking longer names first in the [§12.2](#122-feel-text-heuristic-artpiecesonicparamsfromfeel) heuristic.
+  checking longer names first in the [§12.2](#s12-2) heuristic.
 - Offline exports play with zero network: sonic-controller.js and Tone.js
   ship in the bundle as blob URLs, with the one worklet-dependent instrument
   substituted. Collection bundles can pass `exclude_hand_tracking` to keep
   the ~19 MB MediaPipe payload out unless a piece actually enables it
   (`piece_export_version_has_hand_tracking()`).
 - Single-piece downloaders may independently narrow the melodic keyboard and
-  hand-tracking voices through [§3.3.4](ArtPieces.md#334-downloader-bounded-zip-features-pieceexportapplyrequestedvoices-piece-renderphp-live-controls-in-showphp-and-immersivepiecephp). This is an export-copy transformation,
+  hand-tracking voices through [§3.3.4](ArtPieces.md#s3-3-4). This is an export-copy transformation,
   not a sonic-engine mutation: mic, hand-control, camera-background, gesture
-  bridge, and shared camera algorithms in [§§12.4–12.8](#124-gesture-bridge-iframe-relay-and-autoplay-gated-lazy-loading-createpieceruntimeaudiocontroller-windowcreatrsonicgesture-piece-runtimejs-piece-fullscreenjs) are unchanged.
+  bridge, and shared camera algorithms in [§§12.4–12.8](#s12-4) are unchanged.
 - A-Frame's built-in WASD controls are disabled (`disableAFrameWASD()` in
   both runtimes) so navigation is arrow-keys-only and letter keys are free
   for the melodic voice's piano mapping — the input namespaces can't

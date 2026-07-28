@@ -69,6 +69,67 @@ immersive. Repeat once on piece 109 with Camera on before Steer (camera cells;
 122 has no camera permission). Note any drift while armed (item 3). Then one
 downloaded export + one collection room walk (item 4).
 
+## 2026-07-28 — BACKLOG.md as the improvement register; anchors restored
+
+### Context
+The owner asked for a single place that collects recommended improvements —
+compiled from the algorithm files, pending decisions, and memories — always
+updated when a recommendation is approved, with per-source categorisation and
+per-sub-goal planning. They then chose to adapt `BACKLOG.md` for this rather
+than add a second file.
+
+### Decisions
+- `BACKLOG.md` is the single register for every recommended improvement,
+  whoever proposes it. Nothing is worked on that is not recorded there first.
+- Items are filed by **source**: Algorithms, Improvements, Decisions, Memory,
+  Documentation & Tooling. Planning is split **per course of action** —
+  Algorithmic Planning, Improvements Planning, Decisions Planning,
+  Documentation & Tooling Planning — rather than one general section, so a
+  plan carries the gate appropriate to its kind of work.
+- New standing constraint (`CONSTRAINTS.md`, 2026-07-28): algorithmic
+  improvements must be behavior-preserving refactors, and everything described
+  in `ALGORITHMS.md` must keep working. This is what separates the Algorithms
+  section (permitted now) from the Improvements section (blocked until the
+  owner lifts the constraint for a specific item). The six former Tier 3 items
+  moved to Improvements and are marked blocked rather than deleted, so their
+  analysis is not lost.
+
+### AGENTS.md change (approved; Safeguard followed)
+- Session start gains step 3: read `BACKLOG.md`; if the human opens with no
+  request of their own, ask them to approve the next item(s); if they do open
+  with a request, record it in `BACKLOG.md` first, then carry it out.
+- New **Improvement Intake** section stating the record-before-work rule, the
+  update-on-approval rule, the per-course-of-action planning rule, and the
+  Auto Build fallback (record and log the checkpoint instead of prompting).
+- `BACKLOG.md` added to the Memory Files table; Session Close step 3 changed
+  from "review" to "update".
+- `CLAUDE.md`, `GEMINI.md`, `replit.md`, `.github/copilot-instructions.md` and
+  the `memory-files` skill updated as thin pointers — no rule duplication.
+
+### Correction — 74 unreachable anchors, restored
+Commit `65420dd` replaced the doc set's 83 explicit `<a id="sN-M">` anchors
+with heading fragments. Those fragments did not match what GitHub actually
+generates: they stripped underscores and collapsed the double hyphens that
+punctuation produces, so a link to
+`#11-query-parsing-searchparsequery-searchphp` could never reach a heading
+whose real fragment keeps `search_parse_query`. 74 distinct targets were
+unreachable in both the repository view and the built PDF.
+
+Restored all 83 explicit anchors and repointed 271 links onto them, on the
+owner's instruction. Explicit anchors survive heading edits and do not depend
+on any renderer's slug algorithm — and `scripts/build-algorithms-doc.sh`
+already relied on them. The builder's hardcoded heading-fragment map was
+pointed back at the anchors, and its `BACKLOG.md` handling generalised so the
+out-of-PDF reference stays plain text regardless of fragment.
+
+### Verification
+- 566 links across 25 governance and doc-set files resolve; 0 broken.
+- The combined PDF source builds and all 363 of its anchor links resolve; all
+  14 sections present; 0 doc-set file links survive the rewrite.
+- The builder's guard still fires on an unrewritten doc-set link and stays
+  silent on legitimate links to other repo docs.
+- No application code touched.
+
 ## 2026-07-25 — Human-first algorithms catalog and session-close governance
 
 ### Decision

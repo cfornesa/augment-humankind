@@ -4,7 +4,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s5"></a>
+
 ## 5. Collections (downloads / bundling)
+
+<a id="s5-1"></a>
 
 ### 5.1 Bundle assembly — `collection_export_bundle()`, `collection_export_build_manifest()` ([piece-render.php](../public/app/helpers/piece-render.php))
 
@@ -21,12 +25,12 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Build each part separately.
   - Combine them all into a single archive.
   - Rewrite media URLs to point inside the bundle, using the same resolver
-    pattern as [§3.3](ArtPieces.md#33-piece-rendering-and-export-piece-renderphp).
+    pattern as [§3.3](ArtPieces.md#s3-3).
 - **Characteristics:**
   - The same collection always produces the same bundle.
   - The output must run standalone with no network — that requirement is the
     whole point of the algorithm.
-  - Unlike the single-artwork path ([§3.3.2](ArtPieces.md#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)), a media reference that cannot be
+  - Unlike the single-artwork path ([§3.3.2](ArtPieces.md#s3-3-2)), a media reference that cannot be
     resolved becomes a placeholder here rather than stopping the download.
     That difference is deliberate: one missing asset should not cost a
     visitor the entire collection.
@@ -41,16 +45,18 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - **None — vanilla PHP**: `ZipArchive` (built in) writes the archive.
 - **Complexity:**
   - Time — Total: O(i·(p + m)) for i items, each costing O(p) to generate its
-    payload and O(m) to resolve its media references ([§3.3.2](ArtPieces.md#332-export-media-reference-resolution-pieceexportcollectmediarefs-pieceexportresolvemediaref-pieceexportmediazippath-piece-renderphp)'s per-item cost),
+    payload and O(m) to resolve its media references ([§3.3.2](ArtPieces.md#s3-3-2)'s per-item cost),
     plus O(f) for the fixed runtime and README files, which do not depend on
     item count. Simplified: **O(i·(p + m))** — linear in collection size.
   - Space — Total: O(i·(p + m)) — every item's payload and media are held in
     memory during assembly, before the archive is written.
     Simplified: **O(i·(p + m))**.
 
+<a id="s5-2"></a>
+
 ### 5.2 Exhibit-wall grid in exports — `collection_export_document()`
 
-- **Role:** Helper — supports [§5.1](#51-bundle-assembly-collectionexportbundle-collectionexportbuildmanifest-piece-renderphp) "Bundle assembly", laying the downloaded
+- **Role:** Helper — supports [§5.1](#s5-1) "Bundle assembly", laying the downloaded
   collection out as a gallery wall.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Grid layout (project-specific).
@@ -60,7 +66,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 - **Logic:**
   - Give each item a `(row, col)` position, filling row by row across a
     `rows × cols` wall.
-  - Mount them through the shared immersive runtime ([§4](ImmersiveGallery.md#4-immersive-gallery-exhibits-immersive-galleryjs)), rather than a
+  - Mount them through the shared immersive runtime ([§4](ImmersiveGallery.md#s4)), rather than a
     separate one built for downloads.
 - **Characteristics:**
   - Reusing the immersive runtime is what keeps a downloaded collection

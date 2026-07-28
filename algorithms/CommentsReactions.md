@@ -4,7 +4,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s6"></a>
+
 ## 6. Comments & Reactions
+
+<a id="s6-1"></a>
 
 ### 6.1 Comment retrieval and shaping — [Comment.php](../public/app/models/Comment.php)
 
@@ -36,9 +40,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     set dominates.
   - Space — Total: O(c) for the shaped result. Simplified: **O(c)**.
 
+<a id="s6-2"></a>
+
 ### 6.2 Ownership check — `comment_belongs_to_current_actor()` ([auth.php](../public/app/helpers/auth.php))
 
-- **Role:** Helper — supports [§6.3](#63-soft-delete-restore-lifecycle-softdelete-restore-trash-queries) "Soft-delete / restore lifecycle" and the
+- **Role:** Helper — supports [§6.3](#s6-3) "Soft-delete / restore lifecycle" and the
   edit path, deciding whether the current visitor may act on a comment.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Ownership predicate (project-specific).
@@ -65,6 +71,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     comparisons. Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s6-3"></a>
+
 ### 6.3 Soft-delete / restore lifecycle — `softDelete()` / `restore()` / trash queries
 
 - **Role:** Core — backs the delete and restore steps of the Comment
@@ -90,7 +98,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - **PDO** (built into PHP): the single-row update, and the filtered reads.
 - **Complexity:**
   - Time — Total: O(1) for the single-row timestamp change. Listing the trash
-    costs O(log R + c), the same indexed-filter pattern as [§6.1](#61-comment-retrieval-and-shaping-commentphp).
+    costs O(log R + c), the same indexed-filter pattern as [§6.1](#s6-1).
     Simplified: **O(1)** per transition.
   - Space — Total: O(1) — no storage beyond the existing timestamp column.
     Simplified: **O(1)**.
