@@ -47,6 +47,31 @@ function rate_limit_subject_for_scope(string $scope, ?int $adminIdentityId = nul
     return operational_request_subject_hash($scope);
 }
 
+/**
+ * Drop rate-limit buckets whose last request is older than the retention
+ * window. Runs from cron rather than from rate_limit_consume(), so visitors
+ * no longer pay for it on every contact submit, magic link, OAuth step, and
+ * AI action.
+ *
+ * Fails open like the limiter itself: returns 0 rather than throwing.
+ */
+function rate_limit_prune_expired(): int
+{
+    if (!rate_limit_table_exists()) {
+        return 0;
+    }
+
+    try {
+        $stmt = db()->prepare(
+            'DELETE FROM request_rate_limits WHERE last_request_at < DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 2 DAY)'
+        );
+        $stmt->execute();
+        return $stmt->rowCount();
+    } catch (Throwable) {
+        return 0;
+    }
+}
+
 function rate_limit_consume(string $scope, string $subjectHash): array
 {
     $rule = rate_limit_rule($scope);
@@ -69,26 +94,27 @@ function rate_limit_consume(string $scope, string $subjectHash): array
     }
 
     try {
-        db()->prepare(
-            'DELETE FROM request_rate_limits WHERE last_request_at < DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 2 DAY)'
-        )->execute();
-
+        // LAST_INSERT_ID(expr) stashes the post-increment count in the
+        // connection's insert id, so the upsert reports the bucket count
+        // itself and no follow-up SELECT is needed. MySQL has no RETURNING.
         $stmt = db()->prepare(
             'INSERT INTO request_rate_limits
                 (scope, subject_hash, window_start, request_count, first_request_at, last_request_at)
              VALUES (?, ?, ?, 1, ?, ?)
              ON DUPLICATE KEY UPDATE
-                request_count = request_count + 1,
+                request_count = LAST_INSERT_ID(request_count + 1),
                 last_request_at = VALUES(last_request_at),
                 updated_at = CURRENT_TIMESTAMP(3)'
         );
         $stmt->execute([$scope, $subjectHash, $windowStart, $now, $now]);
 
-        $select = db()->prepare(
-            'SELECT request_count FROM request_rate_limits WHERE scope = ? AND subject_hash = ? AND window_start = ? LIMIT 1'
-        );
-        $select->execute([$scope, $subjectHash, $windowStart]);
-        $count = (int) ($select->fetchColumn() ?: 0);
+        // Read both immediately: lastInsertId() is per-connection state, and
+        // any other statement on this handle would overwrite it.
+        //
+        // rowCount() is 1 for a fresh insert and 2 for an update. On the
+        // insert branch lastInsertId() holds the new row's auto-increment id,
+        // NOT the count — the count is 1 by construction.
+        $count = $stmt->rowCount() === 1 ? 1 : (int) db()->lastInsertId();
     } catch (Throwable) {
         return [
             'allowed' => true,

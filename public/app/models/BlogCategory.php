@@ -6,7 +6,7 @@ class BlogCategory
 {
     public static function all(): array
     {
-        if (!self::tableReady()) {
+        if (!self::categoryScopeReady()) {
             return [];
         }
 
@@ -28,7 +28,7 @@ class BlogCategory
 
     public static function find(int $id): array|false
     {
-        if (!self::tableReady()) {
+        if (!self::categoryScopeReady()) {
             return false;
         }
 
@@ -47,7 +47,7 @@ class BlogCategory
 
     public static function findBySlug(string $slug): array|false
     {
-        if (!self::tableReady()) {
+        if (!self::categoryScopeReady()) {
             return false;
         }
 
@@ -66,7 +66,7 @@ class BlogCategory
 
     public static function countExisting(): int
     {
-        if (!self::tableReady()) {
+        if (!self::categoryScopeReady()) {
             return 0;
         }
 
@@ -127,7 +127,7 @@ class BlogCategory
 
     public static function trashed(): array
     {
-        if (!self::tableReady()) {
+        if (!self::categoryScopeReady()) {
             return [];
         }
 
@@ -150,19 +150,17 @@ class BlogCategory
         $stmt->execute([$id]);
     }
 
-    private static function tableReady(): bool
+    /**
+     * Every query in this model scopes on categories.category_scope, so a
+     * deployment that has not applied that migration yet degrades to empty
+     * results rather than erroring. Shares the request-wide probe cache with
+     * Category::hasCategoryScope(), which asks the same question.
+     *
+     * (Was named tableReady(), which described neither what it probed nor
+     * what the callers rely on.)
+     */
+    private static function categoryScopeReady(): bool
     {
-        static $ready = null;
-        if ($ready !== null) {
-            return $ready;
-        }
-
-        try {
-            $stmt = db()->query("SHOW COLUMNS FROM categories LIKE 'category_scope'");
-            $ready = (bool) $stmt->fetch();
-        } catch (Throwable) {
-            $ready = false;
-        }
-        return $ready;
+        return ah_column_exists('categories', 'category_scope');
     }
 }

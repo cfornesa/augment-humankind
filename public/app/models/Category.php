@@ -177,18 +177,11 @@ class Category
 
     private static function hasCategoryScope(): bool
     {
-        static $hasColumn = null;
-        if ($hasColumn !== null) {
-            return $hasColumn;
-        }
-
-        try {
-            $stmt = db()->query("SHOW COLUMNS FROM categories LIKE 'category_scope'");
-            $hasColumn = (bool) $stmt->fetch();
-        } catch (Throwable) {
-            $hasColumn = false;
-        }
-
-        return $hasColumn;
+        // Shares the request-wide probe cache with every other schema check.
+        // The previous SHOW COLUMNS form answered identically — a missing
+        // categories table threw 42S02 and was caught as false, where
+        // INFORMATION_SCHEMA simply returns no row — but it bypassed the
+        // cache and threw on every cold request.
+        return ah_column_exists('categories', 'category_scope');
     }
 }

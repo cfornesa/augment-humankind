@@ -358,6 +358,9 @@ class UserProfilesAdminController
             'preferred_text_improve_profile_id',
             'preferred_alt_text_profile_id',
         ];
+        // One probe for the whole set; the loop then reads the shared cache.
+        ah_existing_columns('users', $optionalColumns);
+
         foreach ($optionalColumns as $column) {
             if (!ah_column_exists('users', $column)) {
                 continue;
