@@ -51,7 +51,17 @@ class AiProviderClient
      *     'status' => ?int, // Upstream HTTP status code (if available)
      *     'rawResponse' => ?string, // Preview of the raw response
      *     'finishReason' => ?string, // Provider's stop/finish reason, when available (e.g. "length" means truncated by the token limit)
+     *     'retriedTruncation' => bool, // Whether the one truncation retry below was spent
      * ]
+     *
+     * This layer retries exactly one thing: a reply the provider cut off at
+     * the output limit. That is not a wrong answer, just an unfinished one, so
+     * it is re-issued once rather than costing the caller one of its attempts.
+     * Nothing else is retried here — transport errors, wrong-shape replies and
+     * empty replies all return straight to the caller, which owns retry
+     * policy (ART_PIECE_MAX_ATTEMPTS / SITE_THEME_MAX_ATTEMPTS). The retry is
+     * reported back as 'retriedTruncation' so callers can surface it in their
+     * audit metadata rather than paying for an invisible extra call.
      *
      * $suppressPlanningPreamble (default true, preserving prior behavior for
      * the fresh-generation caller) appends a "skip reasoning/planning notes,
@@ -78,7 +88,9 @@ class AiProviderClient
                 'url' => '',
                 'kind' => 'unknown',
                 'status' => null,
-                'rawResponse' => null
+                'rawResponse' => null,
+                'finishReason' => null,
+                'retriedTruncation' => false,
             ];
         }
 
@@ -170,68 +182,88 @@ class AiProviderClient
             ];
         }
 
+        $retriedTruncation = false;
+
         try {
-            $response = $this->client->post($url, [
-                'headers' => $headers,
-                'json' => $body,
-                'http_errors' => false,
-            ]);
+            // At most two passes, and the second only ever happens when the
+            // first reply was cut off by the output limit. A transport error
+            // returns from the non-2xx branch below, before the truncation
+            // check is reached, so it can never retry — that is structural,
+            // not a condition to maintain.
+            for ($pass = 1; ; $pass++) {
+                $response = $this->client->post($url, [
+                    'headers' => $headers,
+                    'json' => $body,
+                    'http_errors' => false,
+                ]);
 
-            $status = $response->getStatusCode();
-            $rawText = (string) $response->getBody();
-            $json = json_decode($rawText, true);
+                $status = $response->getStatusCode();
+                $rawText = (string) $response->getBody();
+                $json = json_decode($rawText, true);
 
-            if ($status < 200 || $status >= 300) {
-                $errorMsg = $this->readErrorMessage($json) ?? "Provider request failed with status {$status}";
+                if ($status < 200 || $status >= 300) {
+                    $errorMsg = $this->readErrorMessage($json) ?? "Provider request failed with status {$status}";
+                    return [
+                        'ok' => false,
+                        'text' => null,
+                        'error' => $errorMsg,
+                        'url' => $url,
+                        'kind' => $kind,
+                        'status' => $status,
+                        'rawResponse' => substr($rawText, 0, 1200),
+                        'finishReason' => null,
+                        'retriedTruncation' => $retriedTruncation,
+                    ];
+                }
+
+                // Extract text per transport kind
+                $extractedText = null;
+                if ($kind === 'chat-completions') {
+                    $extractedText = $this->extractChatCompletionText($json);
+                } elseif ($kind === 'google-generate-content') {
+                    $extractedText = $this->extractGoogleText($json);
+                } elseif ($kind === 'openai-responses') {
+                    $extractedText = $this->extractOpenAiResponsesText($json);
+                } elseif ($kind === 'anthropic-messages') {
+                    $extractedText = $this->extractAnthropicText($json);
+                }
+
+                $finishReason = $this->extractFinishReason($kind, $json);
+
+                // A truncated reply is not a wrong reply — the model ran out of
+                // room. Ask once more rather than spending one of the caller's
+                // attempts on it. Strictly once, and strictly for truncation.
+                if ($pass === 1 && $this->finishReasonMeansTruncated($finishReason)) {
+                    $retriedTruncation = true;
+                    continue;
+                }
+
+                if ($extractedText === null || trim($extractedText) === '') {
+                    return [
+                        'ok' => false,
+                        'text' => null,
+                        'error' => 'The AI provider returned an empty or unusable response.',
+                        'url' => $url,
+                        'kind' => $kind,
+                        'status' => $status,
+                        'rawResponse' => substr($rawText, 0, 1200),
+                        'finishReason' => $finishReason,
+                        'retriedTruncation' => $retriedTruncation,
+                    ];
+                }
+
                 return [
-                    'ok' => false,
-                    'text' => null,
-                    'error' => $errorMsg,
-                    'url' => $url,
-                    'kind' => $kind,
-                    'status' => $status,
-                    'rawResponse' => substr($rawText, 0, 1200)
-                ];
-            }
-
-            // Extract text per transport kind
-            $extractedText = null;
-            if ($kind === 'chat-completions') {
-                $extractedText = $this->extractChatCompletionText($json);
-            } elseif ($kind === 'google-generate-content') {
-                $extractedText = $this->extractGoogleText($json);
-            } elseif ($kind === 'openai-responses') {
-                $extractedText = $this->extractOpenAiResponsesText($json);
-            } elseif ($kind === 'anthropic-messages') {
-                $extractedText = $this->extractAnthropicText($json);
-            }
-
-            $finishReason = $this->extractFinishReason($kind, $json);
-
-            if ($extractedText === null || trim($extractedText) === '') {
-                return [
-                    'ok' => false,
-                    'text' => null,
-                    'error' => 'The AI provider returned an empty or unusable response.',
+                    'ok' => true,
+                    'text' => $extractedText,
+                    'error' => null,
                     'url' => $url,
                     'kind' => $kind,
                     'status' => $status,
                     'rawResponse' => substr($rawText, 0, 1200),
                     'finishReason' => $finishReason,
+                    'retriedTruncation' => $retriedTruncation,
                 ];
             }
-
-            return [
-                'ok' => true,
-                'text' => $extractedText,
-                'error' => null,
-                'url' => $url,
-                'kind' => $kind,
-                'status' => $status,
-                'rawResponse' => substr($rawText, 0, 1200),
-                'finishReason' => $finishReason
-            ];
-
         } catch (GuzzleException $e) {
             $status = null;
             if ($e instanceof RequestException && $e->getResponse() !== null) {
@@ -245,7 +277,8 @@ class AiProviderClient
                 'kind' => $kind,
                 'status' => $status,
                 'rawResponse' => null,
-                'finishReason' => null
+                'finishReason' => null,
+                'retriedTruncation' => $retriedTruncation,
             ];
         } catch (Throwable $e) {
             return [
@@ -256,7 +289,8 @@ class AiProviderClient
                 'kind' => $kind,
                 'status' => null,
                 'rawResponse' => null,
-                'finishReason' => null
+                'finishReason' => null,
+                'retriedTruncation' => $retriedTruncation,
             ];
         }
     }

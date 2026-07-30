@@ -51,13 +51,38 @@ function assert_eq($actual, $expected, string $msg = ''): void {
  * response, so we can inspect exactly what gets sent without a real HTTP call.
  */
 function buildClientWithCapturedRequest(array $responseBody, array &$container, int $status = 200): AiProviderClient {
+    // Two identical canned responses, because a truncated first reply is
+    // re-issued once. Tests that expect a single call assert on
+    // count($container) rather than relying on the queue running dry.
+    return buildClientWithResponses([
+        new Response($status, [], json_encode($responseBody)),
+        new Response($status, [], json_encode($responseBody)),
+    ], $container);
+}
+
+/**
+ * Same, but with an explicit response queue, so a test can make the first
+ * reply differ from the second — which is the only way to exercise the
+ * truncation retry.
+ *
+ * @param array<int, Response|Throwable> $responses
+ */
+function buildClientWithResponses(array $responses, array &$container): AiProviderClient {
     $container = [];
     $history = Middleware::history($container);
-    $mock = new MockHandler([new Response($status, [], json_encode($responseBody))]);
+    $mock = new MockHandler($responses);
     $stack = HandlerStack::create($mock);
     $stack->push($history);
     $httpClient = new Client(['handler' => $stack]);
     return new AiProviderClient('opencode-go', 'minimax-m3', null, 'fake-key', $httpClient);
+}
+
+function chatResponse(string $content, ?string $finishReason, int $status = 200): Response {
+    $message = ['message' => ['content' => $content]];
+    if ($finishReason !== null) {
+        $message['finish_reason'] = $finishReason;
+    }
+    return new Response($status, [], json_encode(['choices' => [$message]]));
 }
 
 echo "=== AiProviderClient::generate() — suppressPlanningPreamble ===\n";
@@ -150,6 +175,84 @@ test('A normal completion ("stop") is not truncated', function () {
 
 test('Null finish reason is not treated as truncated', function () {
     assert_true(!AiProviderClient::finishReasonMeansTruncated(null));
+});
+
+echo "\n=== AiProviderClient::generate() — truncation retry ===\n";
+
+test('A complete reply costs exactly one request', function () {
+    $container = [];
+    $aiClient = buildClientWithResponses([chatResponse('done', 'stop')], $container);
+    $res = $aiClient->generate('SYSTEM', 'USER');
+
+    assert_eq(count($container), 1, 'Non-truncated replies must not retry.');
+    assert_eq($res['retriedTruncation'], false, 'retriedTruncation flag');
+    assert_eq($res['ok'], true, 'ok');
+});
+
+test('A truncated reply is re-issued exactly once, and the retry can succeed', function () {
+    $container = [];
+    $aiClient = buildClientWithResponses([
+        chatResponse('half a resp', 'length'),   // cut off
+        chatResponse('the whole thing', 'stop'), // second attempt completes
+    ], $container);
+    $res = $aiClient->generate('SYSTEM', 'USER');
+
+    assert_eq(count($container), 2, 'Truncation must cost exactly one extra request.');
+    assert_eq($res['text'], 'the whole thing', 'The retry result is the one returned.');
+    assert_eq($res['finishReason'], 'stop', 'finishReason comes from the retry.');
+    assert_eq($res['retriedTruncation'], true, 'The retry must be visible to the caller.');
+    assert_eq($res['ok'], true, 'ok');
+});
+
+test('A reply truncated twice is returned, not retried a third time', function () {
+    $container = [];
+    $aiClient = buildClientWithResponses([
+        chatResponse('cut', 'length'),
+        chatResponse('cut again', 'length'),
+    ], $container);
+    $res = $aiClient->generate('SYSTEM', 'USER');
+
+    assert_eq(count($container), 2, 'The retry is strictly once, never a loop.');
+    assert_eq($res['finishReason'], 'length', 'Still reports truncation so the caller can tell the user.');
+    assert_eq($res['retriedTruncation'], true, 'retriedTruncation flag');
+});
+
+test('A transport error retries zero times', function () {
+    $container = [];
+    $aiClient = buildClientWithResponses([
+        new \GuzzleHttp\Exception\ConnectException(
+            'connection refused',
+            new \GuzzleHttp\Psr7\Request('POST', 'https://example.test')
+        ),
+    ], $container);
+    $res = $aiClient->generate('SYSTEM', 'USER');
+
+    assert_eq(count($container), 1, 'Transport failures must never be retried by this layer.');
+    assert_eq($res['ok'], false, 'ok');
+    assert_eq($res['retriedTruncation'], false, 'retriedTruncation flag');
+});
+
+test('An upstream error status retries zero times and reports finishReason', function () {
+    $container = [];
+    $aiClient = buildClientWithResponses([
+        new Response(500, [], json_encode(['error' => ['message' => 'upstream boom']])),
+    ], $container);
+    $res = $aiClient->generate('SYSTEM', 'USER');
+
+    assert_eq(count($container), 1, 'A non-2xx status must never be retried here.');
+    assert_eq($res['ok'], false, 'ok');
+    // The docblock always promised this key; the non-2xx branch used to omit it.
+    assert_true(array_key_exists('finishReason', $res), 'finishReason key must always be present.');
+    assert_eq($res['finishReason'], null, 'finishReason is null on an error status.');
+});
+
+test('An empty reply retries zero times', function () {
+    $container = [];
+    $aiClient = buildClientWithResponses([chatResponse('   ', 'stop')], $container);
+    $res = $aiClient->generate('SYSTEM', 'USER');
+
+    assert_eq(count($container), 1, 'An empty-but-complete reply is a caller-level failure, not a retry.');
+    assert_eq($res['ok'], false, 'ok');
 });
 
 echo "\n=== Results ===\n";

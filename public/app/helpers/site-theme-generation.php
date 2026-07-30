@@ -94,27 +94,32 @@ function site_theme_extract_code_blocks(string $rawText): array
  */
 function site_theme_preflight(string $css, string $js, string $html): void
 {
+    // Every check here is an independent pure predicate, so collecting them
+    // all cannot change the verdict — any failure still rejects. Reporting
+    // them together lets one repair prompt fix the whole thing.
+    $failures = [];
+
     if (strlen($css) > SITE_THEME_CODE_MAX_BYTES) {
-        throw new InvalidArgumentException('CSS exceeds 200 KB limit. Please simplify the generated code.');
+        $failures[] = 'CSS exceeds 200 KB limit. Please simplify the generated code.';
     }
     if (strlen($js) > SITE_THEME_CODE_MAX_BYTES) {
-        throw new InvalidArgumentException('JavaScript exceeds 200 KB limit.');
+        $failures[] = 'JavaScript exceeds 200 KB limit.';
     }
     if (strlen($html) > SITE_THEME_CODE_MAX_BYTES) {
-        throw new InvalidArgumentException('HTML exceeds 200 KB limit.');
+        $failures[] = 'HTML exceeds 200 KB limit.';
     }
 
     // JS safety checks
     if ($js !== '') {
         $jsLower = strtolower($js);
         if (str_contains($jsLower, 'document.write')) {
-            throw new InvalidArgumentException('Generated JS must not use document.write.');
+            $failures[] = 'Generated JS must not use document.write.';
         }
         if (preg_match('/\bimport\s+[\{\*"\']/', $js)) {
-            throw new InvalidArgumentException('Generated JS must not use ES module import statements. Use vanilla IIFE format.');
+            $failures[] = 'Generated JS must not use ES module import statements. Use vanilla IIFE format.';
         }
         if (!str_contains($js, '(function') && !str_contains($js, '(()')) {
-            throw new InvalidArgumentException('Generated JS must be wrapped in an IIFE — (function(){ ... })();');
+            $failures[] = 'Generated JS must be wrapped in an IIFE — (function(){ ... })();';
         }
     }
 
@@ -123,9 +128,37 @@ function site_theme_preflight(string $css, string $js, string $html): void
         $open  = substr_count($css, '{');
         $close = substr_count($css, '}');
         if ($open !== $close) {
-            throw new InvalidArgumentException("CSS has mismatched braces ({$open} opening vs {$close} closing). The response may have been truncated.");
+            $failures[] = "CSS has mismatched braces ({$open} opening vs {$close} closing). The response may have been truncated.";
         }
     }
+
+    if ($failures !== []) {
+        // InvalidArgumentException, not RuntimeException — SiteIdentityAdminController
+        // catches this class specifically.
+        throw new InvalidArgumentException(site_theme_join_preflight_failures($failures));
+    }
+}
+
+/**
+ * Renders a set of theme preflight failures as one message, first failure
+ * leading and unchanged so substring matching and repair prompts still work.
+ *
+ * @param string[] $failures
+ */
+function site_theme_join_preflight_failures(array $failures): string
+{
+    $failures = array_values(array_unique($failures));
+    $first = array_shift($failures);
+    if ($first === null) {
+        return '';
+    }
+    if ($failures === []) {
+        return $first;
+    }
+
+    // A list, not a run-on sentence — these messages carry their own
+    // punctuation and code samples.
+    return $first . "\nAlso fix:\n- " . implode("\n- ", $failures);
 }
 
 // ─── Retry / repair prompts ───────────────────────────────────────────────────

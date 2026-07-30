@@ -1095,13 +1095,46 @@ function validate_art_piece_code(string $code): string
         ['pattern' => '/\bparent\./i', 'message' => 'Generated code cannot access the parent window'],
     ];
 
+    // Report every violated rule, not just the first, so one repair prompt
+    // carries the whole problem and retries converge in fewer attempts. The
+    // rules are independent pure predicates, so the verdict is unchanged: any
+    // match still rejects. The first match stays at the front of the message.
+    $failures = [];
     foreach ($disallowedPatterns as $rule) {
         if (preg_match($rule['pattern'], $code)) {
-            throw new RuntimeException($rule['message']);
+            $failures[] = $rule['message'];
         }
+    }
+    if ($failures !== []) {
+        throw new RuntimeException(ai_preflight_join_failures($failures));
     }
 
     return $code;
+}
+
+/**
+ * Renders a set of preflight failures as one message.
+ *
+ * The first failure leads, unchanged, because repair prompts interpolate this
+ * string into a sentence and the test suite matches on substrings. Any further
+ * failures follow so the model can fix them all in one pass.
+ *
+ * @param string[] $failures
+ */
+function ai_preflight_join_failures(array $failures): string
+{
+    $failures = array_values(array_unique(array_filter($failures, static fn ($m) => trim((string) $m) !== '')));
+    if ($failures === []) {
+        return '';
+    }
+    $first = array_shift($failures);
+    if ($failures === []) {
+        return $first;
+    }
+
+    // A list, not a run-on sentence: several of these messages end in their own
+    // punctuation or contain code samples, and the model has to fix each one.
+    return $first . "\nAlso fix:\n- " . implode("\n- ", $failures);
 }
 
 /**
