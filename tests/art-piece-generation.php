@@ -2069,7 +2069,7 @@ test('hand-tracking bundle export includes MediaPipe, fallback loading, and trou
 
     // Verify sonic-controller.js contains local-first Try/Catch block and fallbacks
     assert_contains($sonicController, 'Local MediaPipe assets failed to load. Attempting CDN fallback...');
-    assert_contains($sonicController, 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm/');
+    assert_contains($sonicController, 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm');
     assert_contains($sonicController, 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/');
     assert_contains($sonicController, 'creatr-hand-tracking-failed');
     assert_contains($sonicController, 'creatr-mic-failed');

@@ -7,6 +7,10 @@
 
 declare(strict_types=1);
 
+// The A-Frame asset-texture normalization fixture allocates ~26 MB in a single
+// DOMDocument operation, which overruns PHP's default 128 MB limit.
+ini_set('memory_limit', '512M');
+
 $passed = 0;
 $failed = 0;
 
