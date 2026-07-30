@@ -8,6 +8,10 @@ were folded into their final entries — see "Closed Investigations". -->
 
 # Stack & Deployment
 
+2026-07-29 DECISION Normal local development starts with `php scripts/serve-local.php`, which preflights the root `.env` live database and refuses process DB overrides.
+
+2026-07-29 CORRECTION An explicitly empty process environment value overrides `.env`; this is required for passwordless local MySQL acceptance databases.
+
 2026-07-19 CONSTRAINT Runtime diagnostics must not require this user to copy
 developer-console output; accessible on-screen state is the default.
 
@@ -361,3 +365,9 @@ Source: DECISIONS.md 2026-07-17 Mobile Media Picker + A-Frame Media Reliability.
 2026-07-17 DECISION Piece-error overlays showing only bare `@…piece-runtime.js:NNNN` frames were sketch-thrown errors surfaced at the `window.sketch()` call site with the message hidden by Safari/Firefox stack formatting — `formatPieceError()` now always prints `Name: message` plus `[sketch]`/`[runtime]`-labeled frames, and thumbnail-capture failure is the same error re-surfaced, never a second bug. Do not re-investigate piece-runtime.js line ~2111.
 Source: DECISIONS.md 2026-07-17 Mobile Media Picker + A-Frame Media Reliability.
 2026-07-19 CORRECTION Steering/hand-frame automation is only valid in a visible, foregrounded tab — Chrome freezes rAF (and thus the landmark loop) in hidden tabs, so hidden-tab passes and failures are both meaningless.
+
+2026-07-30 CORRECTION Below 1024px, ordering on admin list screens is covered by up/down buttons rendered from `public/app/views/admin/_reorder-move-cell.php`, not by Sort Order inputs. Supersedes the remedy in the 2026-06-19 entry; the card-layout conversion and drag-disabling facts in that entry still stand. Drag remains a wide-viewport enhancement only — it never fires on touch, and `main.js` (not CSS) decides whether a row may move at all.
+Source: DECISIONS.md 2026-07-29 Admin reordering: five defects fixed, and JS made the authority.
+
+2026-07-30 CORRECTION `public/app/helpers/env.php` gives the **process environment precedence over `.env`** for every variable. A server launched as `ADMIN_EMAILS=… php -S …` therefore ignores the `.env` value for the whole life of that process, and the only symptom is "That account is not approved for admin access" — the token validates, the allowlist does not match. `scripts/serve-local.php` now warns when `ADMIN_EMAILS` arrives from the process environment. Prefer editing the deployment's `.env` over prefixing the launch command.
+Source: DECISIONS.md 2026-07-29 Three test findings investigated; testing deployment made a clean copy.

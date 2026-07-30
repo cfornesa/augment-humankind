@@ -241,7 +241,10 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
   is the schema-convergence script ([§9.6](SecurityInfrastructure.md#s9-6)).
 
 **Efficiency**
-- Parsing costs O(n) in query length n — two passes, no database access.
+- Parsing costs O(n) in query length n — two passes, no database access, and
+  memoized on the raw string for the life of the request. One `/search`
+  request asks for the same parse seven times — once for snippet terms, then
+  once inside each of the six model searchers — and pays for it once.
 - The FULLTEXT branch is index-backed. Each fallback term forces a scan, which
   stays bounded because fallback terms only exist for tokens of 3 characters
   or fewer.
@@ -249,8 +252,6 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
   independent of one another.
 
 **Potential improvements**
-- Cache parsed queries for repeated searches (memoize on the raw string);
-  cheap win, though parsing is already fast enough that the DB query dominates.
 - Replace the LIKE recall branch with an n-gram or prefix index if short-token
   searches become common; costs index storage and write amplification for a
   currently-rare case.

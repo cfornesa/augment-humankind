@@ -89,7 +89,7 @@ Admin routes are flat and protected by OAuth login:
 - `/admin` — admin dashboard with expanded metrics (exhibits, art media, exhibit collections, posts, comments, media, syndications, trash, etc.)
 - `/admin/pages` — CMS managed pages
 - `/admin/posts` — blog posts CRUD (draft, published, scheduled)
-- `/admin/comments` — comment and reaction moderation
+- `/admin/comments` — comment and reaction moderation (reactions are list/delete only; nothing creates them yet — BACKLOG.md I-12)
 - `/admin/categories` — blog post categories CRUD
 - `/admin/art-media` — piece taxonomy CRUD
 - `/admin/exhibits` — portfolio exhibits CRUD
@@ -534,8 +534,13 @@ php scripts/verify-contact-config.php
 The canonical development server command is:
 
 ```sh
-php -S 127.0.0.1:8080 -t public public/index.php
+php scripts/serve-local.php
 ```
+
+It uses the root `.env` and refuses to start unless the configured live
+database is reachable. Local work has normal production write capability;
+the snapshot/baseline workflow is acceptance-only and is not a development
+launcher.
 
 Then open:
 
@@ -549,6 +554,31 @@ Then open:
 The legacy `platform/` application has been removed. New deployments should
 configure only this PHP app's `.env`, then run `php scripts/setup-database.php`
 and `php scripts/check-portable-launch-readiness.php`.
+
+## Tests
+
+Run every suite with one command:
+
+```sh
+scripts/run-tests.sh
+```
+
+It runs every PHP suite plus the Node suite, prints one line each, and exits
+non-zero if any fail. Individual suites still run directly, e.g.
+`php tests/search.php` or `node tests/sonic-controller-behavior.js`. It works
+unchanged in a second deployment folder (see SETUP.md → *Second local
+deployment*).
+
+Two things worth knowing:
+
+- The Node suite needs `node` on `PATH`. If it is missing, the runner reports
+  it as SKIPPED rather than omitting it — an unrun suite must never be
+  mistaken for a passing one.
+- Its steering and hand-frame cases require a **visible** tab. Browsers freeze
+  `requestAnimationFrame` when a tab is hidden, which stops the landmark loop,
+  so a hidden-tab run's pass *and* its failure are equally meaningless. Those
+  cases detect the condition and refuse to report, printing `⊘ SKIPPED` with
+  the reason instead of a misleading result.
 
 ## Scheduled Tasks (GitHub Actions)
 

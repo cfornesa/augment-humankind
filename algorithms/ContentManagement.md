@@ -68,6 +68,13 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     the list is left tidy even if it was not before.
   - After every call, the positions are a clean run with no gaps and no
     duplicates.
+  - **Reordering is only meaningful over a complete, stored-order list.** Both
+    this helper and the drag/button routes renumber from what they are given,
+    so a partial list renumbers its rows over the ones it never saw. The admin
+    screens therefore withdraw the affordance whenever a search, an engine
+    filter, or a non-default sort is active — enforced in JavaScript, which is
+    the authority on whether a row may move at all. A stylesheet class used to
+    be the only gate, and it hid the handles while leaving every row draggable.
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
@@ -452,19 +459,30 @@ STEP 5 — REWRITE                // renumber everything, tidily
   tidies up any ordering that had drifted.
 
 **Failure points**
-- *Transient:* STEP 5 issues n separate updates rather than one transaction,
-  so a crash partway through leaves the order partly rewritten. The next
-  successful reorder renumbers everything again. The harm is a temporarily
-  odd display order, never lost data.
+- *Transient, and now contained:* STEP 5 still issues n separate updates, but
+  they run inside one transaction, so a crash partway through rolls back
+  rather than leaving the order partly rewritten. The self-repair in STEP 5
+  remains the backstop for any order that drifted by other means.
+- *Closed 2026-07-29 — reordering a filtered list corrupted the whole order.*
+  Because the rewrite renumbers from the rows it is handed, saving while a
+  search or non-default sort was active renumbered that subset `0..n−1` over
+  every row it excluded. The admin list screens now withdraw the affordance
+  whenever the shown list is not the complete stored-order list, and the
+  refusal lives in JavaScript rather than in a CSS class that hid the handles
+  while leaving rows draggable.
 
 **Efficiency**
 - O(n) reads and O(n) writes per move. The n update round trips dominate.
 
 **Potential improvements**
-- Wrap STEP 5 in a transaction: removes the partial-rewrite window at
-  near-zero cost. The cheapest correctness upgrade in this file.
+- ~~Wrap STEP 5 in a transaction~~ — done 2026-07-28. The rewrite is
+  all-or-nothing, joining a caller's transaction when one is already open
+  rather than nesting.
 - Only rewrite rows whose sort_order actually changed (the slice between
-  oldIdx and newPos) — cuts writes from n to |newPos − oldIdx|.
+  oldIdx and newPos) — cuts writes from n to |newPos − oldIdx|. **Not a
+  refactor:** `updated_at` is `ON UPDATE CURRENT_TIMESTAMP(3)`, so every
+  active row is bumped today and narrowing the writes changes which rows are
+  bumped. Moved to the Improvements register.
 - Fractional ranks (midpoint keys) would make a move O(1), at the cost of
   periodic renormalization — overkill at current n.
 

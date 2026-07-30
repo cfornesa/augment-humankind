@@ -67,10 +67,12 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     `floor(now / windowSeconds) × windowSeconds`. Every request in the same
     window gets the same bucket key.
   - Increment that bucket with a single atomic
-    `INSERT … ON DUPLICATE KEY UPDATE`.
+    `INSERT … ON DUPLICATE KEY UPDATE`, which also reports the resulting
+    count, so one statement both records and answers.
   - Allow the request if the count is still within that scope's limit.
   - When refusing, report `retry_after` as the time until the window ends.
-  - Clean up expired buckets opportunistically, as requests come through.
+  - Expired buckets are collected separately, on a schedule — not on the
+    visitor's request. See `rate_limit_prune_expired()` under Efficiency.
 - **Logic — the configured limits:**
   - `ai_generate_piece`: 4 per 15 minutes.
   - `ai_refine_piece`: 6 per 15 minutes.
@@ -462,16 +464,19 @@ STEP 4 — DECIDE                 // allow, or say when to come back
   the schema-convergence script ([§9.6](#s9-6)) closes that gap.
 
 **Efficiency**
-- O(1) per request: one upsert, one read, plus the opportunistic delete.
-  Nothing scans a table.
+- O(1) per request: a **single** statement. The upsert reports the bucket count
+  itself via `LAST_INSERT_ID(request_count + 1)`, so no follow-up read is
+  needed. On the insert branch the count is 1 by construction — the insert id
+  there is the new row's auto-increment value, not the count, which is why the
+  branch is distinguished by affected-row count. Nothing scans a table.
+- Expired buckets are collected by `rate_limit_prune_expired()`, which runs
+  from the scheduled publish job rather than from the request path. Retention
+  is 2 days; the job runs every 30 minutes. The prune fails open on its own,
+  so a collection problem cannot fail the job it rides on.
 
 **Potential improvements**
 - Sliding window (store the previous window's count and interpolate) to kill
   the 2× boundary burst — one extra column, same O(1).
-- Move the GC delete to a cron instead of every request — removes a write
-  from the hot path.
-- Return the count from the upsert itself (`LAST_INSERT_ID` trick) to drop
-  the follow-up SELECT — one round trip instead of two.
 
 ### Recipe Overview — OAuth login pipeline
 

@@ -160,8 +160,10 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
   everything done locally is O(c) for c = code length.
 
 **Potential improvements**
-- Same as ArtPiece.Generate (report all preflight failures at once; persist
-  attempt history), plus:
+- ~~Report all preflight failures at once~~ — done 2026-07-28. Every check
+  here is an independent pure predicate, so collecting them cannot change the
+  verdict; the repair prompt now receives the whole list. Persisting attempt
+  history is still open. Plus:
 - A staged "preview" activation rendering the candidate theme in an isolated
   preview session before it touches live chrome — converts the residual
   static-validation risk from restore-after to catch-before.

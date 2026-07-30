@@ -33,20 +33,30 @@ came from. Nothing is worked on that is not recorded here first.
 | [5. Documentation & Tooling](#5-documentation--tooling) | Docs, tests, CI, and build tooling. |
 | [Planning](#planning) | One implementation plan per approved sub-goal, grouped by course of action. |
 
+**This file holds pending work only.** An item that is no longer pending is
+**removed** — not annotated, not struck through, not left as a "done" row. A
+register that accumulates completed rows stops being a register. The permanent
+record of what shipped, and why, lives in [DECISIONS.md](DECISIONS.md); the
+behaviour it produced lives in [algorithms/](algorithms).
+
 **Status vocabulary.** Every item carries one:
 
 - `Proposed` — recorded, not yet approved. The default.
 - `Approved (date)` — the owner said yes. Record it the moment they do.
 - `Planned (→ id)` — approved, and split into a [Planning](#planning) entry.
-- `Done (→ date)` — shipped; the DECISIONS.md entry that closed it.
 - `Blocked (reason)` — cannot proceed. Says what would unblock it.
+
+There is deliberately no "done" status. When work lands, delete the row and its
+[Planning](#planning) entry, and write the outcome to `DECISIONS.md`. When only
+part of an item lands, delete it and re-record whatever genuinely remains as a
+new, accurately-scoped item.
 
 **When this file is updated.**
 
 - The moment the owner approves a recommendation.
-- The moment one ships.
-- At session close, per [AGENTS.md](AGENTS.md) → Session Close: mark what
-  landed, strike what is no longer valid, and add everything discovered this
+- The moment one ships — by deleting it.
+- At session close, per [AGENTS.md](AGENTS.md) → Session Close: remove what
+  landed, remove what is no longer valid, and add everything discovered this
   session — including what was not acted on.
 - Whenever an item is added or changes status, refresh the matching
   [Planning](#planning) entry.
@@ -90,14 +100,7 @@ this section tracks what may be changed about how it does it.
 
 | Improvement | Source | Status |
 |---|---|---|
-| Report all preflight failures together | [§3.1](algorithms/ArtPieces.md#s3-1), [§3.2](algorithms/ArtPieces.md#s3-2), [§10](algorithms/SiteThemeGeneration.md#s10) | Planned (→ [A-3](#a-3)) |
-| Memoize parsed search queries | [§1.1](algorithms/SiteSearch.md#s1-1) | Planned (→ [A-1](#a-1)) |
-| Aggregate reaction counts in SQL | [§6.1](algorithms/CommentsReactions.md#s6-1) | Planned (→ [A-2](#a-2)) |
-| Rewrite only changed ordering rows in one transaction | [§7.2](algorithms/ContentManagement.md#s7-2) | Planned (→ [A-2](#a-2)) |
-| Move rate-limit cleanup to cron and return the upsert count | [§9.2](algorithms/SecurityInfrastructure.md#s9-2) | Planned (→ [A-1](#a-1)) |
-| Retry one truncated provider reply | [§11.4](algorithms/AiProviderClient.md#s11-4) | Planned (→ [A-4](#a-4)) |
-| Sample hand inference every second or third frame | [§12.5](algorithms/MovementSonification.md#s12-5) | Planned (→ [A-5](#a-5)) |
-| Batch bootstrap schema probes | [§14.4](algorithms/PlatformUtilities.md#s14-4) | Planned (→ [A-1](#a-1)) |
+| Sample hand inference every second or third frame | [§12.5](algorithms/MovementSonification.md#s12-5) | Planned (→ [A-5](#a-5)) — held until after the owner's steering acceptance pass |
 
 ### Tier 2 — timing, caching, or concurrency changes
 
@@ -105,19 +108,20 @@ Still behavior-preserving, but they change *when* work happens. Test harder.
 
 | Improvement | Source | Status |
 |---|---|---|
-| Concurrently fetch due feeds and honor HTTP caching | [§2.2](algorithms/Blog.md#s2-2) | Planned (→ [A-6](#a-6)) |
-| Concurrent or queued syndication delivery | [§8](algorithms/Syndication.md#s8) | Planned (→ [A-7](#a-7)) |
+| Fetch due feeds concurrently | [§2.2](algorithms/Blog.md#s2-2) | Planned (→ [A-6](#a-6)) — concurrency only; the HTTP-caching half needs schema and is [I-8](#i-8) |
+| Concurrent syndication delivery | [§8](algorithms/Syndication.md#s8) | Planned (→ [A-7](#a-7)) |
 | Stream collection archives | [§5.1](algorithms/Collections.md#s5-1) | Planned (→ [A-8](#a-8)) |
-| Cache immutable export documents | [§3.3](algorithms/ArtPieces.md#s3-3) | Planned (→ [A-9](#a-9)) |
 | Size live-render budgets from frame time; add hysteresis before dynamic slots | [§4.5](algorithms/ImmersiveGallery.md#s4-5), [§4.7](algorithms/ImmersiveGallery.md#s4-7) | Planned (→ [A-10](#a-10)) |
-| Consider OffscreenCanvas and smoother hand landmarks | [§4](algorithms/ImmersiveGallery.md#s4), [§12.5](algorithms/MovementSonification.md#s12-5) | Planned (→ [A-11](#a-11)) |
+| Consider OffscreenCanvas and smoother hand landmarks | [§4](algorithms/ImmersiveGallery.md#s4), [§12.5](algorithms/MovementSonification.md#s12-5) | Planned (→ [A-11](#a-11)) — held with A-5 |
 
 ### Not yet triaged
 
-The 14 section files carry **52** "Potential improvements" bullets in their
-Analysis subsections. The 14 items above are the triaged subset. The rest stay
-in their entries until someone promotes them here — read the Analysis
-subsection of the relevant entry before proposing one.
+The 14 section files carry "Potential improvements" bullets in their Analysis
+subsections. The items above are the pending triaged subset; the rest stay in
+their entries until someone promotes them here — read the Analysis subsection
+of the relevant entry before proposing one. Bullets retired by shipped work are
+struck out in place there, so the catalog stays the record of what was
+considered.
 
 ### Completion evidence
 
@@ -135,8 +139,10 @@ Changes that go **beyond refactoring**. Every item here is currently
 **blocked** by the standing constraint at the top of this file, because each
 crosses a boundary that [AGENTS.md](AGENTS.md) Rule 3 reserves for the owner.
 
-Each is kept — not deleted — so the analysis behind it is not lost. To act on
-one, the owner must lift the standing constraint **for that specific item**.
+These are **pending, not finished** — blocked is a live status, so they stay
+here with the analysis behind them intact. To act on one, the owner must lift
+the standing constraint **for that specific item**; once it ships it is
+deleted like anything else.
 
 | Improvement | Boundary it crosses | Source | Status |
 |---|---|---|---|
@@ -147,6 +153,12 @@ one, the owner must lift the standing constraint **for that specific item**.
 | Persist excerpts at save time | Schema | [§2.1](algorithms/Blog.md#s2-1) | Blocked (→ [I-5](#i-5)) |
 | Paginate comment reads | Public API contract | [§6.1](algorithms/CommentsReactions.md#s6-1) | Blocked (→ [I-6](#i-6)) |
 | Replace short-token search fallback with an n-gram or prefix index | Index storage and write amplification | [§1.2](algorithms/SiteSearch.md#s1-2) | Blocked (→ [I-7](#i-7)) |
+| Store feed ETag / Last-Modified validators | Schema — `feed_sources` has no validator or metadata column | [§2.2](algorithms/Blog.md#s2-2) | Blocked (→ [I-8](#i-8)) |
+| Narrow the ordering rewrite to changed rows | Observable `updated_at` change on every skipped row | [§7.2](algorithms/ContentManagement.md#s7-2) | Blocked (→ [I-9](#i-9)) |
+| Cache export documents | New cache infrastructure; correctness needs media + vendor identity in the key | [§3.3](algorithms/ArtPieces.md#s3-3) | Blocked (→ [I-10](#i-10)) |
+| Reactions write path (posts only) | New user-facing feature | Owner report 2026-07-29 | Blocked (→ [I-12](#i-12)) |
+| Extend reactions to pieces, exhibits and collections | Schema — the `reactions.post_id` FK is hard-bound to `posts` | Owner report 2026-07-29 | Blocked — depends on [I-12](#i-12) |
+| Constrain A-Frame `easing` in prompt and preflight | Changes the generation accept/reject verdict | [§3.1](algorithms/ArtPieces.md#s3-1) | Blocked (→ [I-13](#i-13)) |
 
 Any schema item that is later unblocked must ship **both** ways: a dated file
 in `docs/migrations/` as the record, and a probe-guarded step in
@@ -164,7 +176,7 @@ DECISIONS.md closes one.
 | Item | What is unresolved | Status |
 |---|---|---|
 | 1. Piece 122 physical-hand acceptance | Remediation shipped and automated suites pass; a physical hand has not been seen to steer piece 122 in regular and immersive views | REVIEW REQUIRED (→ [D-1](#d-1)) |
-| 2. Mic-sequence steering failure | Sound → Mic → Camera → Steer reportedly fails; candidate fixes are in the tree but unaccepted, and no automated matrix has ever covered the mic dimension | REVIEW REQUIRED (→ [D-1](#d-1), [D-2](#d-2)) |
+| 2. Mic-sequence steering failure | Sound → Mic → Camera → Steer reportedly fails; candidate fixes are in the tree but unaccepted. The mic dimension is now covered by automation and **did not reproduce** the failure, which narrows the cause to something the faked-stream harness cannot see — real hardware, a real audio-session switch, or a real permission interaction | REVIEW REQUIRED (→ [D-1](#d-1)) |
 | 3. Incidental-hand drift while armed | Moving false positives (faces, resting hands near frame edges) still drift the camera; flagged 07-18 as "revisit if disruptive", never revisited | Open — residual (→ [D-1](#d-1), then [D-4](#d-4)) |
 | 4. Surfaces without physical acceptance | Downloaded exports, collection-room steering, and the device-tilt fallback have code-parity coverage only | Open — untested (→ [D-3](#d-3)) |
 | 5. WASM cold-start latency perception | Pre-warm and an accessible status message shipped 07-19; whether it reads clearly during a 10–60s cold compile is unaccepted | Open — unaccepted (→ [D-1](#d-1)) |
@@ -179,14 +191,8 @@ item 4 needs one downloaded export plus one collection room walk.
 
 Follow-up work implied by lessons in [MEMORY.md](MEMORY.md).
 
-There are currently **no `PENDING CONFIRMATION` entries** in MEMORY.md. The
-items below are derived from recorded lessons rather than flagged in the file
-itself.
-
-| Improvement | Why | Source | Status |
-|---|---|---|---|
-| Surface un-applied migrations at runtime instead of failing silently | A deployment that had never applied the 2026-07-13 media-refs migration looked exactly like a generation bug, because the table-missing no-op dropped every picked media ref quietly | MEMORY.md 2026-07-17 CORRECTION | Planned (→ [DT-3](#dt-3)) |
-| Make hidden-tab invalidity explicit in the test tooling | Steering and hand-frame automation is only meaningful in a visible, foregrounded tab, since Chrome freezes `requestAnimationFrame` in hidden ones — currently a convention, not a check | MEMORY.md 2026-07-19 CORRECTION, [§12.9](algorithms/MovementSonification.md#s12-9) | Planned (→ [DT-4](#dt-4)) |
+There are currently **no `PENDING CONFIRMATION` entries** in MEMORY.md, and no
+outstanding follow-ups derived from recorded lessons.
 
 **Do not re-litigate** anything under MEMORY.md → "Closed Investigations".
 Those are settled: the Three.js object-count threshold, the AI-refine
@@ -203,10 +209,18 @@ unchanged.
 
 | Improvement | Why | Status |
 |---|---|---|
-| Fix the stale MediaPipe `wasmDir` test assertion | `php tests/art-piece-generation.php` reports 161 passed / 1 failed on a clean checkout. Commit `9884798` deliberately removed the trailing slash from the emitted `wasmDir`; the assertion in `tests/art-piece-generation.php` still expects the old form | Planned (→ [DT-1](#dt-1)) |
-| Make `three-runtime-consistency.php` pass at PHP's default memory limit | It dies at 128 MB inside `piece_aframe_normalize_texture_assets()` and passes at 512 MB (148 passed / 0 failed), so it fails on any default setup | Planned (→ [DT-2](#dt-2)) |
-| Keep the doc set's explicit `<a id="sN-M">` anchors | Commit `65420dd` replaced them with heading slugs that did not match what GitHub generates, leaving 74 anchor targets unreachable in both the repository view and the built PDF. Anchors were restored 2026-07-28; the risk is that a future tidy-up removes them again. `scripts/build-algorithms-doc.sh` depends on them | Done (2026-07-28) |
+| Profile the 26 MB allocation in `piece_aframe_normalize_texture_assets()` | `tests/three-runtime-consistency.php` now sets its own 512 MB limit so it passes on a default PHP install, but the underlying single ~26 MB `DOMDocument` allocation was never investigated. May end in "proportionate, no change needed" — that is an acceptable outcome | Proposed (→ [DT-2](#dt-2)) |
+| Cover comments and reactions with tests | `grep` finds no PHP test touching `Comment` or `Reaction`. `Comment::toApiPayload()` is a documented public API contract (docs/api.md:741-752) with nothing guarding its shape, and reaction counts have no coverage either | Proposed |
+| Decide whether to gate CI on `scripts/run-tests.sh` | `.github/workflows/` runs deploys and cron only, so nothing stops a red suite from shipping. Adding a test gate changes what can deploy and needs its own sign-off | Proposed |
+| Decide how to handle AI provider timeouts | A piece generation failed with `cURL error 28: timed out after 120002ms with 0 bytes received` from `opencode.ai`. The 120 s ceiling is `AiProviderClient.php:37`. Likely vendor-side, so the decision is whether the ceiling, the user-facing copy, or the default vendor changes — not to assume a code fix | Proposed |
+| Cover A-Frame generation with an automated check | The `easing` failure was only visible by generating a piece by hand; no suite exercises A-Frame generation end to end, so the acceptance pass cannot catch this class of fault | Proposed |
 | Generate the two pending pipeline diagrams | `diagrams/ai_provider_call_pipeline.png` and `diagrams/sonification_pipeline.png` are referenced but absent. Per MEMORY.md these are owner-generated from the diagram thread — an agent leaves the placeholder and does not generate them | Blocked — owner-generated |
+
+> The doc set's explicit `<a id="sN-M">` anchors are load-bearing:
+> `scripts/build-algorithms-doc.sh` depends on them, and commit `65420dd`
+> replacing them with heading slugs once left 74 anchor targets unreachable.
+> All 83 were restored on the owner's instruction — see DECISIONS.md
+> 2026-07-28. That is a hazard for future edits to respect, not an open task.
 
 ---
 
@@ -246,101 +260,6 @@ Planning subsection.
 > Every plan here also inherits
 > [Deliberate behavior to preserve](#deliberate-behavior-to-preserve).
 
-<a id="a-1"></a>
-#### A-1 — Stop repeating work within a request
-
-- **Covers:** [§1.1](algorithms/SiteSearch.md#s1-1) memoize parsed queries ·
-  [§9.2](algorithms/SecurityInfrastructure.md#s9-2) return the count from the
-  upsert and move cleanup to cron ·
-  [§14.4](algorithms/PlatformUtilities.md#s14-4) batch bootstrap schema probes
-  · **Status:** Proposed
-- **Goal:** Stop asking the same question twice inside a single request.
-- **Steps:**
-  1. Memoize `search_parse_query()` on the raw string, per request.
-  2. Have `rate_limit_consume()` read its count back from the upsert itself
-     rather than issuing a second `SELECT`.
-  3. Move the rate limiter's opportunistic bucket cleanup to a cron entry, so
-     it stops riding on a visitor request.
-  4. Batch the per-column schema probes into one `ah_existing_columns()` call
-     at bootstrap for features that check several columns.
-- **Preserves:** identical search results for identical queries; the rate
-  limiter's fail-open behaviour and its allow/deny verdicts; every schema probe
-  answering exactly as before, including `false` for an absent table.
-- **Verify:** `php tests/search.php` · `php tests/feature-flags.php` ·
-  `php tests/art-piece-generation.php` — all green. Confirm the cleanup cron is
-  registered and that removing it does not change verdicts, only bucket growth.
-- **Done when:** the same request issues strictly fewer queries with no verdict
-  or result changed.
-
-<a id="a-2"></a>
-#### A-2 — Push row shaping into SQL
-
-- **Covers:** [§6.1](algorithms/CommentsReactions.md#s6-1) aggregate reaction
-  counts in SQL · [§7.2](algorithms/ContentManagement.md#s7-2) rewrite only
-  changed ordering rows, in one transaction · **Status:** Proposed
-- **Goal:** Let the database do the counting and the ordering rewrite, instead
-  of shaping rows in PHP and issuing a write per row.
-- **Steps:**
-  1. Replace the PHP-side reaction shaping with a `GROUP BY` aggregate.
-  2. In `reorder_shift_position()`, compute the affected slice and update only
-     the rows whose `sort_order` actually changes.
-  3. Wrap that rewrite in a transaction, closing the partial-rewrite window
-     described in the entry's Analysis.
-- **Preserves:** identical reaction counts and identical comment payload shape;
-  the ordering invariant that positions end as a contiguous `0..n−1` run, and
-  the self-repair of drifted ordering — a same-position move must still
-  renumber.
-- **Verify:** `php tests/art-piece-ordering.php` green. Move an item to the
-  first, middle, and last position, and to the position it already holds, and
-  confirm the run stays contiguous each time.
-- **Done when:** fewer writes per move, identical resulting order, and the
-  transaction removes the partial-rewrite window.
-
-<a id="a-3"></a>
-#### A-3 — Report every AI preflight failure at once
-
-- **Covers:** [§3.1](algorithms/ArtPieces.md#s3-1) ·
-  [§3.2](algorithms/ArtPieces.md#s3-2) ·
-  [§10](algorithms/SiteThemeGeneration.md#s10) · **Status:** Proposed
-- **Goal:** Give the model every problem in one repair prompt instead of the
-  first one only, so retries converge in fewer attempts.
-- **Steps:**
-  1. Collect all preflight failures rather than returning on the first.
-  2. Do the same for the refinement matcher: report every unmatched or
-     ambiguous edit together.
-  3. Apply the same change to the site-theme preflight.
-  4. Compose the repair prompt from the collected set.
-- **Preserves:** the accept/reject verdict itself — code that passes today must
-  still pass, and code that fails must still fail; the attempt cap; the
-  all-or-nothing edit rule; and the rule that a failed run stores nothing.
-- **Verify:** `php tests/art-piece-generation.php` green, including the
-  repair-prompt assertions. Confirm a deliberately multi-fault input reports
-  every fault, and that a single-fault input reads no worse than before.
-- **Done when:** one repair prompt carries every failure, with no verdict
-  changed.
-
-<a id="a-4"></a>
-#### A-4 — Retry a truncated provider reply once
-
-- **Covers:** [§11.4](algorithms/AiProviderClient.md#s11-4) ·
-  **Status:** Proposed
-- **Goal:** When a reply was cut off by the output limit rather than being
-  wrong, ask once more instead of treating it as a failed attempt.
-- **Steps:**
-  1. At the point `truncated` is already computed, re-issue the request once.
-  2. Bound it strictly: one retry, and only for truncation — never for a
-     transport error or a wrong-shape reply.
-  3. Make sure the retry is visible to the caller's own attempt accounting, so
-     it cannot multiply against the callers' repair loops.
-- **Preserves:** this layer's rule that it never retries anything else — the
-  callers own retry policy; the structured `{ok, text, error, finishReason}`
-  return shape; and the vendor-vocabulary mapping.
-- **Verify:** `php tests/ai-provider-client.php` green. Confirm a simulated
-  truncated reply retries exactly once, and a transport error retries zero
-  times.
-- **Done when:** truncation costs one extra call at most, and nothing else
-  retries.
-
 <a id="a-5"></a>
 #### A-5 — Down-sample hand-tracking inference
 
@@ -360,33 +279,37 @@ Planning subsection.
   every timing in [§12.8](algorithms/MovementSonification.md#s12-8) — dwells,
   the dead zone, and the cadence spreading.
 - **Verify:** `php tests/art-piece-generation.php` and
-  `php -d memory_limit=512M tests/three-runtime-consistency.php` green. Then a
+  `php tests/three-runtime-consistency.php` green. Then a
   physical pass in a **visible** tab: rAF is frozen in a hidden tab, so any
   evidence gathered there is meaningless.
 - **Done when:** measurably fewer inferences per second with no perceptible
   change to the theremin or to steering.
 
 <a id="a-6"></a>
-#### A-6 — Fetch due feeds concurrently, and honour HTTP caching
+#### A-6 — Fetch due feeds concurrently
 
-- **Covers:** [§2.2](algorithms/Blog.md#s2-2) · **Status:** Proposed
-- **Goal:** Stop paying the sum of every feed's response time, and skip parsing
-  feeds that have not changed. The single biggest wall-time win available.
+- **Covers:** the concurrency half of [§2.2](algorithms/Blog.md#s2-2) ·
+  **Status:** Proposed
+- **Goal:** Stop paying the sum of every feed's response time. Still the
+  biggest wall-time win available.
+- **Scope note:** the HTTP-caching half of the original item (ETag /
+  Last-Modified) is **not** here — `feed_sources` has no column to persist
+  validators in, making it a schema change. It is [I-8](#i-8).
 - **Steps:**
-  1. Fetch the due sources concurrently. The per-source isolation already in
-     the scheduler is what makes this safe.
-  2. Store an ETag and Last-Modified per source.
-  3. Send the validators, and on a "not modified" response skip parsing and
-     recording entirely.
+  1. Replace the sequential `file_get_contents()` in `fetch_feed()`
+     ([feed-ingest.php:123](public/app/helpers/feed-ingest.php:123)) with
+     concurrent fetches. **Guzzle is already a dependency** — use its `Pool`
+     rather than adding one or hand-rolling `curl_multi`.
+  2. Keep the per-source try/catch isolation that already exists in the
+     scheduler; it is what makes concurrency safe here.
 - **Preserves:** per-source failure isolation — one broken feed must still
   never stop the others; the GUID de-duplication, so re-runs still add nothing;
   an empty feed still recording success, not an error; and unreadable dates
   still becoming null rather than being invented.
-- **Verify:** `php tests/feature-flags.php` green. Import a set of feeds twice
-  and confirm the second run records no new items; confirm one deliberately
-  broken source still lets the rest through.
-- **Done when:** total time approaches the slowest feed rather than the sum,
-  and unchanged feeds cost one request each.
+- **Verify:** `scripts/run-tests.sh` green. Import a set of feeds twice and
+  confirm the second run records no new items; confirm one deliberately broken
+  source still lets the rest through.
+- **Done when:** total time approaches the slowest feed rather than the sum.
 
 <a id="a-7"></a>
 #### A-7 — Deliver syndication concurrently
@@ -425,27 +348,6 @@ Planning subsection.
 - **Done when:** peak memory no longer scales with collection size and the
   archives are equivalent.
 
-<a id="a-9"></a>
-#### A-9 — Cache immutable export documents
-
-- **Covers:** [§3.3](algorithms/ArtPieces.md#s3-3) · **Status:** Proposed
-- **Goal:** Assemble each (artwork, version) export once. They are immutable
-  once the version exists, so invalidation is trivial.
-- **Steps:**
-  1. Key the cache on artwork id plus version id.
-  2. Include the downloader's narrowed voice selection in the key — the same
-     version yields different bundles for different selections
-     ([§3.3.4](algorithms/ArtPieces.md#s3-3-4)).
-  3. Leave every transformation and guard in place on a cache miss.
-- **Preserves:** the module-syntax guard, the exact-occurrence assertions, and
-  the manifest validation — all must still run when the document is built; and
-  cached output must be byte-identical to freshly built output.
-- **Verify:** `php tests/art-piece-generation.php` and
-  `php -d memory_limit=512M tests/three-runtime-consistency.php` green. Build a
-  bundle twice and diff; change the voice selection and confirm a different
-  bundle.
-- **Done when:** repeat exports skip assembly and produce identical bytes.
-
 <a id="a-10"></a>
 #### A-10 — Make the live-render budget adaptive, with hysteresis
 
@@ -464,7 +366,7 @@ Planning subsection.
   contexts; and one artwork owning the sound at a time.
 - **Verify:** Walk a large room in a **visible** tab and confirm no thrashing
   at the boundary, no context-loss placeholders, and sound ownership handing
-  over cleanly. `php -d memory_limit=512M tests/three-runtime-consistency.php`
+  over cleanly. `php tests/three-runtime-consistency.php`
   green.
 - **Done when:** a weak GPU on a wide screen gets a smaller budget, and
   boundary artworks stay stable.
@@ -488,7 +390,7 @@ Planning subsection.
 - **Preserves:** the proxy-canvas mounting contract and the sanitiser's
   allowlist; the theremin's characteristic glide; and every dwell and dead-zone
   timing in the router.
-- **Verify:** `php -d memory_limit=512M tests/three-runtime-consistency.php`
+- **Verify:** `php tests/three-runtime-consistency.php`
   green, plus a physical pass in a **visible** tab on both a supporting and a
   non-supporting browser.
 - **Done when:** supported browsers render off-thread, unsupported ones behave
@@ -629,6 +531,128 @@ Planning subsection.
 - **Done when:** either the index matches recall at lower cost, or the item is
   closed as not worth it — both are acceptable outcomes.
 
+<a id="i-8"></a>
+#### I-8 — Store feed HTTP validators
+
+- **Covers:** the caching half of [§2.2](algorithms/Blog.md#s2-2) ·
+  **Boundary:** schema · **Status:** Blocked — needs the constraint lifted
+- **Why it left §1:** `feed_sources` has no ETag, Last-Modified, or generic
+  metadata column ([migration:111-132](migrations/2026-06-14-platform-assimilation.sql:111)),
+  so there is nowhere to persist validators. That is a Rule 3 schema change.
+- **Note:** the **concurrency** half of A-6 needs no schema — Guzzle is already
+  a dependency and its `Pool` gives parallel fetches. It can be lifted out and
+  done as a pure refactor whenever wanted.
+- **Steps:** add the columns via the dual-ship rule; send validators; skip
+  parsing on a 304.
+- **Preserves:** per-source failure isolation, GUID de-duplication, an empty
+  feed still recording success, and unreadable dates still becoming null.
+
+<a id="i-9"></a>
+#### I-9 — Narrow the ordering rewrite to changed rows
+
+- **Covers:** the write-narrowing half of
+  [§7.2](algorithms/ContentManagement.md#s7-2) · **Boundary:** observable
+  `updated_at` change · **Status:** Blocked — needs the constraint lifted
+- **Why it left §1:** every reorder currently rewrites every active row, and
+  `updated_at` is `ON UPDATE CURRENT_TIMESTAMP(3)`, so today *all* rows get
+  bumped. Writing only the changed slice changes which rows are bumped — a
+  behavior change, not a refactor. `PlatformArtPiece.php:360` already carries
+  a `updated_at = updated_at` self-assignment guard because this exact class
+  of side effect has bitten before.
+- **Prerequisite:** decide whether the current bumping is a latent bug or
+  something downstream relies on. That decision is the actual work.
+- **Preserves:** contiguity, same-position self-repair, and the clamping
+  semantics — all now pinned by `tests/reorder.php`.
+
+<a id="i-10"></a>
+#### I-10 — Cache export documents
+
+- **Covers:** [§3.3](algorithms/ArtPieces.md#s3-3) · **Boundary:** new cache
+  infrastructure · **Status:** Blocked — needs the constraint lifted
+- **Why it left §1:** the catalogued premise, "immutable once the version
+  exists", is **false**. Exports resolve media blobs at build time
+  ([piece-render.php:5537-5540](public/app/helpers/piece-render.php:5537)), so
+  replacing an asset changes the bytes with no version-id change; vendored
+  runtime files are inputs too, and the export path does not version them by
+  `filemtime` the way the live-render path does. Separately, **no cache layer
+  exists anywhere in this codebase** — a transient table is a schema change,
+  and a file cache is new infrastructure carrying eviction, concurrency, and
+  permission concerns nothing else here has.
+- **If revived, scope it as:** cache the *validated manifest*, not the ZIP
+  (ZIP entries embed mtimes, so byte-comparison is unreliable), keyed on piece
+  id, version id, surface, **sanitized** view state, voice selection, camera
+  exclusions, media identity, and vendor mtimes.
+- **Preserves:** the module-syntax guard, exact-occurrence assertions, and
+  manifest validation must all still run when a document is built.
+
+<a id="i-12"></a>
+#### I-12 — Reactions write path (posts only)
+
+- **Covers:** owner report 2026-07-29 · **Boundary:** new user-facing feature ·
+  **Status:** Blocked — needs the constraint lifted
+- **What is actually wrong:** there is **no write path anywhere**. No route, no
+  controller action, no model method, no form, no JS.
+  [`Reaction.php`](public/app/models/Reaction.php) has only `recent()`,
+  `countExisting()`, `delete()`, `tableExists()`, and the single reaction route
+  is `POST /admin/reactions/{id}/delete`
+  ([router.php:271](public/app/router.php:271)). So the table can only ever be
+  empty, every rendered "N reactions" is permanently `0`, and an admin can only
+  delete rows nothing can create.
+- **Not feature-flagged** — there is no reactions key in `features.php`, so it
+  is not silently gated off. It is simply absent.
+- **Scope, owner-chosen: posts only, no schema change.** The existing
+  `UNIQUE (post_id, user_id, type)` key does the de-duplication.
+- **Steps:**
+  1. Add `Reaction::toggle(int $postId, string $userId, string $type)` using
+     that unique key — insert, or delete on repeat.
+  2. Add `Reaction::countsFor()` / `userHasReacted()` for button state.
+  3. Add `POST /api/posts/{id}/reactions` beside
+     [router.php:99](public/app/router.php:99).
+  4. Turn the static text at
+     [blog/show.php:97](public/app/views/blog/show.php:97) and
+     [_post-card.php:62](public/app/views/blog/_post-card.php:62) into a real
+     control.
+  5. Require a signed-in user, matching the comment surface — CONSTRAINTS.md
+     already requires signed-in-only comment submission to prevent spam, and
+     the `user_id` FK makes anonymous reactions impossible anyway.
+- **Preserves:** the existing count-rendering shape, and the `try/catch`
+  degradation in [BlogPost.php:505-518](public/app/models/BlogPost.php:505)
+  that lets a page render when the table is missing.
+- **Out of scope, record separately:** pieces, exhibits and exhibit collections
+  cannot be reacted to because the table's `post_id` FK is hard-bound, even
+  though all four *can* be commented on. Extending to them is a schema change.
+- **Verify:** react, un-react, re-react as one user; confirm one row and a
+  correct count; confirm a second user's reaction is independent; confirm the
+  admin list shows them and delete works.
+
+<a id="i-13"></a>
+#### I-13 — Constrain A-Frame `easing` in the prompt and preflight
+
+- **Covers:** [§3.1](algorithms/ArtPieces.md#s3-1), owner report 2026-07-29 ·
+  **Boundary:** changes the generation accept/reject verdict ·
+  **Status:** Blocked — needs the constraint lifted
+- **Observed failure:** a generated A-Frame piece died at runtime with
+  `TypeError: c.easing is not a function`, thrown inside anime.js's tween step
+  — the easing name was not present in its map, so the lookup returned a
+  non-function.
+- **Cause:** [line 575](public/app/helpers/art-piece-generation.php:575) tells
+  the model to use `animation` / `animation__name` attributes, but **nothing
+  constrains the `easing` value** and no preflight validates it. A CSS-style
+  value such as `ease-in-out` is accepted by the pipeline and only fails in the
+  browser.
+- **Steps:**
+  1. Enumerate the easing names the vendored A-Frame build actually accepts and
+     name them explicitly in the A-Frame rules near `:575`.
+  2. Add a preflight check rejecting any `easing:` value outside that set.
+  3. Include the offending value in the failure message so the repair prompt
+     can fix it in one attempt.
+- **Must not:** be folded into the verdict-neutral failure collection already
+  shipped. That work was safe *because* it changed no verdict; this one changes
+  verdicts deliberately and needs its own sign-off and its own tests.
+- **Verify:** a piece using a valid easing still passes; one using
+  `ease-in-out` is now rejected with a message naming it; all existing
+  `tests/art-piece-generation.php` assertions still pass.
+
 ### Decisions Planning
 
 These close the open items in [§3 Decisions](#3-decisions). Most need the owner
@@ -648,22 +672,6 @@ physically present; an agent cannot accept them.
   microphone. Record the outcome per item in DECISIONS.md.
 - **Done when:** items 1, 2 and 5 are accepted or a specific failure is
   recorded, and item 3 has a judgement.
-
-<a id="d-2"></a>
-#### D-2 — Build the mic-dimension automated matrix
-
-- **Covers:** the automated half of OPEN ITEM 2 · **Status:** Proposed
-- **Goal:** Cover the dimension no matrix has ever covered. The 07-18 matrix
-  tested camera × steering only, and the reported failure involves the
-  microphone.
-- **Steps:** build a {sound × mic × camera × steer} matrix over pieces 122,
-  109 and 107, regular and immersive; assert the video track stays live and
-  unmuted, and that hand frames keep flowing across the mic toggle.
-- **Preserves:** nothing — this is new test coverage.
-- **Verify:** the matrix runs green with a real microphone and webcam, in a
-  **visible** tab.
-- **Done when:** the matrix exists, runs green, and its result is recorded
-  against OPEN ITEM 2.
 
 <a id="d-3"></a>
 #### D-3 — Physically accept exports, collections, and device tilt
@@ -686,12 +694,12 @@ physically present; an agent cannot accept them.
 - **Goal:** Stop moving false positives — faces, resting hands near the frame
   edge — drifting the camera while steering is armed.
 - **Steps:** only if D-1 judges the drift disruptive: tighten the handedness
-  and visibility gating above the current 0.75 score threshold, then re-run
-  [D-2](#d-2)'s matrix.
+  and visibility gating above the current 0.75 score threshold, then re-run the
+  steering matrix in `tests/sonic-controller-behavior.js`.
 - **Preserves:** responsiveness to a genuine hand. Gating too hard trades one
   complaint for a worse one, so the matrix must stay green.
-- **Verify:** D-2's matrix green, plus a physical pass confirming both that
-  drift is gone and that real steering still feels immediate.
+- **Verify:** `scripts/run-tests.sh` green, plus a physical pass confirming
+  both that drift is gone and that real steering still feels immediate.
 - **Done when:** drift is acceptable to the owner, or the item is closed as
   non-disruptive with no change made.
 
@@ -701,120 +709,28 @@ No refactor-only boundary applies here; these are docs, tests, and tooling.
 DT-1 and DT-2 are the only two things between a clean checkout and a fully
 green test run.
 
-<a id="dt-1"></a>
-#### DT-1 — Restore a green art-piece-generation suite
-
-- **Source:** [§5 Documentation & Tooling](#5-documentation--tooling) · **Status:** Planned
-- **Problem:** `php tests/art-piece-generation.php` reports **161 passed, 1
-  failed** on a clean checkout. The failing assertion is *"hand-tracking bundle
-  export includes MediaPipe, fallback loading, and troubleshooting banner"*,
-  which expects the export to contain
-  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm/` — with a
-  trailing slash.
-- **Cause:** commit `9884798` ("ensure MediaPipe wasmDir values do not end with
-  a trailing slash to prevent CDN errors") deliberately changed the emitted
-  value. The test was not updated with it. This is a stale expectation, **not**
-  a code defect — confirmed by running the suite at `9884798`'s parent, where
-  it fails identically.
-- **Session scope:** one sitting; a single test file.
-- **Steps:**
-  1. Read commit `9884798` and confirm the intended emitted form.
-  2. Confirm the current value in
-     [piece-render.php](public/app/helpers/piece-render.php) and
-     [sonic-controller.js](public/assets/js/sonic-controller.js) — the trailing
-     slash must be absent in both, since the CDN rejects the doubled slash.
-  3. Update the assertion in `tests/art-piece-generation.php` to expect the
-     no-trailing-slash form.
-  4. Check no sibling assertion in that file still encodes the old form.
-- **Must not change:** the emitted `wasmDir` value itself. The code is correct;
-  only the expectation is wrong. If the fix seems to require changing
-  `piece-render.php`, stop — that means the diagnosis is wrong.
-- **Verification:** `php tests/art-piece-generation.php` → **162 passed, 0
-  failed**. Then `php -d memory_limit=512M tests/three-runtime-consistency.php`
-  to confirm the export path is still intact.
-- **Done when:** the suite is green on a clean checkout with no other
-  behavior changed.
-
 <a id="dt-2"></a>
-#### DT-2 — Make three-runtime-consistency pass at the default memory limit
+#### DT-2 — Profile the A-Frame texture-normalization allocation
 
-- **Source:** [§5 Documentation & Tooling](#5-documentation--tooling) · **Status:** Planned
-- **Problem:** `php tests/three-runtime-consistency.php` dies with *Allowed
-  memory size of 134217728 bytes exhausted (tried to allocate 26000328 bytes)*
-  in [piece-render.php](public/app/helpers/piece-render.php) around line 2105,
-  reached from the "A-Frame asset-texture normalization" test. It passes at a
-  raised limit: `php -d memory_limit=512M …` gives **148 passed, 0 failed**. So
-  the suite fails on any machine using PHP's default 128 MB.
-- **Session scope:** one sitting. Step 1 alone makes the suite pass; step 2 is
-  the optional investigation and may end in "no change needed".
-- **Steps:**
-  1. Make the suite self-sufficient — set the limit it needs at the top of
-     `tests/three-runtime-consistency.php` (an `ini_set('memory_limit', …)`),
-     and state the requirement wherever the test commands are listed.
-  2. Then look at whether the ~26 MB single allocation inside
-     `piece_aframe_normalize_texture_assets()` is proportionate to the fixture
-     being passed, or whether the `DOMDocument` handling is heavier than it
-     needs to be for large A-Frame documents.
-- **Must not change:** the behavior of
-  `piece_aframe_normalize_texture_assets()`. It is covered by the export
-  guards described in [§3.3.2](algorithms/ArtPieces.md#s3-3-2), and its
-  exact-occurrence assertions are listed under
-  [Deliberate behavior to preserve](#deliberate-behavior-to-preserve). Step 2
-  is a memory-profile question only; if reducing the allocation would alter
-  what the function emits, do not do it — record the finding instead.
-- **Verification:** `php tests/three-runtime-consistency.php` (no `-d` flag)
-  → **148 passed, 0 failed**. If step 2 touched anything, also
-  `php tests/art-piece-generation.php` → 162 passed, and
-  `./scripts/build-algorithms-doc.sh /tmp/check.md` still builds.
-- **Done when:** the suite passes on a default PHP configuration, and step 2
-  has either landed with behavior unchanged or been recorded as not worth
-  doing.
-
-<a id="dt-3"></a>
-#### DT-3 — Make an un-applied migration visible
-
-- **Covers:** [§4 Memory](#4-memory) — surfacing un-applied migrations ·
+- **Source:** [§5 Documentation & Tooling](#5-documentation--tooling) ·
   **Status:** Proposed
-- **Goal:** Stop a deployment that has not run its migrations from looking like
-  a bug in something else. A deployment that had never applied the 2026-07-13
-  media-refs migration silently dropped every picked media reference, and it
-  read as a generation failure.
-- **Steps:**
-  1. Make `php scripts/setup-database.php --dry-run` state plainly which steps
-     are outstanding, and make that the documented first check when a
-     database-backed feature misbehaves.
-  2. Surface the same summary somewhere an admin will see it, as a diagnostic
-     only.
-  3. Note the check in SETUP.md next to the alignment command.
-- **Preserves:** the runtime fail-open behaviour itself. A feature whose table
-  is missing must still degrade quietly rather than crash — that is the
-  documented design in [§9.6](algorithms/SecurityInfrastructure.md#s9-6) and
-  [§14.4](algorithms/PlatformUtilities.md#s14-4). This plan adds visibility,
-  not enforcement. Making the runtime *fail* on an un-applied migration would
-  be a behaviour change and belongs in
-  [§2 Improvements](#2-improvements) instead.
-- **Verify:** on a deployment with a step deliberately skipped, the dry run
-  names it and the feature still degrades quietly rather than erroring.
-- **Done when:** the outstanding-step list is one documented command away, with
-  no runtime behaviour changed.
-
-<a id="dt-4"></a>
-#### DT-4 — Make hidden-tab test results impossible to trust by accident
-
-- **Covers:** [§4 Memory](#4-memory) — hidden-tab invalidity ·
-  **Status:** Proposed
-- **Goal:** Turn a convention into a check. Browsers freeze
-  `requestAnimationFrame` in a hidden tab, so the landmark loop stops — meaning
-  hidden-tab passes *and* failures are both meaningless
-  ([§12.9](algorithms/MovementSonification.md#s12-9)). Today only a written
-  note prevents someone trusting such a run.
-- **Steps:**
-  1. Have any steering or hand-frame automation assert document visibility
-     before it starts, and refuse to report a result otherwise.
-  2. Make the refusal message say why, so it does not read as a failure.
-  3. State the requirement wherever those test commands are listed.
-- **Preserves:** the tests' own assertions — this adds a precondition, it does
-  not change what is being tested.
-- **Verify:** run the automation in a hidden tab and confirm it refuses rather
-  than reporting; run it visible and confirm it behaves exactly as before.
-- **Done when:** a hidden-tab run cannot produce a result that looks valid.
+- **Context:** `tests/three-runtime-consistency.php` used to die at PHP's
+  default 128 MB. It now sets its own 512 MB limit and passes anywhere, so
+  nothing is broken — but the underlying single ~26 MB `DOMDocument`
+  allocation inside `piece_aframe_normalize_texture_assets()`
+  ([piece-render.php](public/app/helpers/piece-render.php), around line 2105)
+  was never investigated.
+- **Goal:** Establish whether that allocation is proportionate to the fixture,
+  or whether the `DOMDocument` handling is heavier than it needs to be for
+  large A-Frame documents.
+- **Must not change:** what the function emits. It is covered by the export
+  guards in [§3.3.2](algorithms/ArtPieces.md#s3-3-2), and its exact-occurrence
+  assertions are listed under
+  [Deliberate behavior to preserve](#deliberate-behavior-to-preserve). If
+  reducing the allocation would alter the output, **do not** — record the
+  finding instead.
+- **Verify:** `scripts/run-tests.sh` green, and
+  `./scripts/build-algorithms-doc.sh` still builds.
+- **Done when:** the allocation is either reduced with output unchanged, or
+  recorded as proportionate. **"No change needed" is a valid outcome** — this
+  item is a question, not a defect.

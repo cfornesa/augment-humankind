@@ -191,7 +191,8 @@ STEP 2 — REQUEST                // the call itself; may answer differently
   response ← http_post(transport.url, body, key)
   IF the request failed THEN
      RETURN {ok: false, error, finishReason: null}
-            // this layer never retries; the caller owns that decision
+            // a transport failure is never retried here — it returns before
+            // the finish reason is read, so it cannot reach STEP 4's retry
   ELSE
      NEXT: STEP 3 (passing response)
   END IF
@@ -209,9 +210,21 @@ STEP 4 — CLASSIFY-END           // was it cut off, or did it finish?
   Uses:   text, finishReason (from STEP 3)
   truncated ← finishReason is one of {length, max_tokens,
                                       max_output_tokens, incomplete}
-  RETURN {ok: text is present, text, finishReason, truncated}
+
+  IF truncated AND this is the first pass THEN
+     NEXT: STEP 2 (re-issue once)   // cut off is not the same as wrong
+  END IF
+
+  RETURN {ok: text is present, text, finishReason, truncated,
+          retriedTruncation}
          // the callers (§3, §10) fold this into their own repair loops
 ```
+
+The one retry above is the **only** thing this layer retries. A transport
+error or an error status returns before the finish reason is even read, so it
+can never reach the retry — that is structural, not a rule to remember. The
+retry is reported back as `retriedTruncation` so a caller can surface it in
+audit metadata instead of paying for an invisible second call.
 
 ### Recipe Instructions — AI provider call pipeline
 
@@ -260,13 +273,17 @@ and instructions above are the current visual-free reference.*
 **Efficiency**
 - The network round trip dominates. Routing is O(1) and extraction is O(r)
   for r = reply size.
-- Nothing retries at this layer, so retry cost is owned and bounded by the
-  callers.
+- Exactly one thing retries at this layer: a reply the provider cut off at the
+  output limit, re-issued once. Everything else — transport failures, error
+  statuses, wrong-shape and empty replies — returns straight to the caller, so
+  retry cost stays owned and bounded by the callers. Worst case a truncated
+  refine doubles wall time against the 120 s client timeout, which is the cost
+  the `retriedTruncation` flag exists to make visible.
 
 **Potential improvements**
-- Retry-on-truncation at this layer: when `truncated` is true, re-issue once
-  with a raised budget before returning — saves the caller a full repair
-  round trip; costs one extra paid call in the truncated case.
+- Raise the output budget on the truncation retry rather than re-issuing the
+  same request. Today the retry is identical, so a deterministic model may
+  well truncate at the same point and spend the extra call for nothing.
 - Provider fallback chains (try a configured secondary vendor when the
   primary errors) — availability win; adds configuration surface and
   divergent-model-behavior risk.

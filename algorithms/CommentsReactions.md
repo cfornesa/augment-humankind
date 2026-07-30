@@ -8,6 +8,16 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ## 6. Comments & Reactions
 
+> **Scope note (2026-07-29).** Every algorithm catalogued below is a *comment*
+> algorithm. **There is no reaction write algorithm, because reactions have no
+> write path** — no route, controller, model method, form, or JS creates a
+> reaction anywhere in the codebase. The `reactions` table therefore cannot hold
+> rows, and the counts rendered on blog posts are structurally always `0`. What
+> does exist: the table and its `UNIQUE (post_id, user_id, type)` key, a SQL
+> `GROUP BY` count read in `BlogPost.php`, and admin list/delete. This section's
+> title describes the intended surface, not the built one. Recorded in
+> BACKLOG.md as I-12.
+
 <a id="s6-1"></a>
 
 ### 6.1 Comment retrieval and shaping — [Comment.php](../public/app/models/Comment.php)

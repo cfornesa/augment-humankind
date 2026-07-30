@@ -167,8 +167,14 @@ any `FAIL`, re-run the installer if schema-related, and re-check.
 Local development:
 
 ```sh
-php -S 127.0.0.1:8080 -t public public/index.php
+php scripts/serve-local.php
 ```
+
+This is the only normal local-development launcher. It verifies that the
+root `.env` can reach its configured live database before opening the server.
+It has normal production write capability: admin edits, forms, comments,
+profiles, and ordering changes affect that database. The snapshot/baseline
+workflow is acceptance-only, never the default local launch path.
 
 (Production: point the web server's docroot at `public/`.)
 
@@ -227,6 +233,127 @@ To keep any deployment aligned after pulling code updates:
 ```sh
 git pull && php scripts/setup-database.php --yes
 ```
+
+### First check when a database-backed feature misbehaves
+
+Run the dry run before debugging anything else:
+
+```sh
+php scripts/setup-database.php --dry-run
+```
+
+It writes nothing and lists every manifest step as either `already applied` or
+`✗ missing`, ending with whether schema changes are pending.
+
+**Why this is the first check, not a later one.** Features here are built to
+degrade quietly when their table or column is absent — that is deliberate, so a
+half-migrated deployment keeps serving instead of erroring. The cost is that an
+un-applied migration and a genuine bug look identical from the outside. A
+deployment that had never applied the 2026-07-13 media-refs migration silently
+dropped every picked media reference, and it read for some time as a
+generation failure. The dry run distinguishes the two in one command.
+
+If it reports pending changes, apply them and re-test before investigating
+further.
+
+## Second local deployment (testing)
+
+Two local deployments run side by side. They differ **only** by database and
+`.env` — the code is identical, which is the same duplication story this CMS
+uses for real deployments.
+
+| Port | Folder | Role |
+|---|---|---|
+| **8080** | `augment-humankind` | Main / **public** deployment. The OAuth apps' callbacks are registered here. |
+| **8081** | `ah-testing` | Testing deployment. **Never public.** |
+
+### Sync the code
+
+`ah-testing` is a plain folder, not a git repo or worktree, so it drifts the
+moment main changes. Bring it up to date with:
+
+```sh
+scripts/sync-test-deployment.sh
+```
+
+Add `--dry-run` to see the file list first, or pass a different destination.
+
+Three exclusions are load-bearing rather than tidiness:
+
+- **`.env`** — a plain `cp -R` would carry the main folder's **live database
+  credentials** into the copy, so the testing deployment would silently run
+  against production while looking local. The destination keeps its own `.env`,
+  which the script never overwrites.
+- **`.git`** — the destination is a plain directory. A copied `.git` would be a
+  dangling worktree pointer or a confusing second clone.
+- Build artifacts and uploads — large, regenerable, or deployment-specific.
+
+The script only ever **reads** the main folder. It refuses to run if the
+destination is inside the source, or if the destination's `.env` points at a
+non-local `DB_HOST`.
+
+### Run it
+
+```sh
+cd ../ah-testing && php scripts/serve-local.php 8081
+```
+
+The launcher takes an optional port (default 8080) and still refuses `DB_*`
+process overrides in both folders — each deployment's backend comes from its own
+`.env`, never from the environment.
+
+### Sign in on 8081 — not with OAuth
+
+`shared_oauth_redirect_uri()` derives the callback from the request host with no
+env override, so a server on 8081 produces
+`http://127.0.0.1:8081/auth/<provider>/callback`, which the providers reject.
+**Do not add callbacks or change OAuth apps for local testing.** The testing
+`.env` deliberately carries no OAuth credentials, which is what keeps that
+deployment incapable of public sign-in.
+
+> **Set `ADMIN_EMAILS` in that folder's `.env` — not on the launch command.**
+> `env.php` gives the **process environment precedence over `.env`**, so a
+> server started as `ADMIN_EMAILS=… php -S …` ignores the `.env` value for the
+> whole life of that process. Launching with an unsubstituted placeholder is the
+> classic version of this: the real address in `.env` is then rejected with
+> nothing but *"That account is not approved for admin access."* — the token
+> validated fine, the allowlist did not match.
+>
+> `scripts/serve-local.php` now warns at startup whenever `ADMIN_EMAILS` arrives
+> from the process environment, and names both values. If you see that warning,
+> relaunch without the prefix. The same precedence applies to every variable,
+> so prefer editing the deployment's `.env` over prefixing the command.
+
+Instead mint a one-time admin token, from that deployment's folder:
+
+```sh
+php scripts/mint-local-admin-token.php
+```
+
+Open the printed URL. It is valid for 15 minutes and works once.
+
+Both arguments are optional — `php scripts/mint-local-admin-token.php you@example.com 8081`
+overrides the address (default: the first entry in `ADMIN_EMAILS`) and the port
+(default: 8081).
+
+The script exists because the equivalent shell one-liner had four ways to fail
+*silently*, and it checks all of them up front instead:
+
+1. It **refuses to run against a non-local `DB_HOST`**, so an admin session can
+   never be minted against production.
+2. It verifies the address is actually in `ADMIN_EMAILS`, turning a confusing
+   post-click "not approved" into an up-front error that lists the allowlist.
+3. It reuses the app's own `magic_link_normalize_email()` and
+   `hash('sha256', …)`, so the identifier and hash cannot drift from what the
+   verify route expects — no `echo`-versus-`printf` trailing-newline trap.
+4. It generates the 64-lowercase-hex token the verify route regex-validates.
+
+SMTP is **not** required — the mail check applies only to *requesting* a link,
+not to verifying one.
+
+If you would rather use real OAuth locally, register a **second** OAuth app with
+the `:8081` callback and point that folder's env at it. Every client id and
+secret is env-driven, so that needs no code change either.
 
 ## Adding a schema change (maintainers)
 

@@ -746,7 +746,12 @@ STEP 5 — VALIDATE               // both checks must pass, or nothing is kept
                                      // supplies THREE.GLTFLoader, so the
                                      // code needs no banned import or fetch
   IF check_a fails OR check_b fails THEN
-     NEXT: STEP 6 (passing the exact failure_message)   // first failure wins
+     NEXT: STEP 6 (passing the exact failure_message)
+     // Where the checks are independent pure predicates — the banned-pattern
+     // table — every violated rule is reported together, first one leading,
+     // so one repair prompt carries the whole problem. Checks that build up
+     // state for later checks (the A-Frame asset allow-lists) still stop at
+     // the first failure: continuing would change what the later checks see.
   ELSE
      NEXT: STEP 7 (passing code)
   END IF
@@ -948,8 +953,13 @@ STEP 5 — REPAIR-OR-STOP         // show the AI the real code and try again
   retries converge.
 
 **Potential improvements**
-- Report *all* failed patches in one repair prompt instead of the first —
-  same rationale as the generation pipeline.
+- Report *all* failed patches in one repair prompt instead of the first.
+  **Harder than it looks:** each applied patch mutates the code the next
+  patch is matched against, so matching them all against the original would
+  flip verdicts in both directions — a patch that is unambiguous only because
+  an earlier one removed the duplicate, and a patch whose anchor is *created*
+  by an earlier replacement. Any attempt must keep the sequential apply as
+  the verdict and gather extra failures as advisory diagnostics only.
 - Anchor patches with line hints from the model to cheaply disambiguate
   multi-match cases before rejecting; adds prompt-format complexity.
 

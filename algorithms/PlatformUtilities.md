@@ -120,9 +120,14 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
 - **What it does:** Lets a feature ask whether its table or column exists yet,
   so a not-yet-migrated deployment degrades instead of crashing.
 - **Logic:**
-  - Run one `INFORMATION_SCHEMA` query per thing asked about.
+  - Run one `INFORMATION_SCHEMA` query per thing asked about. Asking about
+    several columns of one table costs a single query, not one per column.
   - Remember the answer for the rest of the request, so repeat questions are
-    free.
+    free. The single-column and multi-column probes share one cache, so either
+    kind of question answers the other.
+  - Subsystems that check several columns warm that shared cache with one
+    batched call before their individual checks run. The checks are left as
+    they are and answer identically; only the query count changes.
 - **Characteristics:**
   - Features ask rather than assume, which is what lets comments ([§6](CommentsReactions.md#s6)), sonic
     params ([§12](MovementSonification.md#s12)), and rate limits ([§9.2](SecurityInfrastructure.md#s9-2)) all degrade quietly on a deployment
@@ -218,9 +223,13 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
 **Potential improvements**
 - 14.2: use a shared sanitizer profile with [§4.9](ImmersiveGallery.md#s4-9) (one allowlist definition,
   two renderers) so the PHP and JS sanitizers can't drift apart.
-- 14.4: batch the per-column probes into one `ah_existing_columns()` call at
-  bootstrap for features that check several columns; saves a few queries per
-  request on cold caches.
+- 14.4: *(done 2026-07-28)* `ah_existing_columns()` is a single batched query
+  sharing one cache with `ah_column_exists()`, and every multi-column caller
+  now warms that cache in one query before its per-column checks run — the
+  `users` profile save went from 16 queries to 1, `media_files` from 5 to 1,
+  `art_piece_versions` from 4 to 1. The raw `SHOW COLUMNS` bypasses in
+  `Category` and `BlogCategory` were folded into the helper, so the two
+  models now share one cached answer instead of probing independently.
 
 ---
 

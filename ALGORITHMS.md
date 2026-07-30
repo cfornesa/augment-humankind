@@ -92,13 +92,13 @@ look values up by key, so all four are called a **Hash Table**.
 | **List** | The ordered-sequence idea — always backed by an **Array** here; used where code only appends and iterates |
 | **Hash Table** | PHP associative array; JavaScript object literal, `Map`, or `Set`; also fixed-field records and descriptors |
 | **Tree** | PHP `DOMDocument`/`DOMXPath` documents; the browser DOM walked recursively; the Three.js scene graph |
-| **Singly Linked List** | Forward-only `nextSibling` walking of the DOM in the drag-and-drop reorder UI |
+| **Singly Linked List** | Forward-only `nextSibling` walking of the DOM in the drag path of the reorder UI |
 | **Stack** | *Not used.* Only the language's own call stack, via recursion. |
 | **Queue** | *Not used.* |
 | **Binary Search Tree** | *Not used.* |
 | **Heap** | *Not used.* |
 | **Graph** | *Not used.* |
-| **Doubly Linked List** | *Not used as such.* The DOM is one, but no code here walks `previousSibling`. |
+| **Doubly Linked List** | Bidirectional sibling walking of the DOM by the reorder UI's Move-up / Move-down buttons |
 
 The "not used" rows are recorded as genuinely absent rather than stretched
 to fit something that resembles them. Full detail, with the file and
@@ -285,13 +285,15 @@ rather than matched to something that merely resembles them.
 
 - **What it is:** A chain where each item knows only the item after it, so
   it can be walked forwards but not backwards.
-- **Used here:** Yes, in one place, and by borrowing the browser's
-  structure rather than building one. The drag-and-drop reordering in
+- **Used here:** Yes, by borrowing the browser's structure rather than
+  building one. The **drag** path of the reordering UI in
   [main.js](public/assets/js/main.js) walks `row.nextSibling` /
   `label.nextSibling` and calls `list.insertBefore()` to move an item —
   following the forward chain the page already maintains between
-  neighbouring elements. See **Doubly Linked List** below for why this
-  counts as the singly-linked case.
+  neighbouring elements. Drag only ever needs the forward direction,
+  because the drop target is found by hit-testing rather than by stepping.
+  The up/down **buttons** on the same tables do step backwards; see
+  **Doubly Linked List** below.
 
 ### Stack
 
@@ -358,12 +360,18 @@ rather than matched to something that merely resembles them.
 
 - **What it is:** A chain where each item knows both its neighbours, so it
   can be walked in either direction.
-- **Used here:** **Not as such.** The browser's page structure genuinely is
-  one — every element knows both `nextSibling` and `previousSibling` — but
-  no code in this repository ever walks backwards. The reordering UI in
-  [main.js](public/assets/js/main.js) only ever follows `nextSibling`, so
-  in practice this codebase uses that structure in the singly-linked
-  direction only.
+- **Used here:** Yes, by borrowing the browser's structure rather than
+  building one. The admin reordering UI in
+  [main.js](public/assets/js/main.js) walks the row chain in **both**
+  directions: the Move-up button follows `previousElementSibling` and
+  Move-down follows `nextElementSibling`, each then calling
+  `insertBefore()` to relink the row one position along.
+
+  Walking backwards is what the up button *is* — there is no forward-only
+  way to express it — so the bidirectional links are load-bearing rather
+  than incidental. This was previously described here as unused, which was
+  marginally true when a single admin screen offered those buttons; all nine
+  reorder tables now do.
 
 ---
 

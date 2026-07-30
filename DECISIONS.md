@@ -6,6 +6,52 @@
      sessions (current month). When archiving, always carry OPEN /
      REVIEW REQUIRED items forward into this file. -->
 
+## 2026-07-29 — One verified live-database local launcher
+
+### Decision (owner-approved)
+
+Normal local development now begins with `php scripts/serve-local.php`, rather
+than a direct `php -S` command. The launcher loads only the root `.env`,
+refuses all process `DB_*` overrides, verifies DNS plus the application PDO
+connection with read-only `SELECT 1` and `SELECT DATABASE()`, then starts the
+same PHP server on `127.0.0.1:8080`.
+
+This intentionally preserves the established live-database workflow: local
+admin and visitor writes affect production data, and the launcher warns before
+serving. Snapshot/baseline servers are acceptance-only, never a normal local
+launch path. A failed preflight exits before serving with redacted DNS,
+authentication, database-name, or connection guidance.
+
+### Verification
+
+- `tests/serve-local.php`: 5 passed, covering process-override rejection,
+  hostname handling, redacted PDO diagnostics, and the server command.
+- All remaining PHP suites and the Node suite passed; the long
+  `art-piece-generation` suite exceeds this environment's execution window
+  before its own summary, so it remains to be allowed to finish in a normal
+  terminal.
+- The current root `.env` Hostinger hostname does not resolve in this
+  environment, so `php scripts/serve-local.php` correctly exits before opening
+  a broken local server. Update the untracked `.env` only from Hostinger's
+  current connection panel; do not substitute an IP or local DNS override.
+
+## 2026-07-29 — Empty process environment values override `.env`
+
+### Correction
+
+`ah_load_env_file()` now treats process-variable presence, not a non-empty
+value, as the override condition. This restores the documented contract that
+process configuration wins over `.env`, including `DB_PASS=` for a passwordless
+local MySQL user used by the isolated acceptance servers. No `.env`, database,
+or Hostinger setting was changed.
+
+### Verification
+
+- `tests/env.php`: 2 passed, covering an intentional empty override and a
+  missing value that correctly loads from `.env`.
+- The exact acceptance environment retains an empty `DB_PASS` after loading
+  `.env`; prior behavior incorrectly replaced it with the live password.
+
 ## OPEN ITEMS (carried forward from archived sessions)
 
 Every item below is open either because a shipped fix lacks the user's
@@ -30,12 +76,20 @@ these; only the acceptance criterion stated here does.
    the tree (muted-track revalidation + autoplay recovery in
    `acquireSharedCamera()`, WASM pre-warm via `preloadHandTracker()`,
    srcdoc-absolute MediaPipe URLs, module-scope landmarker singleton) but are
-   UNACCEPTED, and no automated matrix has ever covered the mic dimension —
-   the 07-18 matrix covered camera × steering only.
-   *Acceptance:* automated {sound × mic × camera × steer} matrix green on
-   pieces 122/109/107 (regular + immersive) with real mic + webcam — video
-   track stays live/unmuted and hand frames keep flowing across the mic
-   toggle — followed by the user's physical pass in the exact failing order.
+   UNACCEPTED.
+   *Update 2026-07-28:* the mic dimension is now covered by automation for the
+   first time — six cases in `tests/sonic-controller-behavior.js` drive the
+   reported order and its inverse. **The bug did not reproduce.** The camera
+   track stays live/unmuted across a mic toggle, hand frames keep flowing,
+   steering still emits orbit commands with the mic live, and the mic capture
+   still precedes the Tone load. All four guards were mutation-tested.
+   That harness fakes media streams, so it **cannot** rule out a
+   hardware-only fault — a real audio-session switch, a real track muting, a
+   genuine permission interaction. The hypothesis is narrowed to that class,
+   not eliminated. The item stays REVIEW REQUIRED.
+   *Acceptance:* the automated matrix above stays green **and** the user
+   performs a physical pass in the exact failing order, on pieces 122/109/107
+   (regular + immersive) with a real mic + webcam, in a visible tab.
 
 3. **Incidental-hand drift while steering is armed (residual)**
    Relative mapping eliminated static pinning, but moving false-positive
@@ -68,6 +122,870 @@ mouse drag resumes at the steered pose → Reset view. Repeat on piece 122
 immersive. Repeat once on piece 109 with Camera on before Steer (camera cells;
 122 has no camera permission). Note any drift while armed (item 3). Then one
 downloaded export + one collection room walk (item 4).
+
+---
+
+## ACCEPTANCE PASS — what to test, and where
+
+### The layout (settled 2026-07-29)
+
+| Port | Folder | Role |
+|---|---|---|
+| **8080** | `augment-humankind` | **Main / public deployment.** Has OAuth. Its `.git` and `.env` are not to be touched. |
+| **8081** | `ah-testing` | **Testing deployment. Never public.** Own local `.env`, no OAuth credentials. |
+
+Bring the testing deployment up to date first — it is a plain folder, not a
+repo, and drifts the moment main changes:
+
+```sh
+scripts/sync-test-deployment.sh
+```
+
+It excludes `.env` and `.git`, never writes to main, and never overwrites the
+destination's `.env`. **Do the manual testing on 8081**, launched from that
+folder with `php scripts/serve-local.php 8081`.
+
+**Admin sign-in on 8081 does not use OAuth.** `shared_oauth_redirect_uri()`
+derives the callback from `$_SERVER['HTTP_HOST']` with no env override, so 8081
+produces a redirect URI no provider will accept — and the testing `.env`
+deliberately carries no OAuth credentials. Use the one-time token procedure
+printed by the sync script. It requires `ADMIN_EMAILS` to be set in
+`ah-testing/.env`; it is currently **empty**, so set it first or the login
+silently fails.
+
+### Start with the automated gate
+
+```sh
+scripts/run-tests.sh
+```
+
+14 suites green, exit 0, in **both** folders. If red, stop — the rest of the
+pass is meaningless on a red suite.
+
+### A. Highest priority — changed code with NO automated coverage
+
+These are the real risks. Everything else has a suite behind it.
+
+1. **Ordering, all four surfaces.** Art pieces, exhibits, collections, platform
+   collections — move an item to first, middle, last, and back; reload each
+   time. *Expect:* order sticks exactly as dropped. `tests/reorder.php` covers
+   the logic against a fake database; nothing exercises the real tables or the
+   admin UI.
+   **Known broken, already diagnosed — see [I-11]:** the drag handle is
+   hard-disabled below 1025 px (`main.js:9-11`), so at a narrow window it does
+   nothing while still looking draggable. Test at a **wide** window until I-11
+   ships, and do not read a narrow-window failure as a new regression.
+   **Also do not reorder while a search or non-default sort is active** — that
+   silently scrambles global order ([I-14]).
+2. **Blog categories.** Category list, a category page, and the admin category
+   screens. *Expect:* unchanged. `BlogCategory` had its probe method renamed and
+   its `SHOW COLUMNS` call replaced; nothing tests this model.
+3. **Comments.** Post one, delete one. *Expect:* unchanged. There is **no PHP
+   test touching `Comment` at all**, and `Comment::toApiPayload()` is a
+   documented API contract.
+   **Reactions cannot be tested — they are not implemented** ([I-12]). There is
+   no write path anywhere, so every "N reactions" is permanently `0`. Do not
+   spend time on it.
+4. **User profile save.** Save a profile with theme, palette, and several colour
+   fields, from both `/user/*` and the admin user-profiles screen. *Expect:*
+   every field persists. The column probing behind these was rewritten to a
+   single batched query.
+
+### B. Surfaces touched by the schema-probe batching
+
+5. Upload an image and a video; set alt text and a poster. Confirm
+   `/media/{id}` and `/image/{id}` still serve.
+6. Open an art piece, save an edit, confirm version history is intact.
+7. Load `/api/pages` — payload should be unchanged.
+
+### C. AI pipeline
+
+8. **Generate a piece with several deliberate problems at once** (e.g. code
+   using `fetch` *and* `localStorage`). *Expect:* the repair prompt lists
+   **every** violation as a bulleted "Also fix" list. This is the one place
+   output *should* look different.
+9. Generate a site theme with a deliberate fault; same collected behaviour, and
+   a valid theme still applies.
+10. Run AI Refine once. *Expect:* unchanged — the refine matcher was
+    deliberately **not** changed, because collecting failures there would flip
+    verdicts.
+11. **Generate an A-Frame piece.** No suite covers this path, and it is where
+    the `easing` runtime failure appeared ([I-13]). Two known, already-diagnosed
+    failure modes that are **not** regressions: a `cURL error 28` 120 s timeout
+    is the provider not answering, and `TypeError: c.easing is not a function`
+    is an unvalidated easing value.
+12. If a reply is ever cut off mid-generation, *expect* a quiet success on the
+    retry rather than a truncation error.
+
+### D. Rate limiting and cron
+
+13. Submit the contact form 6 times within an hour. *Expect:* the 6th refused
+    with a retry hint, the 5th not.
+14. Confirm the scheduled `publish-posts` job still succeeds — it now also
+    prunes expired rate-limit buckets, reporting
+    `rate_limit_buckets_pruned` in its audit entry.
+
+### E. Search
+
+15. A multi-word query, a quoted phrase, and a 3-character token. *Expect:*
+    identical results to before. Parsing is now memoized per request.
+
+### F. Ordering data integrity
+
+After any reordering, on the testing database:
+
+```sh
+mysql --protocol=tcp -h 127.0.0.1 -u root ah_base -e "SELECT 'art_pieces' t, COUNT(*) rows_, COUNT(DISTINCT sort_order) distinct_, MIN(sort_order) lo, MAX(sort_order) hi FROM art_pieces WHERE deleted_at IS NULL UNION ALL SELECT 'exhibits', COUNT(*), COUNT(DISTINCT sort_order), MIN(sort_order), MAX(sort_order) FROM exhibits WHERE deleted_at IS NULL UNION ALL SELECT 'collections', COUNT(*), COUNT(DISTINCT sort_order), MIN(sort_order), MAX(sort_order) FROM collections WHERE deleted_at IS NULL;"
+```
+
+Each row must satisfy `rows_ = distinct_`, `lo = 0`, `hi = rows_ - 1` — the
+contiguity invariant. Note the testing `.env` still names the database
+`ah_base`; substitute whatever it actually says.
+
+### G. Once A-7, A-10 and A-8 land — not yet applicable
+
+16. **A-7 syndication:** publish to two or more connected platforms; all
+    deliver, and one deliberately broken connection still leaves the others
+    delivered and recorded.
+17. **A-10 render budget:** walk a large immersive room on a normal and a weak
+    machine. No thrashing at the live/still boundary, no context-loss
+    placeholders, sound handing over cleanly. **Visible tab only.** Confirm the
+    overlay column count did not change — it shares the budget function.
+18. **A-8 archives:** download a collection before and after and compare the
+    **extracted entries**, not the ZIP bytes (those embed mtimes). Identical
+    contents, working `Content-Length`, and a collection with a broken media
+    reference still downloads.
+
+### H. Then the physical steering pass
+
+Run the scripted pass in OPEN ITEMS **last**. A-5 and A-11 were deliberately
+held back so this pass measures the *current* steering code, which is what makes
+its result diagnostic for OPEN ITEM 2.
+
+---
+
+## 2026-07-29 — Move buttons placed in the card corner; every reorder table covered
+
+### Context
+The owner reviewed the shipped ordering bundle in the **narrow card layout** and
+found the placement wrong: the up arrow floated mid-card and the down arrow was
+pushed to the far right. They also confirmed the buttons should be extended to
+every remaining reorder table.
+
+### Why it rendered spread out
+`.admin-table td` in the card media query is
+`display: flex; justify-content: space-between`, and `data-label` renders as a
+`::before` pseudo-element. The move cell therefore held **three** flex items —
+the label plus each button — and space-between flung them to opposite ends.
+
+### Decisions
+- **The move buttons take the corner the drag handle occupies.**
+  `.admin-table td.drag-handle` was already
+  `position: absolute; top: 0.5rem; right: 0.75rem`, so top-right is this
+  codebase's established slot for a row's reorder affordance. The card
+  breakpoint (`max-width: 1024px`) is **the same threshold** as the drag gate in
+  `main.js`, so in the card layout drag is always unavailable and the handle
+  always hidden — the corner is reliably free.
+- **The `data-label` is suppressed in the card layout only.** That is what
+  leaves two adjacent buttons instead of three spread items. The `aria-label`s
+  carry the accessible name, so nothing is lost by dropping the visual one.
+- **`data-reorder-narrow` was retired.** It existed only so the admin-nav-order
+  table — then the only one with buttons — could still drag when narrow. With
+  buttons on every table, narrow drag is redundant everywhere, and keeping it
+  would have put an absolutely-positioned handle underneath the absolutely
+  positioned button cell. The option remains in `main.js` with a comment
+  recording that collision.
+- **Navigation's buttons are gated on `$navigationReady`.** Those tbodies only
+  carry `data-reorder-url` when that flag is true, and `main.js` binds only
+  inside a tbody that has it — so buttons rendered in legacy mode would be
+  permanently inert, which is precisely the "looks usable, does nothing" failure
+  this whole bundle set out to remove.
+- **`pages` and `categories` get no `data-reorder-enabled`.** Neither view has a
+  search or sort, so their lists are always complete and in stored order.
+  Emitting the attribute would imply a filter that does not exist.
+- All nine reorder tables now render the shared partial, so the markup cannot
+  drift into the one-screen-has-buttons state that caused this.
+
+### A defect the first check missed
+Geometry confirmed the buttons were adjacent in the corner, but absolute
+positioning **reserves no space**, so they sat on top of the card's first field
+and occluded its value — visible in the screenshot as `121` disappearing behind
+the down arrow. Fixed with
+`.admin-table tr:has(td.reorder-move-actions) { padding-top: 3rem; }`, which
+reserves the strip on **only** the rows that carry the buttons. `:has()` was
+chosen over a JS-applied class because the buttons are server-rendered, so a
+pure-CSS fix does not depend on JS loading; `styles.css` already uses `:has()`,
+so it is within the project's support baseline.
+
+**Lesson worth keeping:** the geometry assertions all passed while the layout
+was still visibly broken. Measuring the buttons' own position said nothing about
+what they covered. The overlap only surfaced once the check asked whether any
+in-flow cell *intersected* the button strip.
+
+### Verification
+- `scripts/run-tests.sh` — **15 suites, 0 failed**. `tests/main-js-reorder.js`
+  passed **untouched**, which is the signal that this change stayed in markup
+  and CSS and did not disturb the JS contract.
+- `php -l` clean on all nine changed views plus the partial.
+- Measured against the **real** `admin.css` in the browser at 820px, using the
+  faithful pieces-card markup: cell `position: absolute`, label suppressed, up
+  before down, 6px gap, **11px from the card top**, **15px from the right**,
+  `occludedCells: []`, and content starting 15px below the buttons.
+- At 1400px: the media query is off, the cell is a normal `static` table cell
+  with no reserved padding, buttons still adjacent on one line, and the drag
+  handle returns when `reorder-drag-unavailable` is absent.
+- Sweep confirmed all ten reorder tables carry buttons and
+  `data-reorder-narrow` no longer appears in any view.
+
+### Authenticated pass — completed by the owner 2026-07-30
+All **nine** reorder tables were exercised on the testing deployment against
+real data, and **six separately drifted tables were repaired** in the process:
+`platform_collections` (1-4 -> 0-3), `pages` (4 distinct over 0-20 -> 5 distinct
+0-4), `categories` (all six at 0 -> 0-5), navigation visible
+(0,1,2,3,6,8,9 -> 0-6), navigation hidden (0,2,2 with a duplicate -> 0-2), and
+`page_sections` page 4 (1-3 -> 0-2). `art_pieces`, `exhibits` and `collections`
+were already contiguous and their writes were confirmed via `updated_at`.
+Nothing was corrupted.
+
+That covers three distinct renumbering implementations — `Model::reorder()`, the
+per-visibility-group `NavigationItem::reorder()`, and the page-scoped
+`PageSection::reorder()` — so the buttons, the shared partial, the JS handler and
+the existing routes are all confirmed against real data.
+
+**Verification method worth reusing.** The contiguity query alone was not
+sufficient: `COUNT`/`DISTINCT`/`MIN`/`MAX` over `sort_order` are
+*permutation-invariant*, so a table that was already clean looks identical
+whether it was reordered or never touched. Only the drifted tables carried
+signal. For the clean ones, `updated_at` was the evidence — a full-group
+renumber bumps every row in the group, which distinguishes a real reorder from
+an unrelated single-row write. That distinction caught a false positive:
+`navigation_items` had a recent write that turned out to be two page-backed rows
+mirroring the `pages` reorder, not a navigation reorder at all.
+
+**A wrong expectation was issued and corrected.** `navigation_items` was
+initially predicted to end contiguous across all ten rows; it renumbers
+*per visibility group*, so duplicate `sort_order` values across the two lists are
+correct. The model should have been read before stating the target.
+
+**The entire pass was performed below 1024px.** That is the card layout, where
+`main.js` withdraws drag and hides the handle — so all nine tables were
+reordered **using the up/down buttons only**, which is precisely the capability
+the owner asked for and the case that was previously broken. It also means the
+corner placement was exercised on every table, not just the one screenshot.
+
+**Wide/desktop path passed (owner, 2026-07-30).** Above 1024px the drag handle
+returns and dragging reorders and persists across a refresh. Both input paths
+are therefore confirmed against real data: buttons in the card layout, drag in
+the table layout.
+
+**The three uncovered surfaces passed (owner, 2026-07-30):** blog categories
+list/view/create/edit/delete, comment post and delete, and profile saves with
+theme, palette and colour fields from both `/user/*` and admin user-profiles.
+These were the highest-risk items in the pass — they exercise the schema-probe
+batching and the `BlogCategory` probe rename from earlier sessions, none of
+which has automated coverage.
+
+### The acceptance pass is complete for the current tree
+Everything in the uncommitted working tree has now been verified: 15 automated
+suites, all nine reorder tables in both layouts and via both input methods, the
+filtered-refusal guard, and the three uncovered surfaces. No regression was
+found, and six drifted ordering tables were repaired as a side effect.
+
+### Explicitly NOT covered by this pass
+- **Steering** (OPEN ITEMS 1-5) still needs the scripted physical pass with a
+  real webcam and microphone in a visible tab. A-5 and A-11 were held back
+  precisely so that pass measures the current steering code.
+- **A-7, A-10 and A-8** are not written yet, so the Tier 2 refactor program is
+  unfinished.
+- **Reactions remain unimplemented** (I-12) and **A-Frame `easing` is still
+  unvalidated** (I-13); both are recorded, neither is a regression.
+- Every §2 Improvement remains blocked by the standing constraint.
+
+**Filtered-refusal check passed (owner, 2026-07-30).** On `/admin/pieces` with a
+filter active, the explanation rendered, the buttons were disabled, and
+`art_pieces` remained `107 rows / 107 distinct / 0-106` afterwards — no write
+reached the database. This is the guard against the corruption path where a
+filtered subset would be renumbered over the rows it never saw.
+
+## 2026-07-29 — Admin reordering: five defects fixed, and JS made the authority
+
+### Context
+The owner reported reorder controls that "do not work" and asked for explicit
+up/down buttons. Investigation found **five compounding defects** in one
+subsystem, so the bundle fixes all five rather than adding buttons on top of a
+broken foundation.
+
+### Decisions
+- **Correctness moved out of CSS and into JavaScript.** The old gate was
+  `.drag-handles-hidden`, which set `visibility: hidden` on the handle cell —
+  while `main.js` set `draggable="true"` on **every row** and never read that
+  class. Rows stayed fully draggable behind an invisible handle, so a filtered
+  list could be dragged into a global renumber. `main.js` now decides whether a
+  row may move; CSS only stops the handle *advertising* a drag that would not
+  work. This is the load-bearing decision: a stylesheet must never be the only
+  thing preventing data corruption.
+- **Absence of `data-reorder-enabled` means enabled.** There are **ten** reorder
+  tables across eight view files. An opt-in attribute would have silently
+  broken the six the owner never reported, so only the exact string `"false"`
+  disables, and only the four changed screens ever emit it. Pinned by a test.
+- **The width gate was deliberately kept for drag, not removed.** Below 1025 px
+  these tables collapse to a card layout where dragging rows is a genuinely
+  poor interaction, and HTML5 drag never fires on touch at all. So drag stays a
+  wide-viewport enhancement, and the **up/down buttons became the primary
+  control** — available at every width and on touch. That is what actually
+  fixes the owner's complaint; removing the gate would not have.
+- **Each view computes its own enabled condition.** They differ: `pieces` also
+  has an engine filter, so its condition is
+  `$q === '' && $engine === '' && $isDefaultSort` while the other three omit the
+  engine term. Using one shared condition would have reintroduced the bug on
+  `pieces`.
+- **The handle markup was extracted to a partial**
+  (`public/app/views/admin/_reorder-move-cell.php`). It was duplicated across
+  nine views, which is exactly how one screen ended up with up/down buttons and
+  eight did not.
+- **A visible reason replaced silent unavailability.** Where reordering is
+  withdrawn, the screen now says why and links to reset the view. The original
+  report was partly a communication failure: a control that looks usable and
+  does nothing reads as broken software.
+
+### Verification
+- `scripts/run-tests.sh` — **15 suites, 0 failed**. New `tests/main-js-reorder.js`
+  contributes **17 assertions**; `main.js` previously had **zero** coverage,
+  which is how five defects accumulated in it.
+- **Mutation-tested all three new guards.** Forcing `reorderingEnabled()` true
+  fails 2; ignoring `previousElementSibling` fails 1; dropping the
+  `response.ok` check fails 1.
+- **One mutation initially did not bite, and the test was wrong.** Removing the
+  `response.ok` check left all assertions passing, because the error fixture
+  made `json()` reject — so the `.catch()` masked the missing check. Fixed by
+  making the 500 fixture return a **resolvable** body, which is the real case
+  only `response.ok` can catch, and adding a separate fixture for the
+  redirect-to-HTML case. The guard is now genuinely covered.
+- `php -l` clean on all six changed PHP files, and every variable referenced in
+  the four views (`$q`, `$engine`, `$isDefaultSort`, `$collectionIndexPath`) was
+  confirmed defined above its use.
+- On the running **testing deployment (8081)**, fetched the live assets and
+  confirmed it serves `reorderingEnabled`, the `response.ok` check, the failure
+  message, `applyDragAvailability`, and the new CSS rule — proving the sync
+  path delivers code changes end to end.
+
+### Not verified — needs the owner
+The **authenticated** browser pass. Admin screens need a session, and the
+documented path is for the owner to mint the one-time token. What remains
+unconfirmed: that the buttons render and move rows against real data on all four
+screens, that the six untouched reorder tables still work, and that the
+contiguity invariant holds afterwards.
+
+### Known gap, recorded not fixed
+Five reorder tables (pages, page sections, categories, and navigation's visible
+and hidden lists) still have drag only. Their narrow-screen **capability is
+unchanged** — drag never worked there either — but the handle now correctly
+hides rather than misleading, so those screens visibly offer no reorder path
+when narrow. Recorded in BACKLOG.md §5; the partial and the generic handler
+already exist, so each is a two-line view edit.
+
+### Algorithm impact
+`algorithms/ContentManagement.md` §7.2 updated: reordering is only meaningful
+over a complete stored-order list, the enforcement now lives in JavaScript, and
+the filtered-reorder corruption is recorded as a closed failure mode.
+
+## 2026-07-29 — Three test findings investigated; testing deployment made a clean copy
+
+### Context
+The owner's acceptance pass on the testing server surfaced three issues: an
+A-Frame generation failure, non-functional ordering controls, and reactions that
+do not work. They asked for these to be recorded and planned, and for the
+testing deployment to become a straight copy of main so the two stop diverging.
+
+### Finding: none of the three is a regression from the refactor program
+Established with evidence, and this is the load-bearing conclusion — the
+refactor work is not implicated and nothing needs rolling back.
+
+- **A-Frame, two unrelated problems.** `cURL error 28: timed out after 120002ms
+  with 0 bytes` is the provider not answering inside the client's 120 s ceiling
+  (`AiProviderClient.php:37`). A cURL timeout raises `GuzzleException`, caught
+  at `:267`; the A-4 truncation retry at `:237` is only reachable on a 2xx, so
+  **the new retry neither caused nor worsened it**. Separately,
+  `TypeError: c.easing is not a function` is thrown inside anime.js's tween
+  step: line 575 tells the model to use `animation` attributes but nothing
+  constrains `easing`, and no preflight validates it. Pre-existing gap.
+- **Ordering.** `main.js:9-11` hard-disables drag below 1025 px
+  (`canDragRows()` returns `allowNarrowDrag || window.innerWidth > 1024`), while
+  the handle still renders and is styled to look draggable. Only
+  `navigation.php:293` opts out via `data-reorder-narrow`, and it is also the
+  only screen that already has up/down buttons — so this was hit once before and
+  patched in one place. **The server side is sound**; routes, controllers and
+  models all work and the JS posts the correct encoding. Also found: HTML5 drag
+  never fires on touch, and `saveOrder()` has no `.catch()`, so an expired
+  session produces silence indistinguishable from a dead button.
+- **Reactions were never implemented.** No route, controller, model method,
+  form, or JS creates one. `Reaction.php` has only `recent()`,
+  `countExisting()`, `delete()`, `tableExists()`; the sole route is
+  `POST /admin/reactions/{id}/delete`. The table cannot hold rows, so every
+  rendered count is permanently `0` and an admin can only delete what nothing
+  creates. Not feature-flagged — no reactions key exists.
+
+**Also found, unreported and worse than the above:** reordering while a search
+is active **silently scrambles global order**. The controller lists by `created`
+when a query is present, but the view derives `$isDefaultSort` from `$sort`
+alone, so handles stay visible; the posted subset is then renumbered `0..n-1`,
+colliding with excluded rows. Recorded as I-14.
+
+### Decisions
+- **The testing deployment is a copy, not a divergent baseline.**
+  `../ah-testing` was still at commit `349abc6` — the code from *before* this
+  program's changes — with **44 files differing** and all six untracked files
+  absent. Whatever was being tested on 8081 was not the current code. That is
+  why a `git worktree` or `git archive` cannot be the mechanism, and why file
+  copying is correct.
+- **`scripts/sync-test-deployment.sh` excludes `.env` by design, not by
+  tidiness.** `.env` is gitignored but `cp -R` copies it anyway, which would
+  carry the **live Hostinger credentials** into the copy and make it run against
+  production while appearing local. The script also refuses to run when the
+  destination's `.env` has a non-local `DB_HOST`, refuses a destination inside
+  the source, never overwrites the destination's `.env`, and only ever reads the
+  main folder — main's `.git` and `.env` are never touched, per the owner's
+  explicit instruction.
+- **OAuth apps were not modified, and will not be.**
+  `shared_oauth_redirect_uri()` (`oauth.php:92-98`) derives the callback purely
+  from `$_SERVER['HTTP_HOST']` with **no** env override — `PUBLIC_SITE_URL` is
+  read only by `seo.php` and the AI client, and `canonical_public_url` is never
+  consulted. So 8081 cannot do OAuth. The testing `.env` carrying zero OAuth
+  credentials is what structurally guarantees that deployment is not publicly
+  sign-in capable.
+- **The owner's token-login procedure was verified against the code and is
+  correct.** `verification_tokens` exists, `/auth/email/verify` routes via
+  `router.php:211` → `SharedAuthController` → `AuthController::magicLinkVerify`,
+  and the stored value is a **plain `hash('sha256', $token)`** with no HMAC or
+  pepper (`magic-link.php:40`, consumed `:79`), so `printf '%s' | shasum -a 256`
+  matches. SMTP is not required — the mail check guards only the request form.
+  Four silent-failure caveats documented: 64-lowercase-hex token, no trailing
+  newline in the hash, future `expires`, and `ADMIN_EMAILS` set — **which is
+  currently empty in `ah-testing/.env`.**
+- **`serve-local.php` gained an optional port argument only.** Its DB-override
+  refusal and its "connected database must match `DB_NAME`" assertion are
+  unchanged and still apply in both folders; the 8080 default is now correct
+  because 8080 is the main/public deployment.
+
+### Verification
+- `scripts/run-tests.sh` — **14 suites, 0 failed** in **both** folders. (The
+  count is 14, not 12: `env` and `serve-local` were already registered.)
+- `tests/serve-local.php` extended from 5 to 10 assertions, covering the port
+  argument, the rejection of unusable ports — the failure mode worth preventing
+  is silently serving 8080 and hitting the *public* deployment — and local-host
+  detection.
+- Sync verified end to end: the 44 differing files went to **0**;
+  `ah-testing/.env` byte-identical before and after; main's `git status`
+  byte-identical before and after; zero deletions queued; re-running queues
+  nothing; and all four guards fire (self-sync, destination-inside-source,
+  remote `DB_HOST`, and a local destination accepted).
+
+### Algorithm impact
+Not applicable — no catalogued algorithm changed. A scope note was added to
+`algorithms/CommentsReactions.md` §6 recording that every algorithm there is a
+comment algorithm and that no reaction write algorithm exists, so the section
+title describes the intended surface rather than the built one.
+
+### Open for the owner
+- Delete `../ah-testing/.git` — safe, it is only a 74-byte worktree pointer.
+- Optionally `git worktree prune` in main to clear the stale `prunable` entry;
+  skipped here because it writes to main's `.git`.
+- `ah-testing/.env` still names the database `ah_base`, the old *baseline* name.
+  Rename to `ah_test` or accept the mismatch — the docs say to substitute what
+  the file actually contains.
+- Set `ADMIN_EMAILS` in `ah-testing/.env` before attempting admin sign-in.
+
+## 2026-07-28 — Standing constraint NOT lifted; §2 stays blocked
+
+### Decision (owner)
+The standing refactor-only constraint remains in force for **all** of
+I-1 … I-10. None is authorized. The reasoning the owner accepted: the tree
+holds several sessions of untested work, and schema changes are the one
+category `git checkout` does not undo — once a migration runs against the live
+database, reverting the code does not revert the column. Testing new behaviour
+on top of a schema that no longer matches the last known-good state is the
+wrong order.
+
+**What happens next:** finish the remaining pure refactors (A-7, A-10, A-8),
+then the owner runs one acceptance pass. §2 is revisited only after that.
+
+### Note on scope
+The owner observed, correctly, that the "non-invasive" rule was stated for
+*Algorithmic* Planning only and was never extended to *Improvements* Planning
+— that is precisely why those items were parked in §2 rather than being
+narrowed. Lifting is per-item and mechanical: name the item, record
+`LIFTED for I-n` in CONSTRAINTS.md with the boundary it may cross, flip its
+status from `Blocked` to `Approved`. Rule 7, the dual-ship rule, and
+tests-first continue to apply regardless.
+
+Risk classes recorded for whenever that conversation resumes:
+- **Reversible and self-contained:** I-1, I-5, I-6, I-9.
+- **Large but staged:** I-2, I-7, I-8, I-10 — migration windows where both
+  paths must work. I-2 is the largest: `/media/{id}` and `/image/{id}` are
+  public URLs that must not break mid-cutover.
+- **Genuinely dangerous:** I-3, where a mistake is unrecoverable rather than
+  merely wrong — every stored secret must stay readable at every step, and
+  nothing currently detects a key mismatch. I-4 is safer but touches live
+  provider configuration, so a mistake breaks sign-in for everyone.
+
+## 2026-07-28 — BACKLOG.md holds pending work only
+
+### Decision (owner-stated)
+A backlog item is **always cleared once it is no longer pending**. Completed
+work is deleted from `BACKLOG.md` — not marked `Done`, not struck through, not
+left as a historical row. A register that accumulates finished rows stops being
+a register.
+
+The permanent record of what shipped and why is `DECISIONS.md`; the behaviour
+it produced is `algorithms/`. `BACKLOG.md` answers exactly one question: what
+is still outstanding.
+
+### Applied
+Removed every completed row and its Planning entry — the A-1/A-12/A-13 cluster,
+A-2, A-3, A-4, A-9, D-2, DT-1, DT-3, DT-4 — and rewrote the file's own status
+vocabulary to drop `Done` entirely. Partly-completed items were deleted and
+re-recorded at their true remaining scope rather than annotated: A-6 is now
+concurrency-only (its caching half became [I-8]), DT-2 is now the profiling
+question alone. §4 Memory is empty and says so. 1008 → 661 lines, with no
+dangling anchors.
+
+### Note
+This supersedes the `Done (→ date)` status that BACKLOG.md previously
+documented for itself. Three §2 entries added this session ([I-8], [I-9],
+[I-10]) are *blocked*, which is a pending status, so they stay.
+
+## 2026-07-28 — Backlog program part 1: A-3, A-4, A-2, and three tooling items
+
+### Context
+The owner asked to clear the remaining backlog before one consolidated test
+pass. Mapping the eight candidate refactors against the code first changed the
+picture materially — **three were not what the backlog claimed** — so the
+program was rescoped before any code was written.
+
+### Findings that overrode the backlog
+- **"Aggregate reaction counts in SQL" was already done.**
+  [`BlogPost.php:505-518`](public/app/models/BlogPost.php:505) already uses
+  `GROUP BY`; the PHP after it is a re-key, not a count. Verified no other
+  counting path exists. Folding it into the main post query would have *lost*
+  the per-source `try/catch` that degrades `reaction_count` to 0 while the
+  page still renders. **Closed as already satisfied — no refactor invented.**
+- **Narrowing the ordering rewrite is not a refactor.** `updated_at` is
+  `ON UPDATE CURRENT_TIMESTAMP(3)`, so every reorder bumps every active row
+  today; writing only the changed slice changes which rows are bumped. Moved
+  to §2 as [I-9]. The transaction half was done.
+- **A-6 needs a schema change.** `feed_sources` has no validator column, so
+  ETag/Last-Modified has nowhere to live. Auto-deferred to §2 as [I-8] per the
+  standing policy. The concurrency half needs no schema and was noted as
+  separable.
+- **A-9's premise is false.** Exports resolve media blobs at build time, so a
+  version's bytes change when an asset is replaced with no version-id change;
+  vendored runtimes are unversioned inputs too. And **no cache layer exists
+  anywhere in this codebase**. Deferred to §2 as [I-10] with a corrected
+  scope (cache the validated manifest, not the ZIP).
+
+### Decisions
+- **A-3 was deliberately narrowed to verdict-neutral sites.** Collecting all
+  failures is only safe where the checks are independent pure predicates —
+  the banned-pattern table and the theme preflight. It was **not** applied to
+  `art_piece_apply_refine_patches()` (each patch mutates the code the next is
+  matched against, so collecting would flip verdicts both ways),
+  `validate_aframe_media_references()` (early loops build the allow-lists the
+  later loops consume), or the empty-JS branch of
+  `art_piece_preflight_document()`. Failures render as a list, not a run-on
+  sentence, because the messages carry their own punctuation and code samples.
+- **A-4's retry is structurally bounded.** The non-2xx branch returns before
+  the finish reason is read, so a transport error can never retry — a
+  property of the control flow, not a rule to maintain. `retriedTruncation`
+  is returned so callers can audit it. Also normalised `finishReason`, which
+  the non-2xx branch omitted despite the docblock promising it.
+- **The ordering transaction joins rather than nests.** PDO fatals on nested
+  `beginTransaction()`, so the helper only manages a transaction it owns.
+
+### Verification
+- `scripts/run-tests.sh` — **12 suites passed, 0 failed, 0 skipped**, exit 0.
+  `ai-provider-client` 11 → **17**; new `reorder` suite **9**.
+- **Nine mutation checks, all confirmed to bite.** A-4: retrying twice → 2
+  failures; retrying regardless of truncation → 1. A-2: no transaction → 2;
+  no rollback → 1; nested transaction → 1; same-position no-op → 1. A-3 was
+  verified by direct comparison instead, single-fault messages being
+  byte-identical to the originals while a four-fault input lists all four.
+- **New `tests/reorder.php` closes a real gap** — `reorder_shift_position()`
+  is the ordering path behind four tables and had **no** coverage;
+  `tests/art-piece-ordering.php` is a source-text test that never calls it.
+
+### Algorithm impact
+`AiProviderClient.md` §11.4 (retry added to the pseudocode; improvement bullet
+replaced with the raise-the-budget follow-up), `ContentManagement.md` §7.2
+(failure point now contained; narrowing reclassified as not-a-refactor),
+`ArtPieces.md` §3.1 and §3.2 (collection semantics; the refine-matcher bullet
+now records *why* it is hard), `SiteThemeGeneration.md` §10 (retired).
+
+### To check during the owner's test pass
+1. Generate a piece with several banned patterns at once — the repair prompt
+   should list every violation, not just the first.
+2. Reorder art pieces, exhibits, collections and platform collections; confirm
+   ordering is contiguous and nothing else shifted.
+3. If an AI reply is ever cut off, confirm it silently succeeds on the retry
+   rather than surfacing a truncation error.
+
+## 2026-07-28 — D-2 mic matrix, DT-4 hidden-tab refusal, and a test runner
+
+### Context
+Assessment of "most pressing" put the Tier 1 refactor queue behind OPEN ITEM 2,
+the only open item describing a **failure** rather than an optimization. Three
+findings drove the session: the harness needed to cover it already existed
+(`tests/sonic-controller-behavior.js`), **nothing ran it** — no script,
+workflow, or doc referenced it — and it structurally could not express the mic
+dimension, because its fake `getUserMedia()` ignored its constraints and
+returned a video-only stream with no `getAudioTracks()`.
+
+### Decisions
+- **Test-only scope, deliberately.** No production file was modified. This was
+  chosen over continuing A-2..A-5 precisely because A-5 changes hand-inference
+  cadence — the subsystem OPEN ITEMS 2 and 3 already implicate. Refactoring
+  hand tracking while a steering defect is unreproduced is the riskiest
+  available move; covering it first is the cheapest.
+- **`requestAnimationFrame` now queues instead of dropping.** The fake
+  previously returned an id and never invoked the callback, so the hand frame
+  loop could not run at all. It now queues, and `pumpFrames()` drives it
+  explicitly — tests that never pump behave exactly as before, so all eight
+  pre-existing cases pass unmodified.
+- **DT-4 was implemented test-side.** The controller has no `visibilitychange`
+  handling and none was added. `requireVisibleTab()` makes frame-dependent
+  cases refuse to report, counted as a third outcome (`⊘ SKIPPED`) distinct
+  from pass and fail, so a hidden-tab run can neither look green nor look
+  broken.
+- **CI gating was left undone on purpose.** `scripts/run-tests.sh` exists and
+  exits non-zero, but `.github/workflows/` still runs deploys and cron only.
+  Wiring a test gate changes what can ship and needs its own sign-off.
+
+### Result against OPEN ITEM 2 — the bug did NOT reproduce
+Six matrix cases cover Sound → Mic → Camera → Steer and its inverse. Under the
+faked-stream harness: the camera track stays `live` and unmuted across a mic
+toggle, hand frames keep flowing after the mic is enabled, steering still emits
+orbit commands with the mic live, disabling the mic leaves both intact, and the
+mic's `getUserMedia({audio:true})` still precedes `Tone.start()` — the WebKit
+transient-activation invariant.
+
+**This narrows the hypothesis; it does not close the item.** A fake-stream
+harness cannot reproduce a fault that requires real hardware — an actual audio
+session switch, a real track muting, or a genuine permission interaction. If
+the failure is real, it now lives in that class specifically. OPEN ITEM 2
+remains open pending the owner's physical pass ([D-1]).
+
+### Verification
+- `scripts/run-tests.sh` — **11 suites passed, 0 failed, 0 skipped**, exit 0.
+  The runner's own failure detection was proven by injecting a failing
+  assertion into `tests/search.php`: it reported `✗ search FAILED` and exited
+  **1**.
+- `node tests/sonic-controller-behavior.js` — 14 passed (8 pre-existing
+  unmodified + 6 new), 0 failed, 0 skipped.
+- **Four mutation checks, all confirmed to bite:**
+  1. Camera track ends when the mic is captured → 2 failures.
+  2. Mic capture moved after the Tone load → the ordering assertion fails.
+  3. A live mic starves the hand-frame subscriber → 3 failures, exactly the
+     frame-flow and steering cases.
+  4. Document hidden → 9 passed, 0 failed, **5 skipped** rather than passing.
+- `git diff --stat public/` confirms `sonic-controller.js` is untouched; the
+  only `public/` entries are prior sessions' uncommitted work.
+
+### Algorithm impact
+Not applicable — coverage only, no behaviour changed. The non-reproduction is
+recorded here rather than in `algorithms/MovementSonification.md`, since no
+documented behaviour, complexity, invariant, or failure mode changed.
+
+## 2026-07-28 — A-1 complete: A-12 round trip, A-13 probe batching
+
+### Context
+Second half of A-1. A-12 (read the rate-limit count back from the upsert) was
+deferred last session until the limiter had test coverage; it now does. A-13
+covered the column-probe callers that the batched `ah_existing_columns()` had
+not yet reached.
+
+### Decisions
+- **A-13 was done by warming the cache, not by rewriting call sites.** A single
+  `ah_existing_columns()` call at each subsystem entry point leaves every
+  `ah_column_exists()` call untouched; they then read the shared cache for
+  free. This was chosen over the conversion the backlog assumed because it has
+  two properties the conversion lacks: the literal-source assertions at
+  `tests/three-runtime-consistency.php:911,913` need **no** modification —
+  verified, the guard test's only diff this session is last session's
+  `ini_set` — and no currently-lazy probe becomes eager in a way that could
+  alter an answer. Recommended as the default technique for this shape of
+  refactor.
+- **No warm-up at bootstrap, despite the backlog item saying "at bootstrap".**
+  `bootstrap_state.php` is required on every request from `index.php:108`,
+  including public pages that issue zero column probes. Warming there would
+  add queries to the common case to save them in the uncommon one. Recorded as
+  a deliberate deviation rather than silently narrowed.
+- **The `SHOW COLUMNS` bypasses were folded into `ah_column_exists()`.**
+  `Category::hasCategoryScope()` and `BlogCategory::tableReady()` both probed
+  `categories.category_scope` with their own `static` memo. The answer is
+  provably identical — a missing table makes `SHOW COLUMNS` throw 42S02 which
+  was caught as `false`, while `INFORMATION_SCHEMA` returns an empty set, also
+  `false`. Two intended side effects: the two independent memos collapse into
+  one shared answer, and the swallowed 42S02 is no longer thrown at all, which
+  removes log noise on a database without the table. `LIKE` wildcard semantics
+  are lost, which is strictly stricter and cannot produce a false positive.
+- **`BlogCategory::tableReady()` was deliberately not renamed.** It probes a
+  column, not a table, and callers read it as a table guard. Fixing the name is
+  a readability change; keeping it out kept this refactor behaviour-only.
+  Recorded in BACKLOG.md §5.
+- **A-12's insert branch is distinguished by affected-row count.** With
+  `request_count = LAST_INSERT_ID(request_count + 1)`, MySQL's insert id holds
+  the count on the update branch but the new row's auto-increment id on the
+  insert branch. `rowCount() === 1` identifies the insert, where the count is 1
+  by construction. Reading `lastInsertId()` unconditionally is the obvious bug
+  here and is now covered by a test.
+
+### Verification
+- `tests/rate-limit.php` — **14 passed, 0 failed**, with every pre-existing
+  assertion unmodified. The fake PDO was taught MySQL's real `lastInsertId`
+  and `rowCount` semantics (insert → row id 5000+, update → the count) so the
+  branch logic is genuinely exercised rather than rubber-stamped.
+- Two mutation checks confirmed the new tests bite: dropping the branch check
+  makes a first request count **5001** and be denied (5 failures); reinstating
+  the follow-up `SELECT` fails the round-trip assertion.
+- `three-runtime-consistency` **148/0 with all seven pinned assertions
+  untouched** — the headline check that the warm-up technique worked.
+- All ten suites green: `art-piece-generation` 162/0, `search` 20/0,
+  `feature-flags` 20/0, `media-kind` 8/0, `art-piece-ordering`,
+  `ai-provider-client`, `system-page-identity`, `system-page-navigation`.
+  `php -l` clean on all eight edited files.
+- Against the **live** database: batched probes returned results identical to
+  independently computed per-column loops for all four tables, with query
+  counts `users` 16→1, `media_files` 5→1, `art_piece_versions` 4→1,
+  `categories` 1→1, and follow-up per-column probes costing 0.
+- **The live rate-limiter check that was blocked last session ran this time**
+  and passed: calls 1–5 allowed, 6–7 denied, counts 1..7 exactly, confirming
+  `LAST_INSERT_ID` behaves as assumed on real MySQL. Test rows were removed
+  afterwards and the table verified back to its original 2 rows. This closes
+  the gap recorded in the previous entry.
+
+### Algorithm impact
+`algorithms/SecurityInfrastructure.md` §9.2 — Logic and Efficiency now describe
+one statement that both records and answers; the `LAST_INSERT_ID` improvement
+bullet is retired. `algorithms/PlatformUtilities.md` §14.4 — records the
+warm-then-check pattern and that the `SHOW COLUMNS` bypasses are gone.
+
+### Backlog outcome
+A-1 is **complete**. A-12 and A-13 done; the live-verification item closed; one
+new item recorded (rename `BlogCategory::tableReady()`).
+
+## 2026-07-28 — A-1 partial: stop repeating work within a request
+
+### Context
+Next Tier 1 algorithmic item after DT-1/DT-2. Exploration showed A-1's four
+sub-items are not uniformly safe, so the owner scoped the session to steps 1,
+3 and 4 (minimal), deferring step 2.
+
+### Decisions
+- **A new public cron endpoint was considered and deliberately not created.**
+  A-1 step 3 as written would have added `POST /api/cron/prune-rate-limits`.
+  That is a permanent public URL — a public-API change, which the Algorithmic
+  Planning subsection forbids and AGENTS.md Rule 3 reserves for the owner. The
+  objective was only that the GC stop riding on visitor requests, which
+  piggybacking on the existing `CronController::publishPosts()` achieves with
+  no route, no workflow job, and no `docs/api.md` change. The owner asked
+  whether to circumvent the rule for this case; the answer was no, because the
+  rule was not blocking the goal. A dedicated endpoint remains available later
+  as a standalone Improvements item with its own sign-off.
+- **Step 2 was deferred rather than attempted.** Reading the count back from
+  the upsert needs a `LAST_INSERT_ID` trick with an insert/update branch check,
+  on a fail-open security path that had **zero** test coverage. Coverage was
+  built first; the refactor lands next session as [A-12]. Confirmed against the
+  live schema that `request_rate_limits.id` is `auto_increment`, which the
+  approach requires.
+- **`search_parse_query()` memoizes via a wrapper**, delegating to
+  `search_parse_query_uncached()`, so the original body is untouched and
+  behavior-preservation is verifiable by inspection rather than by re-reading
+  four return paths.
+- **The column-probe cache is now shared by reference** between
+  `ah_column_exists()` and `ah_existing_columns()` via `ah_column_cache()`, so
+  a batched probe back-fills per-column answers and vice versa. The batched
+  path falls back to the per-column loop on `Throwable`, reproducing the
+  existing fail-open caching rather than re-deriving it.
+
+### Verification
+- New `tests/rate-limit.php` — **11 passed, 0 failed**, including both
+  fail-open branches (the table-missing branch runs as a subprocess, since
+  `rate_limit_table_exists()` memoizes in a static).
+- The "consume issues no DELETE" assertion was **confirmed to fail** when the
+  old GC delete was temporarily reinstated, then pass again once reverted — it
+  is a real guard, not a tautology.
+- All ten suites green: `search` 20/0, `feature-flags` 20/0,
+  `art-piece-generation` 162/0, `three-runtime-consistency` 148/0 (untouched —
+  its literal-source assertions at :911-913 still hold), `media-kind` 8/0,
+  plus `art-piece-ordering`, `ai-provider-client`, `system-page-identity`,
+  `system-page-navigation`.
+- Parse equivalence checked across 17 inputs (empty, whitespace, phrases,
+  operators, multibyte, duplicates, over-length): cached and uncached results
+  identical, and two 250-char inputs that clamp to the same 200 chars key
+  separately.
+- Against the **live** database: the batched 15-column `pages` probe returns a
+  result identical to the per-column loop, same order, in 1 query instead of
+  15. Cache coherence verified in both directions; fail-open verified.
+
+### Not verified
+The scripted live check of the 5-allowed/6-denied `contact_submit` boundary
+against production MySQL was **blocked by the sandbox classifier** because it
+writes bucket rows, despite the owner granting permission. The limiter's logic
+is covered by `tests/rate-limit.php` against a fake PDO; what remains
+unconfirmed is only that the real schema still accepts the upsert now that the
+GC delete no longer precedes it — the two were independent statements, so the
+risk is low but not nil. Recorded in BACKLOG.md §5.
+
+### Algorithm impact
+Catalog updated: `algorithms/SiteSearch.md` §1.1 (parse is memoized; the
+improvement bullet is retired), `algorithms/SecurityInfrastructure.md` §9.2
+(GC timing corrected — it no longer runs on the request path; the cron bullet
+is retired), `algorithms/PlatformUtilities.md` §14.4 (multi-column probes cost
+one query; shared cache; remaining callers noted).
+
+## 2026-07-28 — Green test run on a clean checkout (DT-1, DT-2 step 1)
+
+### Context
+The owner asked for the simplest improvement implementable in one sitting.
+BACKLOG.md already named it: DT-1 and DT-2 were the only two things between a
+clean checkout and a fully green test run, and neither was a product defect.
+The owner scoped the session to DT-1 plus DT-2 step 1, explicitly descoping
+DT-2 step 2 (profiling the ~26 MB allocation).
+
+### Decisions
+- **The stale `wasmDir` assertion was fixed in the test, not the code.** The
+  diagnosis was confirmed by reading what
+  `public/assets/js/sonic-controller.js:489` emits — a no-trailing-slash
+  `…/tasks-vision@0.10.8/wasm` — and by noting that
+  `tests/three-runtime-consistency.php:1379` already asserts the slashed form
+  is *absent*. Two suites disagreed; the one matching the shipped code won.
+  `tests/art-piece-generation.php:2072` now expects the no-slash form.
+- **A test that needs a non-default memory limit must declare it itself.**
+  `tests/three-runtime-consistency.php` now sets
+  `ini_set('memory_limit', '512M')` at its top with a comment naming the cause,
+  rather than relying on callers remembering `-d memory_limit=512M`. The
+  documented `Run with:` line in its own docblock is now true as written.
+- **`piece_aframe_normalize_texture_assets()` was not touched.** Its
+  exact-occurrence export guards are listed under BACKLOG's *Deliberate
+  behavior to preserve*; reducing the allocation is only permissible if it
+  changes nothing the function emits, which is what step 2 must establish.
+
+### Verification
+- `php tests/art-piece-generation.php` — **162 passed, 0 failed** (was 161/1).
+- `php tests/three-runtime-consistency.php`, no `-d` flag — **148 passed, 0
+  failed** (was a fatal memory exhaustion).
+- `./scripts/build-algorithms-doc.sh` — still builds, 6178 lines, 19 top-level
+  sections.
+- Grep of `tests/` for the slashed form leaves only the explanatory comment at
+  `three-runtime-consistency.php:1370` and the intentional
+  `assert_not_contains` at `:1379`.
+
+### Algorithm impact
+Not applicable. No product code changed, so no catalogued algorithm's
+behavior, complexity, invariants, or failure modes changed.
+
+### Follow-up recorded, not acted on
+A-5, A-9, A-10 and A-11 still spell their verify command with
+`-d memory_limit=512M`, now redundant. Recorded in BACKLOG.md §5 as Proposed.
 
 ## 2026-07-28 — BACKLOG.md as the improvement register; anchors restored
 
