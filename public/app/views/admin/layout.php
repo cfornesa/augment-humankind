@@ -27,6 +27,10 @@ $adminNavItems = function_exists('admin_navigation_ordered_items') ? admin_navig
 $tiptapCssVersion = ($needsEditor ?? false) ? @filemtime(dirname(__DIR__, 3) . '/assets/css/tiptap.css') : null;
 $tiptapJsVersion = ($needsEditor ?? false) ? @filemtime(dirname(__DIR__, 3) . '/assets/js/tiptap-editor.js') : null;
 $mediaFilterJsVersion = ($needsEditor ?? false) ? @filemtime(dirname(__DIR__, 3) . '/assets/js/media-filter.js') : null;
+// Unconditional, unlike the editor bundles above: main.js carries the row
+// reordering behaviour, which every admin list screen needs. It previously
+// shipped with no cache-buster, so a stale copy survived deploys.
+$mainJsVersion = @filemtime(dirname(__DIR__, 3) . '/assets/js/main.js');
 $ownerAiPrefs = class_exists('PlatformUser') ? (PlatformUser::owner() ?: []) : [];
 $aiPickerPersonas = [];
 if (function_exists('ah_table_exists') && ah_table_exists('ai_personas')) {
@@ -437,7 +441,7 @@ if (function_exists('ah_table_exists') && ah_table_exists('ai_personas')) {
         if(window.matchMedia){window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',update);}
     })();
     </script>
-    <script src="/assets/js/main.js" defer></script>
+    <script src="/assets/js/main.js?v=<?= (int) $mainJsVersion ?>" defer></script>
     <?php if ($needsEditor ?? false): ?>
     <script src="/assets/js/media-filter.js?v=<?= (int) $mediaFilterJsVersion ?>" defer></script>
     <script type="module" src="/assets/js/tiptap-editor.js?v=<?= (int) $tiptapJsVersion ?>"></script>

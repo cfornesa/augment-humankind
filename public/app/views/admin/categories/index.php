@@ -31,6 +31,7 @@ ob_start();
                     <th></th>
                     <th>Name</th>
                     <th>Slug</th>
+                    <th>Move</th>
                     <th></th>
                 </tr>
             </thead>
@@ -40,6 +41,7 @@ ob_start();
                         <td class="drag-handle" title="Drag to reorder">&#8597;</td>
                         <td><?= htmlspecialchars($cat['name']) ?></td>
                         <td><?= htmlspecialchars($cat['slug']) ?></td>
+                        <?php $reorderMoveLabel = $cat['name'] ?? ''; require __DIR__ . '/../_reorder-move-cell.php'; ?>
                         <td class="admin-actions">
                             <a href="<?= htmlspecialchars($taxonomyIndexPath) ?>/<?= $cat['id'] ?>/edit">Edit</a>
                             <form method="POST" action="<?= htmlspecialchars($taxonomyIndexPath) ?>/<?= $cat['id'] ?>/delete"

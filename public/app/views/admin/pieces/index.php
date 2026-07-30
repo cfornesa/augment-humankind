@@ -98,6 +98,11 @@ ob_start();
     <?php if (empty($pieces)): ?>
         <p><?= ($q !== '' || $engine !== '') ? 'No pieces matched your filters.' : ('No art pieces yet.' . (feature_enabled('pieces') ? ' <a href="/admin/pieces/create">Create the first one</a>.' : '')) ?></p>
     <?php else: ?>
+        <?php if ($q !== '' || $engine !== '' || !$isDefaultSort): ?>
+            <p class="admin-hint">Reordering is unavailable while this list is filtered or sorted, because it
+            renumbers every piece from what is shown.
+            <a href="/admin/pieces">Reset the view</a> to reorder.</p>
+        <?php endif; ?>
         <div class="admin-table-wrap">
         <table class="admin-table">
             <thead>
@@ -112,10 +117,19 @@ ob_start();
                     <th>Versions</th>
                     <th><?= pieces_sort_link('created', 'Created', $sort, $dir, $carry) ?></th>
                     <th><?= pieces_sort_link('updated', 'Updated', $sort, $dir, $carry) ?></th>
+                    <th>Move</th>
                     <th>Actions</th>
                 </tr>
             </thead>
-            <tbody data-reorder-url="/admin/pieces/reorder" class="<?= !$isDefaultSort ? 'drag-handles-hidden' : '' ?>">
+            <?php
+            // Reordering renumbers the WHOLE table from the rows posted, so it
+            // is only meaningful when this list shows every row in stored order.
+            // The engine filter counts too, not just the search box.
+            $reorderEnabled = ($q === '' && $engine === '' && $isDefaultSort);
+            ?>
+            <tbody data-reorder-url="/admin/pieces/reorder"
+                   data-reorder-enabled="<?= $reorderEnabled ? 'true' : 'false' ?>"
+                   class="<?= !$isDefaultSort ? 'drag-handles-hidden' : '' ?>">
                 <?php foreach ($pieces as $piece): ?>
                     <?php $effectiveGenerationMode = art_piece_version_generation_mode((array) ($piece['current_version'] ?? []), $piece); ?>
                     <tr data-id="<?= (int) $piece['id'] ?>">
@@ -145,6 +159,7 @@ ob_start();
                         <td data-label="Versions"><?= (int) ($piece['version_count'] ?? 0) ?></td>
                         <td data-label="Created"><?= e($piece['created_at'] ?? '') ?></td>
                         <td data-label="Updated"><?= e($piece['updated_at'] ?? '') ?></td>
+                        <?php $reorderMoveLabel = $piece['title'] ?? ''; require __DIR__ . '/../_reorder-move-cell.php'; ?>
                         <td class="admin-actions-cell">
                                 <a href="/pieces/<?= (int) $piece['id'] ?>" target="_blank" class="admin-btn admin-btn-sm admin-btn-ghost">View</a>
                                 <a href="/immersive/pieces/<?= (int) $piece['id'] ?>" target="_blank" class="admin-btn admin-btn-sm admin-btn-ghost">Immersive</a>

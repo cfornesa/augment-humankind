@@ -96,6 +96,7 @@ ob_start();
                         <th>Destination</th>
                         <th>Type</th>
                         <th>New Tab</th>
+                        <th>Move</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -148,6 +149,11 @@ ob_start();
                                     <span class="admin-hint">Not applicable</span>
                                 <?php endif ?>
                             </td>
+                            <?php if ($navigationReady): ?>
+                                <?php $reorderMoveLabel = $item['label'] ?? ''; require __DIR__ . '/_reorder-move-cell.php'; ?>
+                            <?php else: ?>
+                                <td></td>
+                            <?php endif ?>
                             <td class="admin-actions nav-admin-actions">
                                 <?php if ($navigationReady): ?>
                                     <form method="POST" action="/admin/navigation/<?= (int) $item['id'] ?>/toggle">
@@ -198,6 +204,7 @@ ob_start();
                         <th>Destination</th>
                         <th>Type</th>
                         <th>New Tab</th>
+                        <th>Move</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -252,6 +259,11 @@ ob_start();
                                     <span class="admin-hint">Not applicable</span>
                                 <?php endif ?>
                             </td>
+                            <?php if ($navigationReady): ?>
+                                <?php $reorderMoveLabel = $item['label'] ?? ''; require __DIR__ . '/_reorder-move-cell.php'; ?>
+                            <?php else: ?>
+                                <td></td>
+                            <?php endif ?>
                             <td class="admin-actions nav-admin-actions">
                                 <?php if ($navigationReady): ?>
                                     <form method="POST" action="/admin/navigation/<?= (int) $item['id'] ?>/toggle">
@@ -290,16 +302,13 @@ ob_start();
             <thead>
                 <tr><th></th><th>Section</th><th>Purpose</th><th>Move</th></tr>
             </thead>
-            <tbody data-reorder-url="/admin/site-identity/navigation-order" data-reorder-status="admin-nav-order-status" data-reorder-narrow="true">
+            <tbody data-reorder-url="/admin/site-identity/navigation-order" data-reorder-status="admin-nav-order-status">
                 <?php foreach ($adminNavItems as $item): ?>
                     <tr data-id="<?= e($item['key']) ?>">
                         <td class="drag-handle" title="Drag to reorder">&#8597;</td>
                         <td><strong><?= e($item['label']) ?></strong></td>
                         <td><?= e($item['description']) ?></td>
-                        <td class="reorder-move-actions">
-                            <button type="button" class="admin-btn admin-btn-sm admin-btn-ghost" data-reorder-move="up" aria-label="Move <?= e($item['label']) ?> up" title="Move up">&#8593;</button>
-                            <button type="button" class="admin-btn admin-btn-sm admin-btn-ghost" data-reorder-move="down" aria-label="Move <?= e($item['label']) ?> down" title="Move down">&#8595;</button>
-                        </td>
+                        <?php $reorderMoveLabel = $item['label']; require __DIR__ . '/_reorder-move-cell.php'; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

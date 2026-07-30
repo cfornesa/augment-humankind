@@ -47,6 +47,11 @@ ob_start();
     <?php if (empty($collections)): ?>
         <p class="admin-empty"><?= $q !== '' ? 'No ' . htmlspecialchars(strtolower($collectionPlural)) . ' matched your search.' : 'No ' . htmlspecialchars(strtolower($collectionPlural)) . ' yet.' ?></p>
     <?php else: ?>
+        <?php if ($q !== '' || !$isDefaultSort): ?>
+            <p class="admin-hint">Reordering is unavailable while this list is filtered or sorted, because it
+            renumbers every row from what is shown.
+            <a href="<?= htmlspecialchars($collectionIndexPath) ?>">Reset the view</a> to reorder.</p>
+        <?php endif; ?>
         <table class="admin-table">
             <thead>
                 <tr>
@@ -54,16 +59,25 @@ ob_start();
                     <th><?= col_sort_link('name', 'Name', $sort, $dir, $carry, $collectionIndexPath) ?></th>
                     <th>Exhibits</th>
                     <th><?= col_sort_link('created', 'Created', $sort, $dir, $carry, $collectionIndexPath) ?></th>
+                    <th>Move</th>
                     <th></th>
                 </tr>
             </thead>
-            <tbody id="exhibits-sortable" data-reorder-url="<?= htmlspecialchars($collectionReorderPath) ?>" class="<?= !$isDefaultSort ? 'drag-handles-hidden' : '' ?>">
+            <?php
+            // Reordering renumbers the WHOLE table from the rows posted, so it
+            // is only meaningful when this list shows every row in stored order.
+            $reorderEnabled = ($q === '' && $isDefaultSort);
+            ?>
+            <tbody id="exhibits-sortable" data-reorder-url="<?= htmlspecialchars($collectionReorderPath) ?>"
+                   data-reorder-enabled="<?= $reorderEnabled ? 'true' : 'false' ?>"
+                   class="<?= !$isDefaultSort ? 'drag-handles-hidden' : '' ?>">
                 <?php foreach ($collections as $col): ?>
                     <tr data-id="<?= $col['id'] ?>">
                         <td class="drag-handle" title="Drag to reorder">&#8597;</td>
                         <td class="cell-title" data-label="Name"><?= htmlspecialchars($col['name']) ?></td>
                         <td data-label="Exhibits"><?= (int) ($col['exhibit_count'] ?? 0) ?></td>
                         <td data-label="Created"><?= htmlspecialchars($col['created_at'] ?? '') ?></td>
+                        <?php $reorderMoveLabel = $col['name'] ?? ''; require __DIR__ . '/../_reorder-move-cell.php'; ?>
                         <td class="admin-actions admin-actions-cell">
                             <a href="<?= htmlspecialchars($collectionIndexPath) ?>/<?= $col['id'] ?>/edit">Edit</a>
                             <form method="POST" action="<?= htmlspecialchars($collectionIndexPath) ?>/<?= $col['id'] ?>/delete"

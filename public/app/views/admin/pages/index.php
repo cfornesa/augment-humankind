@@ -34,6 +34,7 @@ ob_start();
                     <th>Slug</th>
                     <th>Status</th>
                     <th>Nav</th>
+                    <th>Move</th>
                     <th></th>
                 </tr>
             </thead>
@@ -45,6 +46,7 @@ ob_start();
                         <td>/<?= htmlspecialchars($page['slug'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($page['status'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= !empty($page['show_in_nav']) ? 'Visible' : 'Hidden' ?></td>
+                        <?php $reorderMoveLabel = $page['title'] ?? ''; require __DIR__ . '/../_reorder-move-cell.php'; ?>
                         <td class="admin-actions">
                             <a href="/admin/pages/<?= (int) $page['id'] ?>/edit">Edit</a>
                             <?php if (Page::isSystemPage($page)): ?>
