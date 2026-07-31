@@ -6,6 +6,67 @@
      sessions (current month). When archiving, always carry OPEN /
      REVIEW REQUIRED items forward into this file. -->
 
+## 2026-07-30 — Exports load offline again, via a media registry script
+
+### Correction
+The previous entry's export fix was wrong, and the owner's screenshot showed
+it: the scene rendered but the model failed with
+`Failed to fetch`. Referencing `media/media-210.glb` traded a 17.8 MB
+unloadable document for a bundle that loads without its model — exactly the
+`file://` restriction the original inlining comment warned about. The inference
+that a smaller `index.html` was sufficient was not tested before shipping.
+
+### The asymmetry that resolves it
+A page opened from `file://` cannot `fetch()` a neighbouring file, but it CAN
+load `<script src="...">`. The bundle already proves this: A-Frame, Tone.js,
+`sonic-controller.js` and `scripts/piece.js` all load from relative paths
+offline. Only the model failed, because `aframe-model-runtime.js` reached it
+through `fetch`.
+
+### Decision
+Large assets now ship **twice, with distinct jobs**:
+
+- `media/<name>.<ext>` — the real file. Used when the bundle is served, and the
+  file a person replaces to make the piece their own.
+- `media/<name>.<ext>.js` — a classic script registering the same bytes as
+  base64 on `window.__CREATR_MEDIA__`. Used only when the protocol is `file:`.
+
+`aframe-model-runtime.js` resolves a registered path to a Blob URL **before**
+A-Frame loads it, so the normal path succeeds rather than failing into
+recovery. The gate is `location.protocol === 'file:'`: served pages use the
+real file, which streams and caches and is what an editor would swap. Recovery
+may use the registry regardless, since a fallback that refuses to fall back is
+not one.
+
+### Why both copies, given the size
+This serves the owner's stated goal — an open-source artwork that opens by
+double-click, can be edited, and can be uploaded to a site unchanged. Keeping
+only the registry would make swapping a model mean editing a 16 MB base64
+string; keeping only the raw file breaks offline. `README.txt` now explains the
+split and states that anyone publishing rather than browsing offline can delete
+the `.js` copies to halve the folder.
+
+The 4 MB inline bound from the previous entry stands: small assets are still
+embedded in `index.html`, so ordinary pieces gain nothing to delete and are
+unaffected.
+
+### Verification
+- Registry decoded from the real exported file is **byte-for-byte identical**
+  to `media/media-210.glb` and carries a valid `glTF` magic — proven without a
+  browser, since the browser tool was unavailable.
+- Protocol gate exercised both ways: `file:` resolves to the registry,
+  `https:` to the real file, recovery to the registry in both.
+- `index.html` stays **1.60 MB**; the registry script is emitted before
+  `runtime/aframe-model-runtime.js`, which is the ordering the resolver needs.
+- Validation does not inspect media files, and the base64 payload contains no
+  `import`/`export` substrings, so the module-syntax guard is unaffected.
+- `scripts/run-tests.sh` — 15 suites, 0 failed.
+
+### Not yet confirmed
+**A browser has not opened the regenerated bundle.** The mechanism is verified
+by decode and by protocol simulation, not by observing the model appear. That
+last step is the owner's.
+
 ## 2026-07-30 — Three field defects: generation timeout, cyan thumbnails, unusable exports
 
 ### Context

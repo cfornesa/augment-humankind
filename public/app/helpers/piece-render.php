@@ -389,6 +389,28 @@ function piece_export_document(array $piece, array $version, array $options = []
         ? '<script src="runtime/aframe-model-runtime.js"></script>'
         : '';
 
+    // Assets too large to embed ship as classic scripts that register their
+    // own bytes, because a bundle opened from file:// can load
+    // <script src="..."> but cannot fetch() even a neighbouring file. Without
+    // this a large model is simply absent offline — which is the whole reason
+    // embedding existed. The registry keeps the double-click case working
+    // while leaving index.html small enough to read and edit.
+    $mediaRegistryTags = '';
+    if ($runtimeMode === 'bundle') {
+        foreach ($mediaMap as $mediaEntry) {
+            if ((string) ($mediaEntry['data_url'] ?? '') !== '') {
+                continue; // embedded already; nothing to register
+            }
+            $registryPath = (string) ($mediaEntry['path'] ?? '');
+            if ($registryPath === '') {
+                continue;
+            }
+            $mediaRegistryTags .= '<script src="'
+                . htmlspecialchars($registryPath . '.js', ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                . '"></script>' . "\n";
+        }
+    }
+
     return <<<HTML
 <!DOCTYPE html>
 <html lang="en">
@@ -400,7 +422,7 @@ function piece_export_document(array $piece, array $version, array $options = []
 {$bundleMeta}
 {$aframeCaptureShim}
 {$imports}
-{$aframeModelRuntimeTag}
+{$mediaRegistryTags}{$aframeModelRuntimeTag}
 {$cssTag}
 {$inlineRuntime}
 </head>
@@ -5402,6 +5424,30 @@ const PIECE_MEDIA_INLINE_MAX_BYTES = 4 * 1024 * 1024;
 // inline" everywhere. 4MB of binary is ~5.3MB of base64.
 const PIECE_MEDIA_EXPORT_INLINE_MAX_BYTES = PIECE_MEDIA_INLINE_MAX_BYTES;
 
+/**
+ * A classic script that registers one asset's bytes under its bundle path.
+ *
+ * Classic scripts load from `file://`; `fetch()` and `XHR` do not. That single
+ * asymmetry is why this exists: it is the only way to get a large binary into
+ * a double-clicked bundle without embedding it in the document and making the
+ * document too big to parse.
+ *
+ * Base64 rather than raw bytes because the payload has to survive being a
+ * JavaScript string literal. The runtime decodes it once into a Blob URL.
+ */
+function piece_export_media_registry_script(string $zipPath, array $asset): string
+{
+    $mime = (string) ($asset['mime_type'] ?? 'application/octet-stream');
+    $payload = base64_encode((string) ($asset['data'] ?? ''));
+
+    return "(function (registry) {\n"
+        . "  registry[" . json_encode($zipPath, JSON_UNESCAPED_SLASHES) . "] = {\n"
+        . "    mime: " . json_encode($mime) . ",\n"
+        . "    base64: \"" . $payload . "\"\n"
+        . "  };\n"
+        . "}(window.__CREATR_MEDIA__ = window.__CREATR_MEDIA__ || {}));\n";
+}
+
 function piece_media_should_skip_inlining(array $asset, bool $allowLargeInline = false): bool
 {
     $size = strlen((string) ($asset['data'] ?? ''));
@@ -5561,9 +5607,21 @@ function piece_export_build_manifest(array $piece, array $version, array $option
             continue;
         }
         $asset = piece_export_resolve_media_ref($ref);
+        $zipPath = (string) $mediaEntry['path'];
         $mediaFiles[] = [
-            'zip_path' => (string) $mediaEntry['path'],
+            'zip_path' => $zipPath,
             'data' => $asset['data'],
+        ];
+        // The same bytes again as a classic script. A bundle opened from
+        // file:// cannot fetch() this file — that is exactly what broke the
+        // model — but it can load a <script src>. The runtime reads the bytes
+        // from here and never touches the network, so double-clicking
+        // index.html works offline and uploading the folder to a site works
+        // unchanged. The .glb itself is kept too: it is what a person would
+        // replace to make the piece their own.
+        $mediaFiles[] = [
+            'zip_path' => $zipPath . '.js',
+            'data' => piece_export_media_registry_script($zipPath, $asset),
         ];
     }
 
@@ -5877,6 +5935,18 @@ function piece_export_readme(array $piece, string $generationMode): string
         . "- styles/piece.css for editable styling\n"
         . "- scripts/piece.js for editable piece logic\n"
         . "- runtime/ and media/ as portable supporting assets for rehosting\n"
+        . "\n"
+        . "MAKING IT YOUR OWN:\n"
+        . "Edit scripts/piece.js and styles/piece.css, then reopen index.html. To publish,\n"
+        . "upload this whole folder to any static host — no build step and no server code.\n"
+        . "\n"
+        . "To swap a 3D model or other large asset, replace the file in media/. Once this\n"
+        . "folder is hosted, that is all you need. A matching media/<name>.js sits beside it\n"
+        . "holding the same bytes as text: that copy exists only so the piece still works\n"
+        . "when index.html is double-clicked, because a browser reading a file straight off\n"
+        . "disk is not allowed to load a neighbouring file the normal way. Hosted, the real\n"
+        . "file is used and the .js copy is ignored — so if you are publishing rather than\n"
+        . "browsing offline, you can delete the .js copies to halve the folder size.\n"
         . "\n"
         . "This export includes lower-left fullscreen and screenshot controls directly inside index.html.\n"
         . "\n"

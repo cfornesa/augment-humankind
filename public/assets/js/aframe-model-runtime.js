@@ -1,6 +1,54 @@
 (function (root) {
   'use strict';
 
+  // Bundles opened from file:// cannot fetch() a neighbouring file, so large
+  // assets ship as classic scripts that register their own bytes (see
+  // piece_export_media_registry_script()). Classic scripts DO load from
+  // file://, which is the whole trick. Decode each entry once and hand back a
+  // Blob URL, so every consumer — A-Frame's own loader included — sees an
+  // ordinary URL it can already handle.
+  var blobUrls = {};
+
+  // Only worth using when the page cannot fetch its own neighbours. Served
+  // over http(s) the real file is better: the browser streams and caches it,
+  // and it is the file a person edits to make the piece their own. The
+  // registry is the offline path, not the default one.
+  function needsRegistry() {
+    try {
+      return root.location && root.location.protocol === 'file:';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function registeredBlobUrl(source, force) {
+    if (!source) return '';
+    if (!force && !needsRegistry()) return '';
+    var registry = root.__CREATR_MEDIA__;
+    if (!registry) return '';
+
+    // Attribute values may carry a query or hash; the registry is keyed on the
+    // bare bundle path.
+    var cut = source.search(/[?#]/);
+    var key = cut >= 0 ? source.slice(0, cut) : source;
+    key = key.replace(/^\.\//, '');
+    var entry = registry[key];
+    if (!entry || !entry.base64) return '';
+    if (blobUrls[key]) return blobUrls[key];
+
+    try {
+      var binary = root.atob(entry.base64);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      blobUrls[key] = root.URL.createObjectURL(new Blob([bytes], { type: entry.mime || 'application/octet-stream' }));
+      return blobUrls[key];
+    } catch (error) {
+      return '';
+    }
+  }
+
+  root.creatrResolveBundledMedia = registeredBlobUrl;
+
   function install(scene, options) {
     if (!scene || scene.__creatrAFrameModelRuntimeInstalled) return;
     scene.__creatrAFrameModelRuntimeInstalled = true;
@@ -16,6 +64,19 @@
       if (ref.charAt(0) !== '#') return ref || '(missing gltf-model source)';
       var asset = scene.ownerDocument && scene.ownerDocument.getElementById(ref.slice(1));
       return String(asset && asset.getAttribute('src') || ref);
+    }
+
+    function swapRegisteredSource(entity) {
+      var ref = String(entity.getAttribute('gltf-model') || '');
+      if (ref.charAt(0) === '#') {
+        var asset = scene.ownerDocument && scene.ownerDocument.getElementById(ref.slice(1));
+        if (!asset) return;
+        var assetUrl = registeredBlobUrl(String(asset.getAttribute('src') || ''));
+        if (assetUrl) asset.setAttribute('src', assetUrl);
+        return;
+      }
+      var direct = registeredBlobUrl(ref);
+      if (direct) entity.setAttribute('gltf-model', direct);
     }
 
     function emit(entity, status, data) {
@@ -68,7 +129,8 @@
         failed(new Error('A-Frame GLTFLoader.parse is unavailable.'));
         return;
       }
-      root.fetch(source, { credentials: 'same-origin' }).then(function (response) {
+      var registered = registeredBlobUrl(source, true);
+      root.fetch(registered || source, { credentials: 'same-origin' }).then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.arrayBuffer();
       }).then(function (bytes) {
@@ -90,6 +152,9 @@
     function watch(entity) {
       if (entity.__creatrAFrameModelWatched) return;
       entity.__creatrAFrameModelWatched = true;
+      // Swap a bundled path for its Blob URL up front, so A-Frame's normal
+      // load path succeeds instead of failing and falling into recovery.
+      swapRegisteredSource(entity);
       var source = sourceFor(entity);
       entity.addEventListener('model-loaded', function () { fit(entity); }, { once: true });
       entity.addEventListener('model-error', function (event) {
