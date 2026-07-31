@@ -6,6 +6,88 @@
      sessions (current month). When archiving, always carry OPEN /
      REVIEW REQUIRED items forward into this file. -->
 
+## 2026-07-31 — Hand steering in a double-clicked export, and a wrong diagnosis corrected
+
+### The report, and what it actually was
+The owner reported hand steering as a MAJOR REGRESSION after the export fixes.
+It is not a regression. It never worked in a downloaded bundle, and the reason
+was recorded wrongly in our own README.
+
+Evidence, gathered before any change: every file implementing hand steering is
+byte-identical to `main` (`sonic-controller.js`, `piece-runtime.js`,
+`piece-fullscreen.js`, `immersive-gallery.js`, `immersive-chrome.php`); an
+export built from a `main` worktree ships MediaPipe payloads with identical
+MD5s; and the only camera-related line in the branch diff is README prose.
+
+Why it surfaced now: piece 123 on `main` produced a 17.8 MB `index.html` that
+would not open at all. Fixing that was the first time the piece loaded well
+enough to reach the steering and find it missing.
+
+### The wrong diagnosis, corrected
+The export README said browsers "permanently block camera access for a raw
+local file". That is false — Chrome treats `file://` as a secure context and
+allows `getUserMedia`. The block is on **module loading**: sonic-controller
+reaches the vision bundle with `await import(...)`, module scripts are fetched
+with CORS applied, and a page loaded from disk has a null origin. Steering died
+at the import, before the camera was ever requested. The same wall that blocked
+the model, one file over — and the wrong explanation is what sent the first
+investigation in the wrong direction.
+
+### Decision
+Give hand tracking the same offline treatment as the model:
+
+- `vision_bundle.global.js` — the vision bundle converted to a classic script
+  exposing `window.__CREATR_MEDIAPIPE_VISION`, since `<script src>` loads from
+  `file://` where a module does not. Reuses the
+  `piece_export_three_global_source()` idiom, with the pattern relaxed to
+  tolerate the trailing sourceMappingURL comment on this minified vendor file.
+- The three binaries ship registry copies, because MediaPipe reaches its wasm
+  through `fetch`/XHR and its loader through a
+  `<script crossOrigin="anonymous">` — all CORS-checked.
+- The loader hands `HandLandmarker.createFromOptions()` a fileset built from
+  Blob URLs, bypassing `forVisionTasks()`'s path join and its CORS-checked
+  script tag.
+
+`media-registry.js` was split out of `aframe-model-runtime.js` for this: offline
+delivery is not an A-Frame concern, and hand tracking needs it whatever engine
+the piece uses. Every bundle now ships it.
+
+### Guardrails
+Every offline branch is gated on `location.protocol === 'file:'`. A served
+surface — live site, immersive gallery, `start-server` — keeps the exact path
+it had, which the tests assert directly. Verified live after the change:
+transport unpatched, classic build not loaded, module route intact.
+
+Offline failure is now *reported* rather than silent: no pointless CDN retry,
+and a message naming `start-server.command`. Silence is what made this look
+like nothing was wrong.
+
+### Cost
+The hand-tracking payload roughly doubles: the ZIP for piece 123 goes 19 MB →
+31 MB, extracted 75 MB, because the wasm (11.2 MB) and model (7.8 MB) each ship
+raw *and* as base64. `index.html` stays 1.60 MB. Size estimates were updated to
+count the registry copies rather than under-report by half.
+
+### Verification
+`tests/mediapipe-offline-export.php` (8 cases) and the renamed
+`tests/media-registry.js` (15). The converted bundle was executed in a JS engine
+and exposes all 19 exports including `FilesetResolver.forVisionTasks` and
+`HandLandmarker.createFromOptions`; all three registry copies decode
+byte-for-byte. Mutation-tested: a conversion that leaves the module export in
+place, and a registry keyed on the wrapper path instead of the served path,
+each fail the suite. `run-tests.sh` — 17 suites, 0 failed.
+
+### Not confirmed
+**No browser has opened the bundle.** Neither browser tool can load a `file://`
+URL. Whether Chrome accepts a Blob URL for a `crossOrigin="anonymous"` script
+tag is the one link proven only by reasoning — if it refuses, the new error
+message says so instead of failing silently.
+
+### Standing lesson
+Three fixes in a row were verified against the thing changed and not against
+the surface that broke. `BACKLOG.md` D-3 item 4 already said downloaded exports
+have never been physically accepted; that gap is where all of this lived.
+
 ## 2026-07-30 — Exports load offline again, via a media registry script
 
 ### Correction

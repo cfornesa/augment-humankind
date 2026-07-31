@@ -409,6 +409,23 @@ function piece_export_document(array $piece, array $version, array $options = []
                 . htmlspecialchars($registryPath . '.js', ENT_QUOTES | ENT_HTML5, 'UTF-8')
                 . '"></script>' . "\n";
         }
+
+        // The MediaPipe binaries register the same way when this piece can use
+        // the camera, so hand tracking can reach them offline.
+        if (piece_export_version_has_hand_tracking($version)) {
+            foreach ([
+                'runtime/mediapipe-hands/vision_wasm_internal.js',
+                'runtime/mediapipe-hands/vision_wasm_internal.wasm',
+                'runtime/mediapipe-hands/hand_landmarker.task',
+            ] as $handAsset) {
+                $mediaRegistryTags .= '<script src="' . $handAsset . '.js"></script>' . "\n";
+            }
+        }
+
+        // Loaded after the registry data it reads, and before anything that
+        // requests an asset: it installs the fetch/XHR interception those
+        // requests depend on.
+        $mediaRegistryTags .= '<script src="runtime/media-registry.js"></script>' . "\n";
     }
 
     return <<<HTML
@@ -587,12 +604,17 @@ function piece_export_sonic_script(string $engine, string $sonicParamsJson, stri
     $mediaPipeWasmDir = $isBundle
         ? 'runtime/mediapipe-hands'
         : rtrim(piece_request_origin(), '/') . '/assets/vendor/mediapipe-hands';
+    // Only a bundle gets the classic-script build; a served page imports the
+    // module exactly as before. Empty string means "no offline route", which is
+    // what the loader checks.
+    $mediaPipeVisionGlobalSrc = $isBundle ? 'runtime/mediapipe-hands/vision_bundle.global.js' : '';
     $mediaPipeModelSrc = $isBundle
         ? 'runtime/mediapipe-hands/hand_landmarker.task'
         : rtrim(piece_request_origin(), '/') . '/assets/vendor/mediapipe-hands/hand_landmarker.task?v=' . (int) @filemtime(dirname(__DIR__, 2) . '/assets/vendor/mediapipe-hands/hand_landmarker.task');
     $toneSrcJson = json_encode($toneSrc);
     $sonicControllerSrcJson = json_encode($sonicControllerSrc);
     $mediaPipeVisionSrcJson = json_encode($mediaPipeVisionSrc, JSON_UNESCAPED_SLASHES);
+    $mediaPipeVisionGlobalSrcJson = json_encode($mediaPipeVisionGlobalSrc, JSON_UNESCAPED_SLASHES);
     $mediaPipeWasmDirJson = json_encode($mediaPipeWasmDir, JSON_UNESCAPED_SLASHES);
     $mediaPipeModelSrcJson = json_encode($mediaPipeModelSrc, JSON_UNESCAPED_SLASHES);
     $pieceIdJson = json_encode($pieceId);
@@ -1042,6 +1064,7 @@ JS;
 <script>
 window.__creatrToneSrc = {$toneSrcJson};
 window.__creatrMediaPipeVisionSrc = {$mediaPipeVisionSrcJson};
+window.__creatrMediaPipeVisionGlobalSrc = {$mediaPipeVisionGlobalSrcJson};
 window.__creatrMediaPipeWasmDir = {$mediaPipeWasmDirJson};
 window.__creatrMediaPipeModelSrc = {$mediaPipeModelSrcJson};
 (function () {
@@ -1911,6 +1934,9 @@ const { mountAFrameImmersivePiece, mountGalleryPiece, mountThreeImmersivePiece, 
 window.__creatrSonicControllerSrc = 'runtime/sonic-controller.js';
 window.__creatrToneSrc = 'runtime/tone/Tone.js';
 window.__creatrMediaPipeVisionSrc = 'runtime/mediapipe-hands/vision_bundle.mjs';
+// The classic-script build, used only when the protocol is file: — an ES
+// module cannot load from a page opened straight off disk.
+window.__creatrMediaPipeVisionGlobalSrc = 'runtime/mediapipe-hands/vision_bundle.global.js';
 // No trailing slash — see the matching comment in piece_export_sonic_script().
 window.__creatrMediaPipeWasmDir = 'runtime/mediapipe-hands';
 window.__creatrMediaPipeModelSrc = 'runtime/mediapipe-hands/hand_landmarker.task';
@@ -2514,6 +2540,63 @@ function piece_export_three_global_source(): string
     piece_export_assert_no_module_syntax($source, 'three.global.js');
 
     return "(function(){\n'use strict';\n" . $source . "\n})();\n";
+}
+
+/**
+ * The MediaPipe vision bundle as a classic script, so hand tracking can start
+ * in a bundle opened by double-clicking index.html.
+ *
+ * sonic-controller.js normally reaches this file with `await import(...)`.
+ * A browser fetches module scripts with CORS applied, and a page loaded from
+ * disk has a null origin, so that import is refused and hand steering never
+ * starts offline — the same wall that blocked the model, wearing a different
+ * hat. Converting the single trailing `export{...}` into a global lets the
+ * file load through an ordinary <script src>, which file:// permits.
+ *
+ * Same shape as piece_export_three_global_source(), with one difference: this
+ * vendor file ends with a sourceMappingURL comment after the export
+ * statement, so the pattern tolerates a trailing comment rather than
+ * anchoring hard at end-of-file.
+ */
+function piece_export_mediapipe_vision_global_source(): string
+{
+    $source = piece_export_runtime_source_file('assets/vendor/mediapipe-hands/vision_bundle.mjs');
+    $converted = preg_replace_callback(
+        // No leading \n required: this vendor file is minified, so the export
+        // statement follows a `;` on the same line.
+        '/export\s*\{([^}]+)\};\s*(?:\/\/#[^\n]*\s*)?$/s',
+        static function (array $matches): string {
+            $exports = array_filter(array_map('trim', explode(',', $matches[1])));
+            $assignments = [];
+            foreach ($exports as $export) {
+                if (preg_match('/^(.+)\s+as\s+(.+)$/', $export, $aliasMatch)) {
+                    $assignments[] = trim($aliasMatch[2]) . ': ' . trim($aliasMatch[1]);
+                } else {
+                    $assignments[] = $export;
+                }
+            }
+
+            return "\nwindow.__CREATR_MEDIAPIPE_VISION = {\n  " . implode(",\n  ", $assignments) . "\n};\n";
+        },
+        $source
+    );
+
+    if (!is_string($converted) || strpos($converted, 'window.__CREATR_MEDIAPIPE_VISION = {') === false) {
+        throw new RuntimeException('Could not convert the MediaPipe vision module for direct-open export.');
+    }
+
+    // The two names the hand-tracking loader actually calls. If an upstream
+    // rebuild renames or drops either, fail here at export time rather than
+    // shipping a bundle that silently cannot steer.
+    foreach (['FilesetResolver', 'HandLandmarker'] as $required) {
+        if (!preg_match('/\b' . $required . ':/', $converted)) {
+            throw new RuntimeException("The MediaPipe vision module no longer exports {$required}.");
+        }
+    }
+
+    piece_export_assert_no_module_syntax($converted, 'vision_bundle.global.js');
+
+    return "(function(){\n'use strict';\n" . $converted . "\n})();\n";
 }
 
 function piece_export_orbitcontrols_global_source(): string
@@ -4709,6 +4792,11 @@ function piece_export_estimated_zip_bytes(array $piece, array $version, array $o
                 // Only stat these large camera assets. The live estimate must
                 // never load their contents into PHP memory.
                 $bytes += max(0, (int) @filesize((string) ($file['source_path'] ?? '')));
+                // Each also ships a base64 registry copy so hand tracking can
+                // start offline; base64 is 4 bytes per 3. Estimated from the
+                // same stat rather than by building the copy, for the same
+                // memory reason.
+                $bytes += (int) ceil(max(0, (int) @filesize((string) ($file['source_path'] ?? ''))) * 4 / 3);
             }
         }
         foreach (piece_export_local_server_files() as $file) {
@@ -4756,9 +4844,11 @@ function piece_export_download_estimates(array $piece, array $version, string $s
     }
     if (!empty($voiceCosts['hand_tracking'])) {
         foreach (piece_export_mediapipe_hands_runtime_files() as $file) {
-            $voiceCosts['hand_tracking'] += array_key_exists('data', $file)
+            $rawBytes = array_key_exists('data', $file)
                 ? strlen((string) $file['data'])
                 : max(0, (int) @filesize((string) ($file['source_path'] ?? '')));
+            // Plus the base64 registry copy that makes the voice work offline.
+            $voiceCosts['hand_tracking'] += $rawBytes + (int) ceil($rawBytes * 4 / 3);
         }
     }
 
@@ -5013,8 +5103,10 @@ function collection_export_readme(array $collection): string
         . "This is a collection-wall export, not a single-piece export. The gallery includes all supported exported collection items, fullscreen, slideshow/full-view behavior, and PNG capture from the rendered gallery view.\n"
         . "\n"
         . "CAMERA-BASED FEATURES (hand-tracking steering, theremin):\n"
-        . "Opening index.html directly (double-clicking it) cannot use your camera — browsers\n"
-        . "permanently block camera access for a raw local file, no matter what the page does.\n"
+        . "Opening index.html directly (double-clicking it) cannot start hand tracking or\n"
+        . "the theremin. Your camera is not the problem: browsers do allow camera access\n"
+        . "for a local file. The hand-tracking engine ships as an ES module, and a browser\n"
+        . "refuses to load a module from a file on disk, so the engine never starts.\n"
         . "To use camera features, run the included local server instead:\n"
         . "  - macOS/Linux: double-click start-server.command (or run start-server.py)\n"
         . "  - Windows: double-click start-server.bat (or run start-server.py)\n"
@@ -5681,7 +5773,11 @@ function piece_export_build_manifest(array $piece, array $version, array $option
         // to keep collection ZIP sizes bounded; single-piece ZIPs accept the
         // model whenever either capability is offered.
         if ($needsMediaPipe) {
-            $runtimeFiles = array_merge($runtimeFiles, piece_export_mediapipe_hands_runtime_files());
+            $runtimeFiles = array_merge(
+                $runtimeFiles,
+                piece_export_mediapipe_hands_runtime_files(),
+                piece_export_mediapipe_hands_offline_files()
+            );
         }
     }
 
@@ -5851,6 +5947,57 @@ function piece_export_mediapipe_hands_runtime_files(): array
     ];
 }
 
+/**
+ * The extra copies that let hand tracking start in a bundle opened by
+ * double-clicking index.html.
+ *
+ * Nothing here replaces the files above — those stay, and are what a served
+ * bundle uses. These are the offline route: the vision bundle as a classic
+ * script (a module cannot load from disk), and the three binaries as registry
+ * scripts, because MediaPipe reaches for them with fetch/XHR and a
+ * <script crossOrigin="anonymous"> that a file:// page is refused.
+ *
+ * This roughly doubles the hand-tracking payload, so it is only worth shipping
+ * for a bundle, never for a served surface.
+ */
+function piece_export_mediapipe_hands_offline_files(): array
+{
+    $vendorRoot = dirname(__DIR__, 2) . '/assets/vendor/mediapipe-hands';
+    $registryFor = static function (string $zipPath, string $absolutePath, string $mime): array {
+        $bytes = @file_get_contents($absolutePath);
+        if ($bytes === false) {
+            throw new RuntimeException('Missing vendored MediaPipe file for offline export: ' . $absolutePath);
+        }
+
+        return [
+            'zip_path' => $zipPath . '.js',
+            'data' => piece_export_media_registry_script($zipPath, ['mime_type' => $mime, 'data' => $bytes]),
+        ];
+    };
+
+    return [
+        [
+            'zip_path' => 'runtime/mediapipe-hands/vision_bundle.global.js',
+            'data' => piece_export_mediapipe_vision_global_source(),
+        ],
+        $registryFor(
+            'runtime/mediapipe-hands/vision_wasm_internal.js',
+            $vendorRoot . '/vision_wasm_internal.js',
+            'text/javascript'
+        ),
+        $registryFor(
+            'runtime/mediapipe-hands/vision_wasm_internal.wasm',
+            $vendorRoot . '/vision_wasm_internal.wasm',
+            'application/wasm'
+        ),
+        $registryFor(
+            'runtime/mediapipe-hands/hand_landmarker.task',
+            $vendorRoot . '/hand_landmarker.task',
+            'application/octet-stream'
+        ),
+    ];
+}
+
 function piece_export_bundle_files(array $piece, array $version, array $mediaMap): array
 {
     $generationMode = art_piece_version_generation_mode($version, $piece);
@@ -5955,8 +6102,10 @@ function piece_export_readme(array $piece, string $generationMode): string
         . "This export includes lower-left fullscreen and screenshot controls directly inside index.html.\n"
         . "\n"
         . "CAMERA-BASED FEATURES (hand-tracking steering, theremin):\n"
-        . "Opening index.html directly (double-clicking it) cannot use your camera — browsers\n"
-        . "permanently block camera access for a raw local file, no matter what the page does.\n"
+        . "Opening index.html directly (double-clicking it) cannot start hand tracking or\n"
+        . "the theremin. Your camera is not the problem: browsers do allow camera access\n"
+        . "for a local file. The hand-tracking engine ships as an ES module, and a browser\n"
+        . "refuses to load a module from a file on disk, so the engine never starts.\n"
         . "To use camera features, run the included local server instead:\n"
         . "  - macOS/Linux: double-click start-server.command (or run start-server.py)\n"
         . "  - Windows: double-click start-server.bat (or run start-server.py)\n"
@@ -6157,6 +6306,15 @@ function piece_export_runtime_files(string $engine): array
         default => [],
     };
 
+    // Offline asset delivery is not engine-specific: any bundle may register
+    // large media, and a hand-tracking bundle of any engine needs it to reach
+    // the MediaPipe wasm and model. Ship it everywhere.
+    $runtimeFiles[] = [
+        'source_path' => $publicRoot . '/assets/js/media-registry.js',
+        'zip_path' => 'runtime/media-registry.js',
+        'data' => piece_export_runtime_source_file('assets/js/media-registry.js'),
+    ];
+
     foreach ($runtimeFiles as $runtimeFile) {
         if (isset($runtimeFile['source_path']) && !is_file($runtimeFile['source_path'])) {
             throw new RuntimeException('Missing vendored runtime file for piece export: ' . $runtimeFile['source_path']);
@@ -6233,7 +6391,11 @@ function piece_export_immersive_runtime_files(string $engine, bool $handTracking
     ];
 
     if ($handTrackingEnabled) {
-        $runtimeFiles = array_merge($runtimeFiles, piece_export_mediapipe_hands_runtime_files());
+        $runtimeFiles = array_merge(
+                $runtimeFiles,
+                piece_export_mediapipe_hands_runtime_files(),
+                piece_export_mediapipe_hands_offline_files()
+            );
     }
 
     if ($engine === 'p5') {
