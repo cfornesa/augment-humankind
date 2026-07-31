@@ -113,6 +113,26 @@ test('reports every genuinely missing setting, local or not', function (): void 
     );
 });
 
+test('an exported .env does not count as a DB override', function (): void {
+    // The real report: `set -a && . ./.env` exports every key, and the launcher
+    // then refused to start while protecting against nothing.
+    $env  = ['DB_HOST' => 'srv1819.hstgr.io', 'DB_NAME' => 'live', 'DB_USER' => 'u1', 'DB_PASS' => 'p'];
+    $file = ['DB_HOST' => 'srv1819.hstgr.io', 'DB_NAME' => 'live', 'DB_USER' => 'u1', 'DB_PASS' => 'p'];
+    assert_same(serve_local_database_overrides($env, $file), [], 'Identical values override nothing.');
+
+    $file['DB_PASS'] = ' p ';
+    assert_same(serve_local_database_overrides($env, $file), [], 'Surrounding space is not a difference.');
+});
+
+test('a genuine DB override is still refused', function (): void {
+    $env  = ['DB_HOST' => '127.0.0.1', 'DB_NAME' => 'scratch'];
+    $file = ['DB_HOST' => 'srv1819.hstgr.io', 'DB_NAME' => 'live'];
+    assert_same(serve_local_database_overrides($env, $file), ['DB_HOST', 'DB_NAME'], 'A differing value must be refused.');
+
+    // A key absent from .env cannot be compared, so it counts as an override.
+    assert_same(serve_local_database_overrides(['DB_PORT' => '3307'], []), ['DB_PORT'], 'Unknown-to-.env values are overrides.');
+});
+
 test('says nothing when ADMIN_EMAILS is not in the process environment', function (): void {
     assert_same(serve_local_admin_email_warnings(null, 'me@example.com'), [], 'Expected no warning.');
     assert_same(serve_local_admin_email_warnings('', 'me@example.com'), [], 'An empty override is not an override.');
@@ -135,14 +155,11 @@ test('warns, and names the conflict, when the process environment overrides .env
     }
 });
 
-test('still warns when the process value merely duplicates .env, but omits the conflict line', function (): void {
-    $lines = serve_local_admin_email_warnings('same@example.com', 'same@example.com');
-    assert_same(count($lines), 2, 'Expected the warning and the fix, but no conflict.');
-    foreach ($lines as $line) {
-        if (str_contains($line, 'overrides the .env value')) {
-            throw new RuntimeException('There is no conflict to report when the values match.');
-        }
-    }
+test('stays silent when the process value merely duplicates .env', function (): void {
+    // Sourcing .env into a shell exports every key. Warning then would fire on
+    // every normal launch and train the reader to ignore it.
+    assert_same(serve_local_admin_email_warnings('same@example.com', 'same@example.com'), [], 'Identical values override nothing.');
+    assert_same(serve_local_admin_email_warnings(' same@example.com ', 'same@example.com'), [], 'Surrounding space is not a difference.');
 });
 
 test('masks addresses so a warning never logs a full email', function (): void {

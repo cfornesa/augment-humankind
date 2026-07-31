@@ -6,7 +6,9 @@ declare(strict_types=1);
  * The canonical local development launcher.
  *
  * It deliberately targets the root .env database and refuses DB_* process
- * overrides. That keeps normal local work on one explicit, verified backend.
+ * overrides that DISAGREE with it. That keeps normal local work on one
+ * explicit, verified backend, without punishing a shell that merely has .env
+ * exported into it.
  *
  * Usage: php scripts/serve-local.php [port]
  *
@@ -14,8 +16,8 @@ declare(strict_types=1);
  * OAuth apps' callbacks are registered against. A second deployment (see
  * scripts/sync-test-deployment.sh) runs the SAME script from its own folder
  * with its own .env, e.g. `php scripts/serve-local.php 8081`. The DB_* override
- * refusal below is unchanged and still applies in both: each folder's backend
- * comes from that folder's .env, never from the environment.
+ * refusal below applies in both: each folder's backend comes from that folder's
+ * .env, never from a conflicting environment value.
  */
 
 const SERVE_LOCAL_DEFAULT_PORT = 8080;
@@ -29,14 +31,32 @@ const SERVE_LOCAL_DATABASE_KEYS = [
     'DB_SSL',
 ];
 
-/** @return string[] */
-function serve_local_database_overrides(array $environment): array
+/**
+ * Which DB_* values in the process environment would actually point this
+ * server somewhere other than its .env says.
+ *
+ * A value identical to .env overrides nothing, so it must not be refused.
+ * Sourcing .env into a shell — `set -a && . ./.env` — exports every key for the
+ * rest of that terminal's life, and blocking the launcher afterwards makes it
+ * look broken while protecting against nothing. Only a genuine difference is
+ * dangerous, because only that silently redirects the server to another
+ * database.
+ *
+ * @param  array<string, string> $environment process values, keyed by name
+ * @param  array<string, string> $fileValues  the same keys as read from .env
+ * @return string[] keys whose process value differs from .env
+ */
+function serve_local_database_overrides(array $environment, array $fileValues = []): array
 {
     $overrides = [];
     foreach (SERVE_LOCAL_DATABASE_KEYS as $key) {
-        if (array_key_exists($key, $environment)) {
-            $overrides[] = $key;
+        if (!array_key_exists($key, $environment)) {
+            continue;
         }
+        if (array_key_exists($key, $fileValues) && trim($fileValues[$key]) === trim($environment[$key])) {
+            continue;
+        }
+        $overrides[] = $key;
     }
     return $overrides;
 }
@@ -212,16 +232,18 @@ function serve_local_admin_email_warnings(?string $processValue, string $effecti
         return [];
     }
 
-    $lines = [
-        'Warning: ADMIN_EMAILS came from the process environment, not .env: ' . serve_local_mask_emails($processValue),
-    ];
-
-    if (trim($processValue) !== trim($effectiveValue)) {
-        $lines[] = 'It overrides the .env value (' . serve_local_mask_emails($effectiveValue) . '), so admin sign-in will use the process value.';
+    // Identical to .env overrides nothing. Sourcing .env into a shell exports
+    // every key, so warning here would fire on every normal launch afterwards
+    // and train the reader to ignore it.
+    if (trim($processValue) === trim($effectiveValue)) {
+        return [];
     }
-    $lines[] = 'Relaunch without the ADMIN_EMAILS= prefix to use .env instead.';
 
-    return $lines;
+    return [
+        'Warning: ADMIN_EMAILS came from the process environment, not .env: ' . serve_local_mask_emails($processValue),
+        'It overrides the .env value (' . serve_local_mask_emails($effectiveValue) . '), so admin sign-in will use the process value.',
+        'Relaunch without the ADMIN_EMAILS= prefix to use .env instead.',
+    ];
 }
 
 function serve_local_main(): int
@@ -241,16 +263,24 @@ function serve_local_main(): int
     }
 
     $environment = [];
+    $fileValues = [];
     foreach (SERVE_LOCAL_DATABASE_KEYS as $key) {
         $value = getenv($key);
         if ($value !== false) {
             $environment[$key] = $value;
         }
+        // Read .env directly, before ah_load_env_file() folds the process value
+        // into $_ENV and the two become indistinguishable.
+        $fromFile = serve_local_env_file_value($root . '/.env', $key);
+        if ($fromFile !== null) {
+            $fileValues[$key] = $fromFile;
+        }
     }
-    $overrides = serve_local_database_overrides($environment);
+    $overrides = serve_local_database_overrides($environment, $fileValues);
     if ($overrides !== []) {
-        fwrite(STDERR, 'Refusing DB_* process overrides for the live local launcher: ' . implode(', ', $overrides) . PHP_EOL);
-        fwrite(STDERR, 'Update the root .env only after confirming the Hostinger connection details.' . PHP_EOL);
+        fwrite(STDERR, 'Refusing DB_* process overrides that disagree with the root .env: ' . implode(', ', $overrides) . PHP_EOL);
+        fwrite(STDERR, 'Those would silently point this server at a different database. Either unset them' . PHP_EOL);
+        fwrite(STDERR, 'in this shell, or update the root .env to match.' . PHP_EOL);
         return 1;
     }
 
