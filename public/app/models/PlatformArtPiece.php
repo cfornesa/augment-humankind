@@ -642,6 +642,11 @@ class PlatformArtPiece
 
     private static function versionSelectColumns(): string
     {
+        // Warm the shared probe cache in one query. The three checks below
+        // still ask about their own columns and answer identically; this only
+        // stops each one issuing its own INFORMATION_SCHEMA query.
+        ah_existing_columns('art_piece_versions', ['generation_mode', 'sonic_params', 'camera_overlay']);
+
         return art_piece_version_select_columns(self::versionHasGenerationMode(), false, false, self::versionHasSonicParamsColumn(), self::versionHasCameraOverlayColumn());
     }
 

@@ -202,6 +202,10 @@ class UserProfileController
             'color_destructive', 'color_destructive_foreground',
         ];
 
+        // Probe all sixteen optional columns in one query; the per-column
+        // checks below then read the shared cache instead of querying each.
+        ah_existing_columns('users', array_merge(['theme', 'palette'], $colorColumns));
+
         $sets = [];
         $params = [];
         if (ah_column_exists('users', 'theme')) {

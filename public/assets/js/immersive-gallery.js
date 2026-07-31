@@ -4525,12 +4525,56 @@ export function mountAFrameImmersivePiece(stageEl, code, htmlCode, cssCode, onEr
     resizeObserver = new ResizeObserver(resizeScene);
     resizeObserver.observe(stageEl);
     requestAnimationFrame(resizeScene);
+    // Capturing the home pose one animation frame after mount is too early.
+    // A-Frame may not have created its camera yet, let alone applied an
+    // authored <a-camera position="…"> to the object3D, so the capture records
+    // nothing — and Reset View then silently does nothing, forever, because
+    // animateAFrameReset() bails when the stored state has no camera/target.
+    //
+    // piece-runtime.js already hit this and documents it (see
+    // captureInitialAFramePose there): capture on renderstart AND loaded, and
+    // handle the case where renderstart already fired before the listener was
+    // attached — a large document can take long enough to parse that the
+    // once-only event is missed permanently. Mirror that here rather than
+    // inventing a second approach.
+    // Both steps move together, and the order between them is load-bearing: the
+    // canonical home pose must be recorded BEFORE any downloaded launch state
+    // is applied, or Reset View returns to the shared view instead of the
+    // piece's own starting pose. Deferring only the capture would have broken
+    // that, so the apply waits for the same moment.
+    let initialAFrameViewCaptured = false;
+    let launchViewStateApplied = false;
+
+    function captureAFrameInitialViewState() {
+      if (initialAFrameViewCaptured) return true;
+      const state = getAFrameViewState();
+      // An empty state is what made this silent: storing it leaves Reset View
+      // with nothing to animate towards, and it never tries again.
+      if (!state?.camera || !state?.target) return false;
+      initialAFrameViewState = getAFrameViewState();
+      initialAFrameViewCaptured = true;
+      return true;
+    }
+
+    function initializeAFrameViewState() {
+      if (!captureAFrameInitialViewState()) return false;
+      if (launchViewStateApplied) return true;
+      launchViewStateApplied = true;
+      applyAFrameInitialViewState();
+      return true;
+    }
+
     requestAnimationFrame(() => {
       bindAFramePointerControls();
-      initialAFrameViewState = getAFrameViewState();
-      applyAFrameInitialViewState();
+      initializeAFrameViewState();
     });
     scene.addEventListener("renderstart", bindAFramePointerControls, { once: true });
+    scene.addEventListener("renderstart", initializeAFrameViewState, { once: true });
+    scene.addEventListener("loaded", initializeAFrameViewState, { once: true });
+    if (scene.renderStarted) {
+      bindAFramePointerControls();
+      initializeAFrameViewState();
+    }
     frameId = requestAnimationFrame(animateAFrameViewerControls);
     if (options.showViewerControls) {
       viewerControls = createImmersiveViewerControls(stageEl, {

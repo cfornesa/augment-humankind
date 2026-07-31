@@ -4,10 +4,14 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s14"></a>
+
 ## 14. Platform Utilities
 
 The small shared predicates and transforms that the larger pipelines are
-built on. The schema probes here are the primitives [§9.6](SecurityInfrastructure.md#96-schema-convergence-probing-setup-databasephp-tableexists-helpers) composes.
+built on. The schema probes here are the primitives [§9.6](SecurityInfrastructure.md#s9-6) composes.
+
+<a id="s14-1"></a>
 
 ### 14.1 Dot-path config traversal — `public_copy_path_get()` / `public_copy_path_set()` ([public-copy.php](../public/app/helpers/public-copy.php))
 
@@ -41,9 +45,11 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
   - Space — Total: O(d) for levels created on a write, and none on a read.
     Simplified: **O(1)**.
 
+<a id="s14-2"></a>
+
 ### 14.2 Inline-HTML sanitizer — `public_copy_sanitize_inline_html()` / `public_copy_is_safe_href()`
 
-- **Role:** Core — the PHP counterpart of [§4.9](ImmersiveGallery.md#49-art-piece-html-sanitization-and-proxy-canvas-mounting-sanitizeartpiecehtml-normalizecmsmediapath), guarding editable copy.
+- **Role:** Core — the PHP counterpart of [§4.9](ImmersiveGallery.md#s4-9), guarding editable copy.
 - **Taxonomy:** Recursive.
 - **Supplementary classification:** Allowlisted HTML rewrite (project-specific).
 - **Language:** PHP
@@ -73,9 +79,11 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
     Simplified: **O(n)**.
   - Space — Total: O(n) for the rewritten document. Simplified: **O(n)**.
 
+<a id="s14-3"></a>
+
 ### 14.3 Admin navigation gating — `admin_navigation_apply_feature_gating()` / `admin_navigation_is_active()` ([admin-navigation.php](../public/app/helpers/admin-navigation.php))
 
-- **Role:** Helper — the admin-side counterpart of [§7.4](ContentManagement.md#74-navigation-feature-gating-ahnavigationapplyfeaturegating-navigationphp).
+- **Role:** Helper — the admin-side counterpart of [§7.4](ContentManagement.md#s7-4).
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Navigation filtering (project-specific).
 - **Language:** PHP
@@ -100,9 +108,11 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
     where p is small and fixed. Simplified: **O(n)**.
   - Space — Total: O(n) for the filtered result. Simplified: **O(n)**.
 
+<a id="s14-4"></a>
+
 ### 14.4 Schema existence probes — `ah_table_exists()` / `ah_column_exists()` / `ah_existing_columns()` ([schema.php](../public/app/helpers/schema.php))
 
-- **Role:** Helper — the runtime half of [§9.6](SecurityInfrastructure.md#96-schema-convergence-probing-setup-databasephp-tableexists-helpers)'s convergence design. Every
+- **Role:** Helper — the runtime half of [§9.6](SecurityInfrastructure.md#s9-6)'s convergence design. Every
   feature that might predate its own table depends on these.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Memoized schema probing (project-specific).
@@ -110,12 +120,17 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
 - **What it does:** Lets a feature ask whether its table or column exists yet,
   so a not-yet-migrated deployment degrades instead of crashing.
 - **Logic:**
-  - Run one `INFORMATION_SCHEMA` query per thing asked about.
+  - Run one `INFORMATION_SCHEMA` query per thing asked about. Asking about
+    several columns of one table costs a single query, not one per column.
   - Remember the answer for the rest of the request, so repeat questions are
-    free.
+    free. The single-column and multi-column probes share one cache, so either
+    kind of question answers the other.
+  - Subsystems that check several columns warm that shared cache with one
+    batched call before their individual checks run. The checks are left as
+    they are and answer identically; only the query count changes.
 - **Characteristics:**
-  - Features ask rather than assume, which is what lets comments ([§6](CommentsReactions.md#6-comments-reactions)), sonic
-    params ([§12](MovementSonification.md#12-movement-sonification-tonejs)), and rate limits ([§9.2](SecurityInfrastructure.md#92-fixed-window-rate-limiting-ratelimitconsume-rate-limitphp)) all degrade quietly on a deployment
+  - Features ask rather than assume, which is what lets comments ([§6](CommentsReactions.md#s6)), sonic
+    params ([§12](MovementSonification.md#s12)), and rate limits ([§9.2](SecurityInfrastructure.md#s9-2)) all degrade quietly on a deployment
     that has not caught up yet.
   - A probe returning false is the intended signal, not an error.
 - **Data Structures:**
@@ -129,6 +144,8 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
     for the rest of the request. Simplified: **O(1)**.
   - Space — Total: O(q) for q = distinct probes in a request, bounded by the
     fixed set of schema-dependent features. Simplified: **O(1)**.
+
+<a id="s14-5"></a>
 
 ### 14.5 Connection-failure classification — `ah_is_pdo_connection_failure()` ([database-errors.php](../public/app/helpers/database-errors.php))
 
@@ -158,6 +175,8 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
     Simplified: **O(1)**.
   - Space — Total: O(1). Simplified: **O(1)**.
 
+<a id="s14-6"></a>
+
 ### 14.6 Env-file parsing — `ah_load_env_file()` ([env.php](../public/app/helpers/env.php))
 
 - **Role:** Helper — how every deployment gets its own configuration.
@@ -186,14 +205,14 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
 ### Analysis — Platform utilities (shared)
 
 **Edge cases**
-- The sanitiser ([§14.2](#142-inline-html-sanitizer-publiccopysanitizeinlinehtml-publiccopyissafehref)) unwraps unknown elements rather than deleting them,
+- The sanitiser ([§14.2](#s14-2)) unwraps unknown elements rather than deleting them,
   so pasted content loses its markup but never its words.
-- Setting a dot-path ([§14.1](#141-dot-path-config-traversal-publiccopypathget-publiccopypathset-public-copyphp)) creates any missing levels, so writing a deep
+- Setting a dot-path ([§14.1](#s14-1)) creates any missing levels, so writing a deep
   key never requires the structure to exist first.
 
 **Failure points**
 - *Fail-open by design* (it degrades and keeps going): a schema probe
-  ([§14.4](#144-schema-existence-probes-ahtableexists-ahcolumnexists-ahexistingcolumns-schemaphp)) returning false is the signal every optional feature relies on. A
+  ([§14.4](#s14-4)) returning false is the signal every optional feature relies on. A
   probe error surfaces as "feature absent", never as a crash.
 
 **Efficiency**
@@ -202,11 +221,15 @@ built on. The schema probes here are the primitives [§9.6](SecurityInfrastructu
 - None of these run on a hot loop.
 
 **Potential improvements**
-- 14.2: use a shared sanitizer profile with [§4.9](ImmersiveGallery.md#49-art-piece-html-sanitization-and-proxy-canvas-mounting-sanitizeartpiecehtml-normalizecmsmediapath) (one allowlist definition,
+- 14.2: use a shared sanitizer profile with [§4.9](ImmersiveGallery.md#s4-9) (one allowlist definition,
   two renderers) so the PHP and JS sanitizers can't drift apart.
-- 14.4: batch the per-column probes into one `ah_existing_columns()` call at
-  bootstrap for features that check several columns; saves a few queries per
-  request on cold caches.
+- 14.4: *(done 2026-07-28)* `ah_existing_columns()` is a single batched query
+  sharing one cache with `ah_column_exists()`, and every multi-column caller
+  now warms that cache in one query before its per-column checks run — the
+  `users` profile save went from 16 queries to 1, `media_files` from 5 to 1,
+  `art_piece_versions` from 4 to 1. The raw `SHOW COLUMNS` bypasses in
+  `Category` and `BlogCategory` were folded into the helper, so the two
+  models now share one cached answer instead of probing independently.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: memory-files
-description: Rules for reading, writing, and maintaining MEMORY.md, DECISIONS.md, CONSTRAINTS.md, and DESIGN.md across sessions.
+description: Rules for reading, writing, and maintaining MEMORY.md, DECISIONS.md, CONSTRAINTS.md, BACKLOG.md, and DESIGN.md across sessions.
 trigger: End of session; proposing MEMORY.md or DECISIONS.md updates.
 ---
 
@@ -14,6 +14,7 @@ trigger: End of session; proposing MEMORY.md or DECISIONS.md updates.
 | MEMORY.md | Agent (on confirmation) | Yes |
 | DECISIONS.md | Agent | Yes |
 | CONSTRAINTS.md | Agent (on statement) | Yes |
+| BACKLOG.md | Agent (on recommendation, approval, or completion) | Yes |
 | DESIGN.md | Human + agent | Only when design work occurs |
 
 ## Creating Files

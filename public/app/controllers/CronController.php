@@ -17,11 +17,17 @@ class CronController
                 BlogAdminController::processPendingSyndications($published);
             }
 
+            // Housekeeping that used to ride on every visitor request that
+            // consumed a rate limit. Fails open on its own, so a prune problem
+            // can never fail the publish run.
+            $bucketsPruned = rate_limit_prune_expired();
+
             audit_log_event('cron', 'cron_publish_posts', 'success', [
                 'subject_hash' => $subjectHash,
                 'http_status' => 200,
                 'metadata' => [
                     'posts_published' => count($published),
+                    'rate_limit_buckets_pruned' => $bucketsPruned,
                     'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
                 ],
             ]);

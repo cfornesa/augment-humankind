@@ -8,6 +8,10 @@ were folded into their final entries — see "Closed Investigations". -->
 
 # Stack & Deployment
 
+2026-07-29 DECISION Normal local development starts with `php scripts/serve-local.php`, which preflights the root `.env` live database and refuses process DB overrides.
+
+2026-07-29 CORRECTION An explicitly empty process environment value overrides `.env`; this is required for passwordless local MySQL acceptance databases.
+
 2026-07-19 CONSTRAINT Runtime diagnostics must not require this user to copy
 developer-console output; accessible on-screen state is the default.
 
@@ -297,7 +301,13 @@ The OBJ removal and the sonic-controller extraction had left it stale; source: D
 
 2026-07-25 DECISION ALGORITHMS.md and algorithms/ are human-facing behavior documentation; BACKLOG.md is the authoritative queue for algorithm improvements and their safety evidence. Every session closes by assessing durable records, backlog impact, and changed-area algorithm documentation; source: DECISIONS.md 2026-07-25.
 
-2026-07-25 DECISION Algorithm documentation uses standard Markdown heading fragments, not raw HTML anchor tags; the PDF builder rewrites cross-file links to those same fragments. Footer navigation is the only section navigation; source: DECISIONS.md 2026-07-25.
+2026-07-28 DECISION BACKLOG.md is the single register for EVERY recommended improvement, not only algorithmic ones. Nothing is worked on that is not recorded there first, and it is updated the moment the user approves a recommendation. Items file by source — Algorithms, Improvements, Decisions, Memory, Documentation & Tooling — and Planning is split per course of action, so each plan carries the gate appropriate to its kind of work. At session start the agent reads it and either asks the user to approve the next item(s) or, when the user opens with their own request, records that request there before acting on it; source: DECISIONS.md 2026-07-28.
+
+2026-07-28 CONSTRAINT Algorithmic improvements must be behavior-preserving refactors — every behavior described in ALGORITHMS.md and algorithms/ must keep working unchanged. Anything altering behavior, schema, public URLs, the public API, OAuth config, or vendor dependencies is out of scope until the user lifts the constraint for that specific item. This is what separates BACKLOG.md's Algorithms section (permitted now) from its Improvements section (blocked); source: CONSTRAINTS.md 2026-07-28.
+
+2026-07-25 DECISION (SUPERSEDED 2026-07-28 — see the anchor entry below) Algorithm documentation uses standard Markdown heading fragments, not raw HTML anchor tags. Footer navigation remains the only section navigation, which still holds; the heading-fragment half was reversed after it was shown to break 74 links.
+
+2026-07-28 CORRECTION Algorithm documentation uses explicit `<a id="sN-M">` anchors, NOT generated heading fragments. Generated fragments strip underscores and collapse the double hyphens that punctuation produces, so they silently fail to match their own headings — this left 74 cross-references unreachable in both the repository view and the built PDF between 2026-07-25 and 2026-07-28. Explicit anchors also survive heading rewording, and `scripts/build-algorithms-doc.sh` maps bare section links onto them. Do not "tidy" them away; source: DECISIONS.md 2026-07-28.
 
 2026-07-25 DECISION Algorithm entries classify their approach with the cited source taxonomy and a clearly marked project-specific supplementary classification when needed. The portal index separates Algorithm, Lineage, Section, Type, and entry-derived Use Case in small repeated-header Markdown tables; Type combines the applicable source and project-specific labels; source: DECISIONS.md 2026-07-25.
 
@@ -355,3 +365,9 @@ Source: DECISIONS.md 2026-07-17 Mobile Media Picker + A-Frame Media Reliability.
 2026-07-17 DECISION Piece-error overlays showing only bare `@…piece-runtime.js:NNNN` frames were sketch-thrown errors surfaced at the `window.sketch()` call site with the message hidden by Safari/Firefox stack formatting — `formatPieceError()` now always prints `Name: message` plus `[sketch]`/`[runtime]`-labeled frames, and thumbnail-capture failure is the same error re-surfaced, never a second bug. Do not re-investigate piece-runtime.js line ~2111.
 Source: DECISIONS.md 2026-07-17 Mobile Media Picker + A-Frame Media Reliability.
 2026-07-19 CORRECTION Steering/hand-frame automation is only valid in a visible, foregrounded tab — Chrome freezes rAF (and thus the landmark loop) in hidden tabs, so hidden-tab passes and failures are both meaningless.
+
+2026-07-30 CORRECTION Below 1024px, ordering on admin list screens is covered by up/down buttons rendered from `public/app/views/admin/_reorder-move-cell.php`, not by Sort Order inputs. Supersedes the remedy in the 2026-06-19 entry; the card-layout conversion and drag-disabling facts in that entry still stand. Drag remains a wide-viewport enhancement only — it never fires on touch, and `main.js` (not CSS) decides whether a row may move at all.
+Source: DECISIONS.md 2026-07-29 Admin reordering: five defects fixed, and JS made the authority.
+
+2026-07-30 CORRECTION `public/app/helpers/env.php` gives the **process environment precedence over `.env`** for every variable. A server launched as `ADMIN_EMAILS=… php -S …` therefore ignores the `.env` value for the whole life of that process, and the only symptom is "That account is not approved for admin access" — the token validates, the allowlist does not match. `scripts/serve-local.php` now warns when `ADMIN_EMAILS` arrives from the process environment. Prefer editing the deployment's `.env` over prefixing the launch command.
+Source: DECISIONS.md 2026-07-29 Three test findings investigated; testing deployment made a clean copy.

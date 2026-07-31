@@ -36,6 +36,22 @@ const SEARCH_LIKE_FALLBACK_MAX_LEN = 3;
  */
 function search_parse_query(string $raw): ?array
 {
+    // One /search request parses the same string seven times: once in
+    // BlogController::search() for snippet terms, then again inside each of
+    // the six model searchers. The parse is pure, so reuse the answer.
+    // Keyed on the raw string before the length clamp below, so two inputs
+    // that clamp to the same value still key separately.
+    static $cache = [];
+    if (array_key_exists($raw, $cache)) {
+        return $cache[$raw];
+    }
+
+    return $cache[$raw] = search_parse_query_uncached($raw);
+}
+
+/** @return array{boolean: string, terms: string[], like_terms: string[]}|null */
+function search_parse_query_uncached(string $raw): ?array
+{
     if (mb_strlen($raw) > SEARCH_MAX_QUERY_LENGTH) {
         $raw = mb_substr($raw, 0, SEARCH_MAX_QUERY_LENGTH);
     }

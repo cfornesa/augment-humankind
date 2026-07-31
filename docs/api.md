@@ -124,6 +124,11 @@ pending, and deleted posts are not public. `/blog/posts/[id]` renders one
 published post with its title, rich HTML/plain content, featured image, source
 attribution, categories, comments, and reaction count when available.
 
+> **Reactions are read-only.** No route, controller or form creates one — see
+> BACKLOG.md I-12 — so the `reactions` table cannot be populated and the count
+> renders as `0` for every post. `/admin/comments?tab=reactions` lists and
+> deletes rows, which is why the surface exists, but nothing can add them yet.
+
 The legacy platform URL surface is not canonical after assimilation. Public
 compatibility URLs issue permanent redirects when a mapped target exists:
 
@@ -173,8 +178,12 @@ target database. `publishDuePosts()` flips `status='scheduled'` to `published` w
 The canonical development server command for full local testing is:
 
 ```sh
-php -S 127.0.0.1:8080 -t public public/index.php
+php scripts/serve-local.php
 ```
+
+This launcher verifies the root `.env` live database connection before serving.
+It permits normal production writes; use any snapshot/baseline workflow only
+for isolated acceptance testing, not ordinary local development.
 
 ## Public Portfolio Routes
 

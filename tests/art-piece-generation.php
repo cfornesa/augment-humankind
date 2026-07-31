@@ -811,6 +811,62 @@ test('A-Frame system prompt exists', function () {
     assert_contains($prompt, 'ONLY when the user prompt explicitly names');
 });
 
+test('A-Frame prompt names the valid easing vocabulary', function () {
+    $prompt = art_piece_generation_system_prompt('aframe');
+    assert_contains($prompt, 'easeInOutQuad');
+    assert_contains($prompt, 'ease-in-out');
+    assert_contains($prompt, 'c.easing is not a function');
+});
+
+test('A-Frame easing validator accepts every name A-Frame resolves', function () {
+    foreach (['linear', 'easeInQuad', 'easeOutCubic', 'easeInOutSine', 'easeOutElastic', 'easeInOutBounce'] as $easing) {
+        validate_aframe_animation_easings('<a-box animation="property: rotation; easing: ' . $easing . '"></a-box>');
+    }
+    // No easing at all is valid — the attribute is optional.
+    validate_aframe_animation_easings('<a-box animation="property: rotation; dur: 2000"></a-box>');
+});
+
+test('A-Frame easing validator rejects CSS easing names, which throw at runtime', function () {
+    // Observed on piece 120: six stored versions used `ease-in-out`, A-Frame's
+    // anime.js lookup returned undefined, and `c.easing is not a function`
+    // killed entity init — leaving a bare sky and a flat cyan thumbnail.
+    foreach (['ease-in-out', 'ease-in', 'ease-out', 'ease'] as $easing) {
+        assert_throws(
+            fn() => validate_aframe_animation_easings('<a-entity animation__spin="easing: ' . $easing . '"></a-entity>'),
+            'easing is not supported'
+        );
+    }
+});
+
+test('A-Frame easing failure names the offending value so one repair fixes it', function () {
+    assert_throws(
+        fn() => validate_aframe_animation_easings('<a-box animation="easing: ease-in-out"></a-box>'),
+        'ease-in-out'
+    );
+    // Every bad value at once, not just the first.
+    assert_throws(
+        fn() => validate_aframe_animation_easings('<a-box animation="easing: ease-in"></a-box><a-box animation="easing: bogus"></a-box>'),
+        'bogus'
+    );
+});
+
+test('A-Frame easing is validated by the document preflight, not just in isolation', function () {
+    // Mirrors the piece-120 markup that shipped six times.
+    $bad = '<a-scene id="scene" embedded><a-box position="0 1 -3" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: ease-in-out"></a-box></a-scene>';
+    $css = '#scene { width: 100%; height: 100%; }';
+    $js = 'window.sketch = ({ AFRAME, scene, startFrame }) => { startFrame(() => {}); };';
+    assert_throws(
+        fn() => art_piece_preflight_document('aframe', $bad, $css, $js),
+        'easing is not supported'
+    );
+
+    // The same scene with a valid easing still passes, so the check is not
+    // simply rejecting animated A-Frame scenes.
+    $good = str_replace('easing: ease-in-out', 'easing: easeInOutQuad', $bad);
+    $result = art_piece_preflight_document('aframe', $good, $css, $js);
+    assert_eq($result['html'], $good);
+});
+
 test('generation prompts document same-origin CMS media for each engine', function () {
     assert_contains(art_piece_generation_system_prompt('p5'), "p.loadImage('/image/{id}')");
     assert_contains(art_piece_generation_system_prompt('p5'), "p.loadImage('/api/media-assets/{id}')");
@@ -2069,7 +2125,7 @@ test('hand-tracking bundle export includes MediaPipe, fallback loading, and trou
 
     // Verify sonic-controller.js contains local-first Try/Catch block and fallbacks
     assert_contains($sonicController, 'Local MediaPipe assets failed to load. Attempting CDN fallback...');
-    assert_contains($sonicController, 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm/');
+    assert_contains($sonicController, 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm');
     assert_contains($sonicController, 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/');
     assert_contains($sonicController, 'creatr-hand-tracking-failed');
     assert_contains($sonicController, 'creatr-mic-failed');

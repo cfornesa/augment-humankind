@@ -1637,6 +1637,42 @@ dialog.inline-create-dialog::backdrop {
         min-height: 0;
     }
 
+    /* Move buttons take the corner the drag handle occupies on wide screens.
+       This breakpoint matches the drag gate in assets/js/main.js exactly, so in
+       the card layout drag is always unavailable and the handle is always
+       hidden — the corner is free, and the buttons are the only reorder
+       control here.
+
+       Without this rule the cell inherits `.admin-table td`'s
+       `justify-content: space-between` and holds THREE flex items — the
+       data-label ::before plus each button — so the arrows get flung to
+       opposite ends of the card. Suppressing the label leaves the two buttons
+       adjacent; their aria-labels carry the accessible name, so nothing is
+       lost by dropping the visual one. */
+    .admin-table td.reorder-move-actions {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.75rem;
+        width: auto !important;
+        display: flex;
+        gap: 0.4rem;
+        padding: 0;
+        min-height: 0;
+        border-bottom: none;
+    }
+
+    .admin-table td.reorder-move-actions::before {
+        content: none;
+    }
+
+    /* Absolute positioning reserves no space, so without this the buttons sit
+       on top of the card's first field and occlude its value. Only rows that
+       actually carry the buttons get the reserved strip. The drag handle never
+       needed this because it is a single small glyph. */
+    .admin-table tr:has(td.reorder-move-actions) {
+        padding-top: 3rem;
+    }
+
     /* Thumbnail display as full-width banner at the top of the card */
     .admin-table td.cell-thumb {
         display: block;
@@ -1923,6 +1959,19 @@ dialog.inline-create-dialog::backdrop {
 
 /* ── Hide drag handles when a non-default sort is active ── */
 .drag-handles-hidden .drag-handle {
+    visibility: hidden;
+    pointer-events: none;
+    cursor: default;
+}
+
+/* ── Hide the drag handle when dragging is genuinely unavailable ──
+   Applied by assets/js/main.js, which is the authority on whether a row can be
+   dragged (narrow viewports fall back to the up/down buttons, and a filtered
+   list cannot be reordered at all). This rule only stops the handle ADVERTISING
+   a drag that would not work — it is not what prevents the drag. That is
+   deliberate: this styling was once the only gate, and rows stayed draggable
+   behind an invisible handle. */
+.reorder-drag-unavailable .drag-handle {
     visibility: hidden;
     pointer-events: none;
     cursor: default;

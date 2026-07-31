@@ -4,7 +4,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s9"></a>
+
 ## 9. Security & Infrastructure (supports every function above)
+
+<a id="s9-1"></a>
 
 ### 9.1 Authenticated encryption — `encrypt_string()` / `decrypt_string()` ([encryption.php](../public/app/helpers/encryption.php))
 
@@ -47,10 +51,12 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Space — Total: O(n) for the output; the IV and tag are fixed sizes added
     to it. Simplified: **O(n)**.
 
+<a id="s9-2"></a>
+
 ### 9.2 Fixed-window rate limiting — `rate_limit_consume()` ([rate-limit.php](../public/app/helpers/rate-limit.php))
 
 - **Role:** Core — backs the Rate-limit gate pipeline recipe, and guards
-  every paid AI call ([§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp), [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch), [§10](SiteThemeGeneration.md#10-site-theme-ai-generation-site-theme-generationphp)) before any money is spent.
+  every paid AI call ([§3.1](ArtPieces.md#s3-1), [§3.2](ArtPieces.md#s3-2), [§10](SiteThemeGeneration.md#s10)) before any money is spent.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Fixed-window counting (project-specific).
 - **Language:** PHP
@@ -61,16 +67,18 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     `floor(now / windowSeconds) × windowSeconds`. Every request in the same
     window gets the same bucket key.
   - Increment that bucket with a single atomic
-    `INSERT … ON DUPLICATE KEY UPDATE`.
+    `INSERT … ON DUPLICATE KEY UPDATE`, which also reports the resulting
+    count, so one statement both records and answers.
   - Allow the request if the count is still within that scope's limit.
   - When refusing, report `retry_after` as the time until the window ends.
-  - Clean up expired buckets opportunistically, as requests come through.
+  - Expired buckets are collected separately, on a schedule — not on the
+    visitor's request. See `rate_limit_prune_expired()` under Efficiency.
 - **Logic — the configured limits:**
   - `ai_generate_piece`: 4 per 15 minutes.
   - `ai_refine_piece`: 6 per 15 minutes.
   - `ai_process_text`: 12 per 15 minutes.
   - `ai_describe_image`: 12 per 15 minutes.
-  - The OAuth scopes listed in [§9.5](#95-oauth-authorization-code-flow-oauthphp-sharedauthcontrollerphp).
+  - The OAuth scopes listed in [§9.5](#s9-5).
   - Anything unrecognised: 10 per 5 minutes.
 - **Characteristics:**
   - The atomic upsert removes the read-then-write race, which is what makes
@@ -93,9 +101,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Space — Total: O(1) per active bucket — one counter row per scope,
     subject and window, cleaned up after it expires. Simplified: **O(1)**.
 
+<a id="s9-3"></a>
+
 ### 9.3 Privacy-preserving subject hashing — `operational_subject_hash()` ([audit-log.php](../public/app/helpers/audit-log.php))
 
-- **Role:** Helper — supports [§9.2](#92-fixed-window-rate-limiting-ratelimitconsume-rate-limitphp) "Fixed-window rate limiting" and the audit
+- **Role:** Helper — supports [§9.2](#s9-2) "Fixed-window rate limiting" and the audit
   log, letting both identify a repeat subject without storing who they are.
 - **Taxonomy:** None in the cited source taxonomy.
 - **Supplementary classification:** Keyed hashing (project-specific).
@@ -121,6 +131,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     single pass. Simplified: **O(n)**, and effectively **O(1)**, since n is a
     short fixed-format string.
   - Space — Total: O(1) — a fixed-size digest. Simplified: **O(1)**.
+
+<a id="s9-4"></a>
 
 ### 9.4 Audit-log redaction — `audit_log_redact_value()` / `audit_log_redact_array()`
 
@@ -152,6 +164,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     constant-time key check per node. Simplified: **O(m)**.
   - Space — Total: O(d) for the recursion depth d, plus O(m) for the redacted
     copy. Simplified: **O(m)**.
+
+<a id="s9-5"></a>
 
 ### 9.5 OAuth authorization-code flow — [oauth.php](../public/app/helpers/oauth.php), [SharedAuthController.php](../public/app/controllers/SharedAuthController.php)
 
@@ -195,6 +209,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     than this algorithm's cost. Simplified: **O(1)**.
   - Space — Total: O(1) — one state value and one profile record per
     in-flight login. Simplified: **O(1)**.
+
+<a id="s9-6"></a>
 
 ### 9.6 Schema convergence probing — [setup-database.php](../scripts/setup-database.php), `*_table_exists()` helpers
 
@@ -445,19 +461,22 @@ STEP 4 — DECIDE                 // allow, or say when to come back
 - *Fail-open, deliberately* (it degrades and keeps going): STEP 3's catch
   returns *allowed* if the table is missing or the database errors. A
   half-migrated deployment loses its throttling, not its functionality, and
-  the schema-convergence script ([§9.6](#96-schema-convergence-probing-setup-databasephp-tableexists-helpers)) closes that gap.
+  the schema-convergence script ([§9.6](#s9-6)) closes that gap.
 
 **Efficiency**
-- O(1) per request: one upsert, one read, plus the opportunistic delete.
-  Nothing scans a table.
+- O(1) per request: a **single** statement. The upsert reports the bucket count
+  itself via `LAST_INSERT_ID(request_count + 1)`, so no follow-up read is
+  needed. On the insert branch the count is 1 by construction — the insert id
+  there is the new row's auto-increment value, not the count, which is why the
+  branch is distinguished by affected-row count. Nothing scans a table.
+- Expired buckets are collected by `rate_limit_prune_expired()`, which runs
+  from the scheduled publish job rather than from the request path. Retention
+  is 2 days; the job runs every 30 minutes. The prune fails open on its own,
+  so a collection problem cannot fail the job it rides on.
 
 **Potential improvements**
 - Sliding window (store the previous window's count and interpolate) to kill
   the 2× boundary burst — one extra column, same O(1).
-- Move the GC delete to a cron instead of every request — removes a write
-  from the hot path.
-- Return the count from the upsert itself (`LAST_INSERT_ID` trick) to drop
-  the follow-up SELECT — one round trip instead of two.
 
 ### Recipe Overview — OAuth login pipeline
 

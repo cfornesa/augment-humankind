@@ -36,18 +36,19 @@ done
 #  ../ALGORITHMS.md#frag  -> #frag        (catalog links)
 #  Section.md#frag        -> #frag        (sibling-file heading links)
 #  Section.md             -> section heading (bare next/prev links) — handled below
-#  BACKLOG.md#algorithms  -> plain text   (the backlog is intentionally outside the PDF)
+#  BACKLOG.md[#frag]     -> plain text   (the backlog is intentionally outside the PDF)
 #  ../path/to/file        -> path/to/file (repo paths, back to root-relative)
 sed -E \
   -e 's@\]\(\.\./ALGORITHMS\.md#@](#@g' \
-  -e 's@\[Algorithms backlog\]\(BACKLOG\.md#algorithms\)@Algorithms backlog (`BACKLOG.md`)@g' \
+  -e 's@\]\(BACKLOG\.md(#[A-Za-z0-9-]*)?\)@] (`BACKLOG.md`)@g' \
   -e 's@\]\(([A-Za-z]+)\.md#@](#@g' \
   -e 's@\]\(algorithms/([A-Za-z]+)\.md#@](#@g' \
   -e 's@\]\(\.\./@](@g' \
   "$OUT.tmp" > "$OUT.tmp2"
 
 # Bare section-file links (footer prev/next, and the portal's contents table)
-# become the anchor of that section's heading.
+# become that section's explicit <a id="sN"> anchor, which is stable across
+# heading edits and independent of any renderer's slug algorithm.
 python3 - "$OUT.tmp2" "$OUT" <<'PY'
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
@@ -55,22 +56,7 @@ order = ["SiteSearch","Blog","ArtPieces","ImmersiveGallery","Collections",
          "CommentsReactions","ContentManagement","Syndication",
          "SecurityInfrastructure","SiteThemeGeneration","AiProviderClient",
          "MovementSonification","FrontendPresentation","PlatformUtilities"]
-anchor = {
-    "SiteSearch": "#1-site-search",
-    "Blog": "#2-blog",
-    "ArtPieces": "#3-art-pieces-ai-art-pipelines",
-    "ImmersiveGallery": "#4-immersive-gallery-exhibits-immersive-galleryjs",
-    "Collections": "#5-collections-downloads-bundling",
-    "CommentsReactions": "#6-comments-reactions",
-    "ContentManagement": "#7-content-management-shared-by-blog-pieces-pages-exhibits-collections",
-    "Syndication": "#8-syndication-outbound-to-socialblog-platforms-libsyndication",
-    "SecurityInfrastructure": "#9-security-infrastructure-supports-every-function-above",
-    "SiteThemeGeneration": "#10-site-theme-ai-generation-site-theme-generationphp",
-    "AiProviderClient": "#11-ai-provider-client-aiproviderclientphp",
-    "MovementSonification": "#12-movement-sonification-tonejs",
-    "FrontendPresentation": "#13-frontend-presentation-theme-runtime",
-    "PlatformUtilities": "#14-platform-utilities",
-}
+anchor = {name: f"#s{i + 1}" for i, name in enumerate(order)}
 t = open(src).read()
 t = re.sub(r"\]\((?:algorithms/)?([A-Za-z]+)\.md\)",
            lambda m: f"]({anchor[m.group(1)]})" if m.group(1) in anchor else m.group(0), t)

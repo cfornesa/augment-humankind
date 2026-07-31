@@ -12,6 +12,9 @@ is the exported, reference-only copy of a retired Replit/Node app — do not
 treat it as the app to run, modify, or deploy, and never write to the legacy
 platform database (`PLATFORM_*` env vars are read/export-only).
 
+Recommended improvements go in BACKLOG.md before any work on them starts —
+see `AGENTS.md` → **Improvement Intake**, including the session-start prompt.
+
 If this repo is opened in Replit anyway: the PHP app's docroot is `public/`;
 local run command is `php -S 0.0.0.0:8080 -t public public/index.php`;
 setup procedure is SETUP.md.

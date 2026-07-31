@@ -225,13 +225,40 @@ class PlatformArtPieceVersion
         }
     }
 
+    /**
+     * Probe the optional art_piece_versions columns in one query.
+     *
+     * Every has*Column() check keeps asking about its own column and keeps
+     * answering the same; this only populates the shared cache first, so the
+     * checks stop issuing an INFORMATION_SCHEMA query each.
+     */
+    private static function warmColumnSupport(): void
+    {
+        static $warmed = false;
+        if ($warmed) {
+            return;
+        }
+        $warmed = true;
+
+        ah_existing_columns('art_piece_versions', [
+            'generation_mode',
+            'sonic_params',
+            'camera_overlay',
+            'camera_placement',
+        ]);
+    }
+
     private static function selectColumns(): string
     {
+        self::warmColumnSupport();
+
         return art_piece_version_select_columns(self::hasGenerationModeColumn(), true, true, self::hasSonicParamsColumn(), self::hasCameraOverlayColumn());
     }
 
     private static function storageColumns(): array
     {
+        self::warmColumnSupport();
+
         return art_piece_version_storage_columns(self::hasGenerationModeColumn(), self::hasSonicParamsColumn(), self::hasCameraOverlayColumn());
     }
 

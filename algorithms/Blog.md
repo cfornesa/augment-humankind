@@ -4,12 +4,16 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s2"></a>
+
 ## 2. Blog
+
+<a id="s2-1"></a>
 
 ### 2.1 Excerpt generation — `seo_excerpt()` ([seo.php](../public/app/helpers/seo.php)), `buildPostExcerpt()` ([ContentHelpers.php](../public/app/lib/syndication/ContentHelpers.php))
 
 - **Role:** Core — used by the Authored post pipeline recipe, and by
-  syndication ([§8](Syndication.md#8-syndication-outbound-to-socialblog-platforms-libsyndication)) when composing a post's summary.
+  syndication ([§8](Syndication.md#s8)) when composing a post's summary.
 - **Taxonomy:** Brute-force.
 - **Supplementary classification:** Text truncation (project-specific).
 - **Language:** PHP
@@ -35,6 +39,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     Simplified: **O(n)**.
   - Space — Total: O(n) for the stripped intermediate string; the excerpt
     itself is bounded, so O(1). Simplified: **O(n)**.
+
+<a id="s2-2"></a>
 
 ### 2.2 Feed ingestion (RSS/Atom import) — [feed-ingest.php](../public/app/helpers/feed-ingest.php)
 
@@ -76,19 +82,21 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     next source, plus O(1) per item since nothing accumulates.
     Simplified: **O(x)**.
 
+<a id="s2-3"></a>
+
 ### 2.3 Category slug uniqueness — `unique_category_slug()` ([slugify.php](../public/app/helpers/slugify.php))
 
-- **Role:** Helper — supports [§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp) "Slug generation with collision probing",
+- **Role:** Helper — supports [§7.1](ContentManagement.md#s7-1) "Slug generation with collision probing",
   which is the same function shared by every content type that has a slug.
 - **Taxonomy:** Brute-force.
 - **Supplementary classification:** Shared slug-uniqueness helper (project-specific).
 - **Language:** PHP
 - **What it does:** Gives a blog category a unique web address. This is the
-  same algorithm as [§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp), applied to categories.
-- **Logic:** See [§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp) — nothing here differs.
-- **Data Structures:** See [§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp).
-- **Libraries:** See [§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp).
-- **Complexity:** Identical to [§7.1](ContentManagement.md#71-slug-generation-with-collision-probing-slugify-uniqueslug-slugifyphp), being the same function. See that entry
+  same algorithm as [§7.1](ContentManagement.md#s7-1), applied to categories.
+- **Logic:** See [§7.1](ContentManagement.md#s7-1) — nothing here differs.
+- **Data Structures:** See [§7.1](ContentManagement.md#s7-1).
+- **Libraries:** See [§7.1](ContentManagement.md#s7-1).
+- **Complexity:** Identical to [§7.1](ContentManagement.md#s7-1), being the same function. See that entry
   for the Time and Space breakdown.
 
 ### Recipe Overview — Feed import pipeline
@@ -266,10 +274,10 @@ NOTE   posts that came from a feed (Blog.FeedImport) carry source_feed_id,
 
 **Edge cases**
 - Feed-imported posts flow through the same downstream legs but carry
-  `source_feed_id`, which changes syndication's footer decision ([§8](Syndication.md#8-syndication-outbound-to-socialblog-platforms-libsyndication)).
+  `source_feed_id`, which changes syndication's footer decision ([§8](Syndication.md#s8)).
 
 **Failure points**
-- Inherits the slug race from ContentMgmt.Slug ([§7](ContentManagement.md#7-content-management-shared-by-blog-pieces-pages-exhibits-collections) Analysis); no failure
+- Inherits the slug race from ContentMgmt.Slug ([§7](ContentManagement.md#s7) Analysis); no failure
   modes of its own beyond ordinary save errors.
 
 **Efficiency**

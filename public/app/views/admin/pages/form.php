@@ -101,6 +101,7 @@ ob_start();
                         <tr>
                             <th></th>
                             <th>Heading</th>
+                            <th>Move</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -109,6 +110,7 @@ ob_start();
                             <tr data-id="<?= (int) $section['id'] ?>">
                                 <td class="drag-handle" title="Drag to reorder">&#8597;</td>
                                 <td><?= $section['heading'] ? htmlspecialchars($section['heading'], ENT_QUOTES, 'UTF-8') : '<span class="admin-hint">' . (($section['section_kind'] ?? 'content') === 'form' ? 'Form section' : 'Opening section') . '</span>' ?><?= !empty($section['is_required']) ? ' <span class="status-badge">Required</span>' : '' ?></td>
+                                <?php $reorderMoveLabel = $section['heading'] ?: 'this section'; require __DIR__ . '/../_reorder-move-cell.php'; ?>
                                 <td class="admin-actions">
                                     <a href="/admin/pages/sections/<?= (int) $section['id'] ?>/edit">Edit</a>
                                     <?php if (empty($section['is_required'])): ?>

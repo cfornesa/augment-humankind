@@ -1,6 +1,15 @@
 (function (root) {
   'use strict';
 
+  // Offline asset delivery lives in media-registry.js, which every bundle
+  // ships and which installs itself before this file runs. Resolve through the
+  // shared global so there is one implementation; degrade to "not registered"
+  // when the piece is served live and no registry exists at all.
+  function registeredBlobUrl(source, force) {
+    var resolve = root.creatrResolveBundledMedia;
+    return typeof resolve === 'function' ? resolve(source, force) : '';
+  }
+
   function install(scene, options) {
     if (!scene || scene.__creatrAFrameModelRuntimeInstalled) return;
     scene.__creatrAFrameModelRuntimeInstalled = true;
@@ -16,6 +25,19 @@
       if (ref.charAt(0) !== '#') return ref || '(missing gltf-model source)';
       var asset = scene.ownerDocument && scene.ownerDocument.getElementById(ref.slice(1));
       return String(asset && asset.getAttribute('src') || ref);
+    }
+
+    function swapRegisteredSource(entity) {
+      var ref = String(entity.getAttribute('gltf-model') || '');
+      if (ref.charAt(0) === '#') {
+        var asset = scene.ownerDocument && scene.ownerDocument.getElementById(ref.slice(1));
+        if (!asset) return;
+        var assetUrl = registeredBlobUrl(String(asset.getAttribute('src') || ''));
+        if (assetUrl) asset.setAttribute('src', assetUrl);
+        return;
+      }
+      var direct = registeredBlobUrl(ref);
+      if (direct) entity.setAttribute('gltf-model', direct);
     }
 
     function emit(entity, status, data) {
@@ -68,7 +90,8 @@
         failed(new Error('A-Frame GLTFLoader.parse is unavailable.'));
         return;
       }
-      root.fetch(source, { credentials: 'same-origin' }).then(function (response) {
+      var registered = registeredBlobUrl(source, true);
+      root.fetch(registered || source, { credentials: 'same-origin' }).then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.arrayBuffer();
       }).then(function (bytes) {
@@ -90,6 +113,9 @@
     function watch(entity) {
       if (entity.__creatrAFrameModelWatched) return;
       entity.__creatrAFrameModelWatched = true;
+      // Swap a bundled path for its Blob URL up front, so A-Frame's normal
+      // load path succeeds instead of failing and falling into recovery.
+      swapRegisteredSource(entity);
       var source = sourceFor(entity);
       entity.addEventListener('model-loaded', function () { fit(entity); }, { once: true });
       entity.addEventListener('model-error', function (event) {

@@ -1,21 +1,56 @@
-// Drag-and-drop row reordering for admin tables
+// Row reordering for admin tables.
+//
+// Two mechanisms, deliberately unequal:
+//
+//   Up/down buttons — the primary control. Available at every viewport width
+//   and on touch, which is why they exist: HTML5 drag-and-drop never fires on
+//   touch at all, and these tables collapse to a card layout on narrow screens
+//   where dragging rows is a poor interaction anyway.
+//
+//   Drag — a wide-viewport enhancement on top. When drag is unavailable the
+//   handle is hidden, because a handle that renders but does nothing is worse
+//   than no handle.
+//
+// Whether reordering is permitted at all is decided HERE, not in CSS. A
+// stylesheet class used to hide the handles while every row stayed draggable,
+// which let a filtered list be dragged into a global renumber. Correctness does
+// not live in a stylesheet.
 document.querySelectorAll('tbody[data-reorder-url]').forEach(tbody => {
     const url = tbody.dataset.reorderUrl;
     const visibility = tbody.dataset.reorderVisibility || '';
     const statusId = tbody.dataset.reorderStatus || 'reorder-status';
+    // Opts a table into drag on narrow screens. Nothing sets it today: every
+    // reorder table has up/down buttons, which work at any width and on touch,
+    // so narrow drag is redundant. Re-enabling it on a table that has those
+    // buttons will collide — in the card layout both the handle and the button
+    // cell are absolutely positioned in the same top-right corner.
     const allowNarrowDrag = tbody.dataset.reorderNarrow === 'true';
     let dragging = null;
 
+    // Absence means enabled. Ten reorder tables predate this attribute and
+    // must keep working untouched, so only an explicit "false" disables.
+    function reorderingEnabled() {
+        return tbody.dataset.reorderEnabled !== 'false';
+    }
+
     function canDragRows() {
-        return allowNarrowDrag || window.innerWidth > 1024;
+        return reorderingEnabled() && (allowNarrowDrag || window.innerWidth > 1024);
+    }
+
+    function setStatus(message, transient) {
+        const status = document.getElementById(statusId);
+        if (!status) return;
+        status.textContent = message;
+        if (transient) setTimeout(() => { status.textContent = ''; }, 2000);
     }
 
     function saveOrder() {
+        if (!reorderingEnabled()) return;
+
         const ids = [...tbody.querySelectorAll('tr[data-id]')]
             .map(r => r.dataset.id)
             .join(',');
 
-        const status = document.getElementById(statusId);
         const body = new URLSearchParams({ ids });
         if (visibility) {
             body.set('visibility', visibility);
@@ -25,15 +60,34 @@ document.querySelectorAll('tbody[data-reorder-url]').forEach(tbody => {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: body.toString(),
         })
-        .then(r => r.json())
-        .then(() => {
-            if (status) { status.textContent = 'Order saved.'; setTimeout(() => status.textContent = '', 2000); }
+        .then(r => {
+            // An expired admin session redirects to HTML, so r.json() would
+            // reject and the old code simply never said anything. Silence is
+            // indistinguishable from a dead control — say it failed.
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(() => setStatus('Order saved.', true))
+        .catch(() => setStatus('Could not save the new order. Reload and try again.', false));
+    }
+
+    // Reflects the current drag availability onto the rows and the handle.
+    // Re-run on resize so crossing the width threshold does not leave rows
+    // advertising a draggability they no longer have.
+    function applyDragAvailability() {
+        const draggable = canDragRows();
+        tbody.classList.toggle('reorder-drag-unavailable', !draggable);
+        tbody.querySelectorAll('tr').forEach(row => {
+            if (draggable) {
+                row.setAttribute('draggable', 'true');
+            } else {
+                row.removeAttribute('draggable');
+                row.classList.remove('drag-active', 'drag-over');
+            }
         });
     }
 
     tbody.querySelectorAll('tr').forEach(row => {
-        row.setAttribute('draggable', 'true');
-
         row.addEventListener('dragstart', e => {
             if (!canDragRows()) {
                 e.preventDefault();
@@ -75,6 +129,11 @@ document.querySelectorAll('tbody[data-reorder-url]').forEach(tbody => {
     });
 
     tbody.querySelectorAll('[data-reorder-move]').forEach(button => {
+        if (!reorderingEnabled()) {
+            button.disabled = true;
+            return;
+        }
+
         button.addEventListener('click', () => {
             const row = button.closest('tr[data-id]');
             if (!row) return;
@@ -89,6 +148,9 @@ document.querySelectorAll('tbody[data-reorder-url]').forEach(tbody => {
             }
         });
     });
+
+    applyDragAvailability();
+    window.addEventListener('resize', applyDragAvailability);
 });
 
 // Drag-and-drop checkbox list ordering for forms that persist submitted order

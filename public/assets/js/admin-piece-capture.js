@@ -859,10 +859,21 @@
         var lumaRange = maxLuma - minLuma;
         var lumaVariance = Math.max(0, (totalLumaSquared / totalPixels) - (averageLuma * averageLuma));
         var lumaStdDev = Math.sqrt(lumaVariance);
+        // A frame carrying no information, whatever its colour. This used to
+        // also require nonDarkPixelRatio <= 0.01, which narrowed it to uniform
+        // DARK frames — so an A-Frame scene whose entities failed to
+        // initialise captured as flat #24caff sky, sailed past every check
+        // below, and was stored as the thumbnail. Uniformity is the signal;
+        // brightness is not.
+        //
+        // lumaRange <= 6 and lumaStdDev <= 1.5 out of 255 is a very tight
+        // band: any real subject, gradient or edge clears it easily. Frames
+        // that do trip it are re-sampled by captureStableFrame, and only fail
+        // if they are still flat seconds later — which is a genuine problem
+        // worth reporting rather than thumbnailing.
         var flatLowInfo = averageAlpha >= 0.98
             && lumaRange <= 6
-            && lumaStdDev <= 1.5
-            && nonDarkPixelRatio <= 0.01;
+            && lumaStdDev <= 1.5;
         var blankLike = averageAlpha < 0.05
             || (darkPixelRatio >= 0.985 && nonDarkPixelRatio <= 0.002 && lumaRange <= 10)
             || (averageLuma <= 4 && nonDarkPixelRatio <= 0.0015 && lumaRange <= 8)

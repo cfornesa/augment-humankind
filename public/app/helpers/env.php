@@ -37,11 +37,15 @@ if (!function_exists('ah_load_env_file')) {
                 continue;
             }
 
-            $existingValue = $_ENV[$name] ?? getenv($name);
-            if (is_string($existingValue) && $existingValue !== '') {
+            // Presence, rather than truthiness, defines a process override.
+            // An empty value is meaningful for setups such as local MySQL root
+            // authentication (`DB_PASS=`), and must not fall back to .env.
+            $isProcessOverride = array_key_exists($name, $_ENV) || getenv($name) !== false;
+            if ($isProcessOverride) {
+                $existingValue = $_ENV[$name] ?? getenv($name);
                 // Normalize real process env into $_ENV: variables_order often
                 // excludes E, and db()/ah_env read $_ENV first.
-                $_ENV[$name] = $existingValue;
+                $_ENV[$name] = is_string($existingValue) ? $existingValue : '';
                 continue;
             }
 

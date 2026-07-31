@@ -1251,7 +1251,7 @@ class PiecesAdminController
             }
             $allowedMediaRefs = array_values(array_unique($allowedMediaRefs));
 
-            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey);
+            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: \App\Lib\Ai\AiProviderClient::CODE_GENERATION_TIMEOUT_SECONDS);
 
             $systemPrompt = art_piece_generation_system_prompt($generationMode);
             // Append optional capability guidance (3D model loading + sonification)
@@ -1586,7 +1586,7 @@ class PiecesAdminController
             }
 
             $apiKey = decrypt_string($keyRow['encrypted_api_key'], ai_encryption_key());
-            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: 180.0);
+            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: \App\Lib\Ai\AiProviderClient::CODE_GENERATION_TIMEOUT_SECONDS);
             $persona = self::findPersonaById($personaId);
 
             $generationMode = trim((string) ($input['generation_mode'] ?? $input['engine'] ?? $engine));
@@ -2173,7 +2173,7 @@ class PiecesAdminController
             // here; every other AiProviderClient caller (generation,
             // ai_process_text, ai_describe_image) keeps the unchanged 120s
             // default.
-            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: 180.0);
+            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: \App\Lib\Ai\AiProviderClient::CODE_GENERATION_TIMEOUT_SECONDS);
             $persona = self::findPersonaById($personaId);
 
             $systemPrompt = art_piece_refine_system_prompt($persistedGenerationMode);

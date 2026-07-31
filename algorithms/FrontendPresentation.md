@@ -4,11 +4,15 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s13"></a>
+
 ## 13. Frontend Presentation & Theme Runtime
 
 Smaller client-side algorithms that shape presentation outside the immersive
 gallery. These are self-contained enough not to need full recipes, but each
 is a real algorithm with the usual characteristics.
+
+<a id="s13-1"></a>
 
 ### 13.1 Celestial star field — [cosmos.js](../public/assets/js/cosmos.js)
 
@@ -56,6 +60,8 @@ is a real algorithm with the usual characteristics.
   - Space — Total: O(s + c) for the generated elements.
     Simplified: **O(s + c)**.
 
+<a id="s13-2"></a>
+
 ### 13.2 Infinite-scroll batch loading — [main.js](../public/assets/js/main.js)
 
 - **Role:** Core — how long listings load more content as the visitor
@@ -91,6 +97,8 @@ is a real algorithm with the usual characteristics.
   - Space — Total: O(b) per batch as it is appended. Across a whole session
     of L loaded items, **O(L)**. Simplified: **O(b)** per batch.
 
+<a id="s13-3"></a>
+
 ### 13.3 Rich-text iframe embed normalization — [tiptap-editor.js](../public/assets/js/tiptap-editor.js)
 
 - **Role:** Core — what the admin editor does with a pasted embed.
@@ -110,7 +118,7 @@ is a real algorithm with the usual characteristics.
   - Keep only a fixed set of attributes on what survives, plus a marker class
     (`buildIframeAttrs()`).
 - **Characteristics:**
-  - Safe by construction — the same allowlist shape as [§4.9](ImmersiveGallery.md#49-art-piece-html-sanitization-and-proxy-canvas-mounting-sanitizeartpiecehtml-normalizecmsmediapath).
+  - Safe by construction — the same allowlist shape as [§4.9](ImmersiveGallery.md#s4-9).
   - Specific failure messages mean an admin can tell what was wrong with what
     they pasted.
 - **Data Structures:**

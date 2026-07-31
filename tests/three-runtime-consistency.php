@@ -7,6 +7,10 @@
 
 declare(strict_types=1);
 
+// The A-Frame asset-texture normalization fixture allocates ~26 MB in a single
+// DOMDocument operation, which overruns PHP's default 128 MB limit.
+ini_set('memory_limit', '512M');
+
 $passed = 0;
 $failed = 0;
 
@@ -837,7 +841,13 @@ test('shared capture module combines stricter readiness with stable-frame accept
     assert_contains($captureModule, 'var flatLowInfo = averageAlpha >= 0.98');
     assert_contains($captureModule, '&& lumaRange <= 6');
     assert_contains($captureModule, '&& lumaStdDev <= 1.5');
-    assert_contains($captureModule, '&& nonDarkPixelRatio <= 0.01;');
+    // flatLowInfo must NOT be restricted to dark frames. It was, and an
+    // A-Frame scene whose entities failed to initialise captured as flat
+    // #24caff sky: uniform, but bright, so every blank check passed and the
+    // sky was stored as the thumbnail (observed on piece 120). Uniformity is
+    // the signal; brightness is not.
+    assert_not_contains($captureModule, '&& nonDarkPixelRatio <= 0.01;');
+    assert_contains($captureModule, '&& lumaStdDev <= 1.5;');
     assert_contains($captureModule, '|| flatLowInfo;');
     assert_contains($captureModule, 'flatLowInfo: flatLowInfo,');
     assert_contains($captureModule, 'Piece kept producing blank or near-blank frames instead of a usable thumbnail.');
@@ -1348,6 +1358,55 @@ test('sonicdebug is opt-in, local-only, and capability controls expose loading/a
     assert_contains($sonicSrc, "detail: { capability: capability, state: state");
     assert_not_contains($sonicSrc, 'fetch(');
     assert_not_contains($sonicSrc, 'localStorage.setItem');
+});
+
+test('both A-Frame runtimes capture the Reset View home pose after the first frame', function () {
+    // The immersive room captured its home pose inside a single
+    // requestAnimationFrame after mount. A-Frame may not have created its
+    // camera by then, so the capture recorded nothing and Reset View silently
+    // did nothing forever — animateAFrameReset() bails when the stored state
+    // has no camera/target.
+    //
+    // piece-runtime.js already solved this and documents it. Both runtimes must
+    // now capture on the events that mean "a frame has actually rendered", and
+    // both must handle renderstart having already fired before the listener was
+    // attached, which a large document makes likely.
+    $runtime = file_get_contents(__DIR__ . '/../public/assets/js/piece-runtime.js');
+    $immersive = file_get_contents(__DIR__ . '/../public/assets/js/immersive-gallery.js');
+
+    assert_contains($runtime, "scene.addEventListener('renderstart', captureInitialAFramePose, { once: true });");
+    assert_contains($runtime, "scene.addEventListener('loaded', captureInitialAFramePose, { once: true });");
+    assert_contains($runtime, 'if (scene.renderStarted) {');
+
+    assert_contains($immersive, 'scene.addEventListener("renderstart", initializeAFrameViewState, { once: true });');
+    assert_contains($immersive, 'scene.addEventListener("loaded", initializeAFrameViewState, { once: true });');
+    // Capture and apply move together, so the canonical-before-launch ordering
+    // survives the deferral rather than being quietly inverted by it.
+    assert_contains($immersive, 'if (!captureAFrameInitialViewState()) return false;');
+    assert_contains($immersive, 'if (launchViewStateApplied) return true;');
+
+    // The file-order check above cannot see runtime order: the capture helper is
+    // declared before the apply call whether or not it is *called* first. Assert
+    // the order inside the function that actually runs them, or an inversion —
+    // Reset View landing on the shared launch view instead of the piece's own
+    // starting pose — passes unnoticed.
+    $initializeAt = strpos($immersive, 'function initializeAFrameViewState() {');
+    if ($initializeAt === false) {
+        throw new RuntimeException('Immersive A-Frame must initialise its view state in one place.');
+    }
+    $initializeBody = substr($immersive, $initializeAt, 420);
+    $captureCallAt = strpos($initializeBody, 'captureAFrameInitialViewState()');
+    $applyCallAt = strpos($initializeBody, 'applyAFrameInitialViewState()');
+    if ($captureCallAt === false || $applyCallAt === false || $captureCallAt >= $applyCallAt) {
+        throw new RuntimeException('Immersive A-Frame must capture the canonical pose before applying launch state at run time, not merely earlier in the file.');
+    }
+    assert_contains($immersive, 'if (scene.renderStarted) {');
+
+    // The capture must refuse an empty state rather than storing one that makes
+    // reset a no-op, and must not overwrite a good capture with a later worse
+    // one.
+    assert_contains($immersive, 'if (!state?.camera || !state?.target) return false;');
+    assert_contains($immersive, 'if (initialAFrameViewCaptured) return true;');
 });
 
 test('MediaPipe cache identity is stable across steering-controller edits', function () {

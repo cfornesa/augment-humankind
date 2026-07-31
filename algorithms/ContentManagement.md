@@ -4,12 +4,16 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s7"></a>
+
 ## 7. Content Management (shared by Blog, Pieces, Pages, Exhibits, Collections)
+
+<a id="s7-1"></a>
 
 ### 7.1 Slug generation with collision probing — `slugify()`, `unique_*_slug()` ([slugify.php](../public/app/helpers/slugify.php))
 
 - **Role:** Core — backs the Path Slug pipeline recipe, and is the shared
-  slug algorithm behind [§2.3](Blog.md#23-category-slug-uniqueness-uniquecategoryslug-slugifyphp) and every other content type with a web address.
+  slug algorithm behind [§2.3](Blog.md#s2-3) and every other content type with a web address.
 - **Taxonomy:** Brute-force.
 - **Supplementary classification:** Slug normalization and collision probing (project-specific).
 - **Language:** PHP
@@ -44,6 +48,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     almost always 0.
   - Space — Total: O(s) for the normalised string. Simplified: **O(s)**.
 
+<a id="s7-2"></a>
+
 ### 7.2 Manual reordering — `reorder_shift_position()` ([reorder.php](../public/app/helpers/reorder.php))
 
 - **Role:** Core — backs the Content Reordering pipeline recipe.
@@ -62,6 +68,13 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     the list is left tidy even if it was not before.
   - After every call, the positions are a clean run with no gaps and no
     duplicates.
+  - **Reordering is only meaningful over a complete, stored-order list.** Both
+    this helper and the drag/button routes renumber from what they are given,
+    so a partial list renumbers its rows over the ones it never saw. The admin
+    screens therefore withdraw the affordance whenever a search, an engine
+    filter, or a non-default sort is active — enforced in JavaScript, which is
+    the authority on whether a row may move at all. A stylesheet class used to
+    be the only gate, and it hid the handles while leaving every row draggable.
 - **Data Structures:**
   - Data Structure: **Array**
   - Language: PHP
@@ -72,6 +85,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Time — Total: O(n) across n active rows — load, splice, and rewrite
     `sort_order`, which is one write per row. Simplified: **O(n)**.
   - Space — Total: O(n) for the in-memory list of ids. Simplified: **O(n)**.
+
+<a id="s7-3"></a>
 
 ### 7.3 Upload validation — `upload_media()` ([upload.php](../public/app/helpers/upload.php))
 
@@ -104,7 +119,7 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - mp3, ogg, and wav go through the normal content-sniffed allowlist, since
     audio formats identify themselves reliably where models do not.
   - Cap: 32 MB. Gated on the `media_audio` feature flag.
-  - These feed the sonification ambient sample ([§12.7](MovementSonification.md#127-sonic-extras-schema-validateartpiecesonicextras-art-piece-generationphp)).
+  - These feed the sonification ambient sample ([§12.7](MovementSonification.md#s12-7)).
 - **Characteristics:**
   - Trusting content over the browser's claim is what stops a renamed file
     slipping through.
@@ -125,6 +140,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     the move; **O(1)** for the decision logic itself.
   - Space — Total: O(b) for the sniff buffer. The file is streamed, never
     held in memory twice. Simplified: **O(1)**.
+
+<a id="s7-4"></a>
 
 ### 7.4 Navigation feature-gating — `ah_navigation_apply_feature_gating()` ([navigation.php](../public/app/helpers/navigation.php))
 
@@ -442,19 +459,30 @@ STEP 5 — REWRITE                // renumber everything, tidily
   tidies up any ordering that had drifted.
 
 **Failure points**
-- *Transient:* STEP 5 issues n separate updates rather than one transaction,
-  so a crash partway through leaves the order partly rewritten. The next
-  successful reorder renumbers everything again. The harm is a temporarily
-  odd display order, never lost data.
+- *Transient, and now contained:* STEP 5 still issues n separate updates, but
+  they run inside one transaction, so a crash partway through rolls back
+  rather than leaving the order partly rewritten. The self-repair in STEP 5
+  remains the backstop for any order that drifted by other means.
+- *Closed 2026-07-29 — reordering a filtered list corrupted the whole order.*
+  Because the rewrite renumbers from the rows it is handed, saving while a
+  search or non-default sort was active renumbered that subset `0..n−1` over
+  every row it excluded. The admin list screens now withdraw the affordance
+  whenever the shown list is not the complete stored-order list, and the
+  refusal lives in JavaScript rather than in a CSS class that hid the handles
+  while leaving rows draggable.
 
 **Efficiency**
 - O(n) reads and O(n) writes per move. The n update round trips dominate.
 
 **Potential improvements**
-- Wrap STEP 5 in a transaction: removes the partial-rewrite window at
-  near-zero cost. The cheapest correctness upgrade in this file.
+- ~~Wrap STEP 5 in a transaction~~ — done 2026-07-28. The rewrite is
+  all-or-nothing, joining a caller's transaction when one is already open
+  rather than nesting.
 - Only rewrite rows whose sort_order actually changed (the slice between
-  oldIdx and newPos) — cuts writes from n to |newPos − oldIdx|.
+  oldIdx and newPos) — cuts writes from n to |newPos − oldIdx|. **Not a
+  refactor:** `updated_at` is `ON UPDATE CURRENT_TIMESTAMP(3)`, so every
+  active row is bumped today and narrowing the writes changes which rows are
+  bumped. Moved to the Improvements register.
 - Fractional ranks (midpoint keys) would make a move O(1), at the cost of
   periodic renormalization — overkill at current n.
 

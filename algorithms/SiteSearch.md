@@ -4,7 +4,11 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s1"></a>
+
 ## 1. Site Search
+
+<a id="s1-1"></a>
 
 ### 1.1 Query parsing — `search_parse_query()` ([search.php](../public/app/helpers/search.php))
 
@@ -47,6 +51,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Space — Total: O(t) for the deduplicated terms and phrases, t ≤ n.
     Simplified: **O(n)**, since t shares the same 200-character bound.
 
+<a id="s1-2"></a>
+
 ### 1.2 Hybrid FULLTEXT + LIKE retrieval — `search_like_recall_clause()`
 
 - **Role:** Core — backs STEP 5 of the Site Search pipeline recipe.
@@ -79,6 +85,8 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
     tokens the query is **O(log R)**.
   - Space — Total: O(1) beyond the database's own result buffer; the clause
     is one fixed-size string built from s terms. Simplified: **O(1)**.
+
+<a id="s1-3"></a>
 
 ### 1.3 Snippet extraction and highlighting — `search_snippet()`
 
@@ -230,10 +238,13 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
 **Failure points**
 - *Fail-closed* (it stops rather than guessing): if a deployment has drifted
   and the FULLTEXT index is missing, STEP 5 raises a database error. The fix
-  is the schema-convergence script ([§9.6](SecurityInfrastructure.md#96-schema-convergence-probing-setup-databasephp-tableexists-helpers)).
+  is the schema-convergence script ([§9.6](SecurityInfrastructure.md#s9-6)).
 
 **Efficiency**
-- Parsing costs O(n) in query length n — two passes, no database access.
+- Parsing costs O(n) in query length n — two passes, no database access, and
+  memoized on the raw string for the life of the request. One `/search`
+  request asks for the same parse seven times — once for snippet terms, then
+  once inside each of the six model searchers — and pays for it once.
 - The FULLTEXT branch is index-backed. Each fallback term forces a scan, which
   stays bounded because fallback terms only exist for tokens of 3 characters
   or fewer.
@@ -241,8 +252,6 @@ STEP 6 — SNIPPET                // build each result's highlighted preview
   independent of one another.
 
 **Potential improvements**
-- Cache parsed queries for repeated searches (memoize on the raw string);
-  cheap win, though parsing is already fast enough that the DB query dominates.
 - Replace the LIKE recall branch with an n-gram or prefix index if short-token
   searches become common; costs index storage and write amplification for a
   currently-rare case.

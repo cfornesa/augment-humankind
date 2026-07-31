@@ -4,12 +4,16 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
 
 ---
 
+<a id="s10"></a>
+
 ## 10. Site Theme AI Generation ([site-theme-generation.php](../public/app/helpers/site-theme-generation.php))
+
+<a id="s10-1"></a>
 
 ### 10.1 Theme generation and refinement — `site_theme_preflight()`, `site_theme_find_patch_match()`
 
 - **Role:** Core — backs the AI Site theme generation pipeline recipe. It is
-  the same algorithm family as [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) and [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch), applied to the site's own
+  the same algorithm family as [§3.1](ArtPieces.md#s3-1) and [§3.2](ArtPieces.md#s3-2), applied to the site's own
   appearance instead of to an artwork.
 - **Taxonomy:** Randomized.
 - **Supplementary classification:** Bounded generation and refinement (project-specific).
@@ -18,19 +22,19 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   the AI write the CSS, JavaScript, and HTML for it — checked before anything
   is applied.
 - **Logic:**
-  - Generate, check, and repair exactly as [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) does, with the same attempt
+  - Generate, check, and repair exactly as [§3.1](ArtPieces.md#s3-1) does, with the same attempt
     cap and the same rule that nothing is stored unless it passes.
-  - Refine through the same SEARCH/REPLACE matcher as [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch) —
+  - Refine through the same SEARCH/REPLACE matcher as [§3.2](ArtPieces.md#s3-2) —
     `site_theme_find_patch_match()` mirrors it — so an edit is applied in
     full or not at all.
   - Check the result with `site_theme_preflight()`.
-- **Logic — how the check differs from [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp):**
+- **Logic — how the check differs from [§3.1](ArtPieces.md#s3-1):**
   - An artwork runs inside a sandboxed frame. A theme does not: its CSS,
     JavaScript, and HTML apply to the whole site.
   - So this check is stricter about anything with a site-wide effect, since
     there is no sandbox to contain a mistake.
 - **Characteristics:**
-  - Sharing the algorithm with [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines) means a fix to the loop benefits both.
+  - Sharing the algorithm with [§3](ArtPieces.md#s3) means a fix to the loop benefits both.
   - The stricter check is the one deliberate difference, and it exists
     because the blast radius is larger.
 - **Data Structures:**
@@ -39,9 +43,9 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - *(the attempts kept for the repair prompt, and the proposed edits)*
 - **Libraries:**
   - **`guzzlehttp/guzzle`**: the AI request, through `AiProviderClient`
-    ([§11](AiProviderClient.md#11-ai-provider-client-aiproviderclientphp)).
+    ([§11](AiProviderClient.md#s11)).
   - **None — vanilla PHP**: the checking and the patch matching.
-- **Complexity:** The same profile as [§3.1](ArtPieces.md#31-bounded-generate-validate-repair-loop-piecesadmincontrollerphp-art-piece-generationphp) and [§3.2](ArtPieces.md#32-refinement-patch-application-artpieceapplyrefinepatches-artpiecefindpatchmatch), being the same family.
+- **Complexity:** The same profile as [§3.1](ArtPieces.md#s3-1) and [§3.2](ArtPieces.md#s3-2), being the same family.
   - Time — Total: O(A·(L + c)) for A attempts up to the cap, each an AI call
     costing L — external, and treated as a black box — plus O(c) to check the
     CSS, JavaScript, and HTML of combined length c.
@@ -144,7 +148,7 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
   re-preflighted before it can ever be stored.
 
 **Failure points**
-- The same shape as [§3](ArtPieces.md#3-art-pieces-ai-art-pipelines): the checker and the attempt cap contain the AI's
+- The same shape as [§3](ArtPieces.md#s3): the checker and the attempt cap contain the AI's
   variability, an ambiguous edit stops rather than guessing, and a failed run
   leaves the active theme exactly as it was.
 - *Residual:* the check reads the theme without running it, so a theme can
@@ -156,8 +160,10 @@ STEP 6 — SNAPSHOT               // store it without discarding the old one
   everything done locally is O(c) for c = code length.
 
 **Potential improvements**
-- Same as ArtPiece.Generate (report all preflight failures at once; persist
-  attempt history), plus:
+- ~~Report all preflight failures at once~~ — done 2026-07-28. Every check
+  here is an independent pure predicate, so collecting them cannot change the
+  verdict; the repair prompt now receives the whole list. Persisting attempt
+  history is still open. Plus:
 - A staged "preview" activation rendering the candidate theme in an isolated
   preview session before it touches live chrome — converts the residual
   static-validation risk from restore-after to catch-before.

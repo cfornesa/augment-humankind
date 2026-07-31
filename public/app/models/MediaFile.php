@@ -4,28 +4,58 @@ declare(strict_types=1);
 
 class MediaFile
 {
+    /**
+     * Probe every optional media_files column in one query.
+     *
+     * Each supports*() check below still asks about its own column; this just
+     * ensures the shared probe cache is already populated when it does, so a
+     * media read or write costs one INFORMATION_SCHEMA query instead of five.
+     * The answers are unchanged either way.
+     */
+    private static function warmColumnSupport(): void
+    {
+        static $warmed = false;
+        if ($warmed) {
+            return;
+        }
+        $warmed = true;
+
+        ah_existing_columns('media_files', [
+            'title',
+            'alt_text',
+            'status',
+            'poster_media_file_id',
+            'confirmed_at',
+        ]);
+    }
+
     public static function supportsTitle(): bool
     {
+        self::warmColumnSupport();
         return ah_column_exists('media_files', 'title');
     }
 
     public static function supportsAltText(): bool
     {
+        self::warmColumnSupport();
         return ah_column_exists('media_files', 'alt_text');
     }
 
     public static function supportsStatus(): bool
     {
+        self::warmColumnSupport();
         return ah_column_exists('media_files', 'status');
     }
 
     public static function supportsPosterMediaFileId(): bool
     {
+        self::warmColumnSupport();
         return ah_column_exists('media_files', 'poster_media_file_id');
     }
 
     public static function supportsConfirmedAt(): bool
     {
+        self::warmColumnSupport();
         return ah_column_exists('media_files', 'confirmed_at');
     }
 

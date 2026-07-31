@@ -41,6 +41,10 @@ ob_start();
     <?php if (empty($exhibits)): ?>
         <p class="admin-empty"><?= $q !== '' ? 'No exhibits matched your search.' : 'No exhibits yet.' ?></p>
     <?php else: ?>
+        <?php if ($q !== '' || !$isDefaultSort): ?>
+            <p class="admin-hint">Reordering is unavailable while this list is filtered or sorted, because it
+            renumbers every exhibit from what is shown. <a href="/admin/exhibits">Reset the view</a> to reorder.</p>
+        <?php endif; ?>
         <table class="admin-table">
             <thead>
                 <tr>
@@ -51,10 +55,20 @@ ob_start();
                     <th>Collection</th>
                     <th>Slides</th>
                     <th><?= exhibit_sort_link('created', 'Created', $sort, $dir, $carry) ?></th>
+                    <th>Move</th>
                     <th></th>
                 </tr>
             </thead>
-            <tbody id="artworks-sortable" data-reorder-url="/admin/exhibits/reorder" class="<?= !$isDefaultSort ? 'drag-handles-hidden' : '' ?>">
+            <?php
+            // Reordering renumbers the WHOLE table from the rows posted, so it
+            // is only meaningful when this list shows every row in stored
+            // order. A search or a non-default sort means it does not — posting
+            // then would renumber a filtered subset over everything else.
+            $reorderEnabled = ($q === '' && $isDefaultSort);
+            ?>
+            <tbody id="artworks-sortable" data-reorder-url="/admin/exhibits/reorder"
+                   data-reorder-enabled="<?= $reorderEnabled ? 'true' : 'false' ?>"
+                   class="<?= !$isDefaultSort ? 'drag-handles-hidden' : '' ?>">
                 <?php foreach ($exhibits as $ex): ?>
                     <tr data-id="<?= $ex['id'] ?>">
                         <td class="drag-handle" title="Drag to reorder">&#8597;</td>
@@ -68,6 +82,7 @@ ob_start();
                         <td data-label="Collection"><?= htmlspecialchars(implode(', ', array_column($ex['collections'] ?? [], 'name')) ?: '—') ?></td>
                         <td data-label="Slides"><?= count($ex['media_items'] ?? Exhibit::resolvedMediaItems($ex)) ?></td>
                         <td data-label="Created"><?= htmlspecialchars($ex['created_at'] ?? '') ?></td>
+                        <?php $reorderMoveLabel = $ex['title'] ?? ''; require __DIR__ . '/../_reorder-move-cell.php'; ?>
                         <td class="admin-actions admin-actions-cell">
                             <a href="/admin/exhibits/<?= $ex['id'] ?>/edit">Edit</a>
                             <form method="POST" action="/admin/exhibits/<?= $ex['id'] ?>/delete"

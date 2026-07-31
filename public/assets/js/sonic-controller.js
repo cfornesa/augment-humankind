@@ -466,12 +466,80 @@
       var wasmDir = mopts.mediaPipeWasmDir || global.__creatrMediaPipeWasmDir || (base + '/assets/vendor/mediapipe-hands');
       var modelSrc = mopts.mediaPipeModelSrc || global.__creatrMediaPipeModelSrc || (base + '/assets/vendor/mediapipe-hands/hand_landmarker.task' + assetVersion);
 
+      // A bundle opened by double-clicking index.html cannot take the normal
+      // route: dynamic import and network reads are both CORS-checked, and a page loaded
+      // from disk has a null origin. The camera itself is fine — browsers do
+      // allow it for a local file — it is the engine that cannot load. So
+      // offline the vision bundle arrives as a classic script and the wasm,
+      // its loader, and the model arrive through the media registry as Blob
+      // URLs. Every branch below is gated on file:, so a served page (live
+      // site, immersive gallery, start-server) keeps the exact path it had.
+      // Ask media-registry.js, so "offline" means the same thing here as it
+      // does for the asset transport. It also knows that a srcdoc iframe (the
+      // immersive room) reports "about:" while still being unable to fetch a
+      // neighbour. Fall back to the protocol when the piece ships without the
+      // registry runtime at all.
+      var offlineBundle = false;
+      try {
+        offlineBundle = typeof global.creatrBundleIsOffline === 'function'
+          ? global.creatrBundleIsOffline()
+          : !!(global.location && global.location.protocol === 'file:');
+      } catch (_protocolError) {}
+
+      function bundledBlobUrl(path) {
+        var resolve = global.creatrResolveBundledMedia;
+        return typeof resolve === 'function' ? resolve(path) : '';
+      }
+
+      function loadClassicScript(src) {
+        return new Promise(function (resolve, reject) {
+          var tag = document.createElement('script');
+          tag.src = src;
+          tag.addEventListener('load', function () { resolve(); }, false);
+          tag.addEventListener('error', function () {
+            reject(new Error('Could not load the hand-tracking engine from ' + src));
+          }, false);
+          (document.body || document.head || document.documentElement).appendChild(tag);
+        });
+      }
+
+      async function loadVisionNamespace() {
+        if (!offlineBundle) return await import(visionSrc);
+        if (global.__CREATR_MEDIAPIPE_VISION) return global.__CREATR_MEDIAPIPE_VISION;
+        var globalSrc = mopts.mediaPipeVisionGlobalSrc || global.__creatrMediaPipeVisionGlobalSrc;
+        if (!globalSrc) {
+          throw new Error('This bundle has no classic-script build of the hand-tracking engine, so it cannot start from a local file.');
+        }
+        await loadClassicScript(globalSrc);
+        if (!global.__CREATR_MEDIAPIPE_VISION) {
+          throw new Error('The hand-tracking engine loaded but exposed no exports.');
+        }
+        return global.__CREATR_MEDIAPIPE_VISION;
+      }
+
+      // forVisionTasks() builds `${wasmDir}/…` paths and loads the wasm loader
+      // through a <script crossOrigin="anonymous">, which a file:// page is
+      // refused. Handing it Blob URLs directly sidesteps both the path join and
+      // the CORS check. Falls through to the normal resolver if either asset is
+      // missing from the registry, so a partial bundle fails loudly in the
+      // usual place rather than silently steering nothing.
+      async function resolveFileset(vision) {
+        if (!offlineBundle) return await vision.FilesetResolver.forVisionTasks(wasmDir);
+        var loaderUrl = bundledBlobUrl(wasmDir + '/vision_wasm_internal.js');
+        var binaryUrl = bundledBlobUrl(wasmDir + '/vision_wasm_internal.wasm');
+        if (loaderUrl && binaryUrl) {
+          return { wasmLoaderPath: loaderUrl, wasmBinaryPath: binaryUrl };
+        }
+        return await vision.FilesetResolver.forVisionTasks(wasmDir);
+      }
+
       try {
         sonicDebug('hand model local start', visionSrc);
-        var vision = await import(visionSrc);
-        var fileset = await vision.FilesetResolver.forVisionTasks(wasmDir);
+        var vision = await loadVisionNamespace();
+        var fileset = await resolveFileset(vision);
+        var offlineModelSrc = offlineBundle ? bundledBlobUrl(modelSrc) : '';
         var localLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: modelSrc },
+          baseOptions: { modelAssetPath: offlineModelSrc || modelSrc },
           runningMode: 'VIDEO',
           numHands: 1,
         });
@@ -481,6 +549,21 @@
         return localLandmarker;
       } catch (localError) {
         sonicDebug('hand model local failed', localError.message || String(localError));
+        // Offline there is no CDN to fall back to, and failing silently is what
+        // made this look like nothing was wrong at all: the piece rendered, the
+        // steering simply never responded. Say so instead.
+        if (offlineBundle) {
+          var offlineMessage = 'Hand steering could not start: ' + (localError.message || String(localError))
+            + ' Run start-server.command (or start-server.py) in this folder and open the piece from there.';
+          console.error(offlineMessage, localError);
+          document.dispatchEvent(new CustomEvent('creatr-hand-tracking-failed', {
+            detail: { localError: localError.message, offline: true, message: offlineMessage }
+          }));
+          if (typeof global.showPieceError === 'function') {
+            global.showPieceError(offlineMessage);
+          }
+          throw localError;
+        }
         console.warn('Local MediaPipe assets failed to load. Attempting CDN fallback...', localError);
         try {
           var cdnVisionSrc = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/vision_bundle.mjs';
