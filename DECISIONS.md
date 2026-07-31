@@ -6,6 +6,59 @@
      sessions (current month). When archiving, always carry OPEN /
      REVIEW REQUIRED items forward into this file. -->
 
+## 2026-07-31 — Reset View never had a destination in the immersive room
+
+### The defect
+`Reset View` did nothing in the immersive room — reported against a downloaded
+bundle, but the cause is not export-specific and not `file://`-specific.
+
+`mountAFrameImmersivePiece()` captured its canonical home pose inside a single
+`requestAnimationFrame` after mount. A-Frame has not necessarily created its
+camera by then, so `getAFrameViewState()` returned `{}`,
+`initialAFrameViewState` stored nothing, and `animateAFrameReset()` — which
+bails when the stored state has no camera/target — returned `false` on every
+click, forever. Nothing threw, so nothing surfaced.
+
+`piece-runtime.js` already hit this exact failure and documents it: it captures
+on `renderstart` **and** `loaded`, and handles `renderstart` having already
+fired before the listener attached, because a large document can take long
+enough to parse to miss a once-only event permanently. `immersive-gallery.js`
+used `renderstart` only for pointer binding and referenced `renderStarted`
+nowhere. One runtime learned the lesson; its twin did not.
+
+### Decision
+Mirror the proven pattern rather than invent a second one. Capture and apply
+now both wait for the first rendered frame, and **move together**: an existing
+test encodes that the canonical pose must be recorded before any downloaded
+launch state is applied, or Reset returns to the shared view instead of the
+piece's own starting pose. Deferring only the capture would have inverted that
+silently.
+
+### Correction on method
+The first investigation "reproduced" the bug over HTTP and on the live site and
+concluded the button was broken everywhere. That reproduction was invalid: the
+Browser pane reported `visibilityState: "hidden"`, where `requestAnimationFrame`
+never fires — so the capture never ran, the reset animation never ran, and the
+drag test moved nothing. Every observation in that pass was an artifact of a
+dead frame loop. The real diagnosis came from reading the two runtimes side by
+side, not from the runtime probe.
+
+### Verification
+`tests/three-runtime-consistency.php` — a new parity case pinning that both
+A-Frame runtimes capture on `renderstart`/`loaded` with a `renderStarted`
+fallback, refuse an empty state, and capture once. Mutation-tested: reverting to
+capture-in-rAF, storing an empty state, and inverting capture/apply order each
+fail the suite. The third initially survived, because the pre-existing ordering
+guard compares text positions across the file and cannot see a runtime
+inversion; that guard was strengthened to check call order inside the function
+that runs them. `run-tests.sh` — 17 suites, 0 failed.
+
+### Not confirmed
+**No browser has exercised the button.** The Browser pane cannot render (hidden,
+no animation frames) and neither tool opens `file://`. The fix is verified by
+source parity with a runtime where the same fix is known to work, and by
+mutation — not by a click.
+
 ## 2026-07-31 — Hand steering in a double-clicked export, and a wrong diagnosis corrected
 
 ### The report, and what it actually was
