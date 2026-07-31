@@ -5384,16 +5384,32 @@ function collection_export_media_url(string $url): string
 // see $allowLargeInline below.
 const PIECE_MEDIA_INLINE_MAX_BYTES = 4 * 1024 * 1024;
 
-// Sanity ceiling even when $allowLargeInline is true — matches
-// MODEL_MAX_BYTES (upload.php), the largest a model upload could ever be, so
-// this never silently truncates a legitimately-uploaded asset but still
-// won't attempt something absurd if that ceiling ever changes.
-const PIECE_MEDIA_EXPORT_INLINE_MAX_BYTES = 64 * 1024 * 1024;
+// Ceiling for inlining into an EXPORT. The reasoning above is sound but was
+// unbounded in practice: at 64MB a single 12MB GLB became a 16.2MB base64
+// string inside index.html, producing a 17.8MB document that no browser would
+// finish parsing. Inlining "so file:// works" is self-defeating once the
+// document is too large to load at all — the piece failed either way, just
+// more confusingly.
+//
+// So exports inline what genuinely benefits from it and reference the rest.
+// Below this bound a bundle still opens by double-clicking index.html, which
+// is the common case. Above it, index.html points at the co-bundled media/
+// file and the bundle must be served — which is exactly what the
+// start-server.command / .bat / .py scripts shipped in every export are for,
+// and what README.txt already documents.
+//
+// Matched to PIECE_MEDIA_INLINE_MAX_BYTES so one number governs "too big to
+// inline" everywhere. 4MB of binary is ~5.3MB of base64.
+const PIECE_MEDIA_EXPORT_INLINE_MAX_BYTES = PIECE_MEDIA_INLINE_MAX_BYTES;
 
 function piece_media_should_skip_inlining(array $asset, bool $allowLargeInline = false): bool
 {
     $size = strlen((string) ($asset['data'] ?? ''));
     if ($allowLargeInline) {
+        // Deliberately size-only: unlike the live-render path below, an export
+        // may inline a SMALL 3D model, because that is what keeps a modest
+        // piece working from file://. Size is the axis that matters here, not
+        // media type.
         return $size > PIECE_MEDIA_EXPORT_INLINE_MAX_BYTES;
     }
 
@@ -5537,6 +5553,13 @@ function piece_export_build_manifest(array $piece, array $version, array $option
     $mediaMap = piece_build_media_manifest([$htmlCode, $cssCode, $jsCode], true);
     $mediaFiles = [];
     foreach ($mediaMap as $ref => $mediaEntry) {
+        // An inlined asset is already inside the document as a data: URI, and
+        // nothing references its media/ path — writing it too shipped every
+        // asset twice. For piece 123 that was 12MB of dead weight in a 20MB
+        // archive. Only assets the document actually points at get a file.
+        if ((string) ($mediaEntry['data_url'] ?? '') !== '') {
+            continue;
+        }
         $asset = piece_export_resolve_media_ref($ref);
         $mediaFiles[] = [
             'zip_path' => (string) $mediaEntry['path'],

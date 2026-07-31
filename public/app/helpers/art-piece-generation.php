@@ -573,6 +573,7 @@ function art_piece_generation_system_prompt(string $engine): string
             "The runtime provides AFRAME globally. Do NOT use import statements.",
             "The JS must assign its setup function to `window.sketch` like this: `window.sketch = ({ AFRAME, scene, startFrame }) => { /* optional event handlers or generated entities */ };`.",
             "Use declarative infinite A-Frame animations with `animation` / `animation__name` attributes whenever possible. Animations MUST be infinite, looping, alternating, or continuously updated by startFrame().",
+            "CRITICAL: `easing` must be an anime.js easing name — `linear`, or `easeIn`/`easeOut`/`easeInOut` followed by `Quad`, `Cubic`, `Quart`, `Quint`, `Sine`, `Expo`, `Circ`, `Back`, `Elastic`, or `Bounce` (e.g. `easeInOutQuad`, `easeOutElastic`). CSS easing names such as `ease-in-out`, `ease-in`, or `ease` DO NOT EXIST in A-Frame and throw `c.easing is not a function` at runtime, leaving the scene empty.",
             "For interaction, use A-Frame event listeners on generated entities, such as `entity.addEventListener('click', ...)`, `mouseenter`, `mouseleave`, or cursor/raycaster events. Include an `<a-camera>` with an `<a-cursor>` when click/hover interaction matters.",
             "CRITICAL: If you author any camera entity (`<a-camera>` or `<a-entity camera>`), it MUST include `look-controls=\"magicWindowTrackingEnabled: false\"` with look-controls left enabled — NEVER set `enabled: false` on look-controls, because that removes all mouse/touch movement for visitors. If the piece needs no click/hover interaction, omit the camera entirely so the default camera (with controls) is used.",
             "Do NOT request camera, microphone, webcam, device sensors, XR sessions, remote assets, networking, storage, parent/top window access, or page navigation.",
@@ -1343,6 +1344,7 @@ function art_piece_preflight_document(string $engine, ?string $html, ?string $cs
             }
         }
         validate_aframe_media_references($html);
+        validate_aframe_animation_easings($html . "\n" . $js);
         if (preg_match('/(?:#scene|a-scene|canvas|\.a-canvas)\s*\{[^}]*\bdisplay\s*:\s*none\b/i', $css)) {
             throw new RuntimeException('CSS cannot hide the A-Frame scene or canvas (display: none is forbidden).');
         }
@@ -1467,6 +1469,64 @@ function validate_literal_media_call_urls(string $code, string $pattern, string 
             throw new RuntimeException("{$label} may only load same-origin CMS media paths such as /image/2, /media/..., or /api/media-assets/2.");
         }
     }
+}
+
+/**
+ * Every easing name A-Frame's animation component accepts.
+ *
+ * A-Frame delegates to anime.js, which looks the name up in a table and calls
+ * the result. An unknown name yields undefined, so the tween throws
+ * "c.easing is not a function" at entity init — the scene renders its sky and
+ * nothing else, which also produces a flat-coloured thumbnail. Models reach for
+ * the CSS spellings (`ease-in-out`, `ease-in`) because that is what animation
+ * usually means on the web, so this is worth catching before it ships.
+ *
+ * @return string[]
+ */
+function aframe_supported_easings(): array
+{
+    static $easings = null;
+    if ($easings !== null) {
+        return $easings;
+    }
+
+    $easings = ['linear'];
+    foreach (['Quad', 'Cubic', 'Quart', 'Quint', 'Sine', 'Expo', 'Circ', 'Back', 'Elastic', 'Bounce'] as $curve) {
+        foreach (['easeIn', 'easeOut', 'easeInOut'] as $direction) {
+            $easings[] = $direction . $curve;
+        }
+    }
+
+    return $easings;
+}
+
+/**
+ * Rejects `easing:` values A-Frame cannot resolve, naming the offender so one
+ * repair attempt can fix it.
+ */
+function validate_aframe_animation_easings(string $markup): void
+{
+    if (preg_match_all('/\beasing\s*:\s*([A-Za-z0-9_-]+)/i', $markup, $matches) === 0) {
+        return;
+    }
+
+    $supported = aframe_supported_easings();
+    $lookup = array_change_key_case(array_flip($supported), CASE_LOWER);
+
+    $invalid = [];
+    foreach ($matches[1] as $easing) {
+        if (!array_key_exists(strtolower($easing), $lookup)) {
+            $invalid[$easing] = true;
+        }
+    }
+    if ($invalid === []) {
+        return;
+    }
+
+    throw new RuntimeException(
+        'A-Frame animation easing is not supported: ' . implode(', ', array_keys($invalid))
+        . '. Use an anime.js easing name such as easeInOutQuad, easeOutElastic, or linear — CSS names like ease-in-out do not exist here.'
+    );
 }
 
 function validate_aframe_media_references(string $html): void

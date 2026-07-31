@@ -389,7 +389,7 @@ class SiteIdentityAdminController
             [$profile, $apiKey] = self::loadProfileAndKey($profileId);
             $persona = self::findPersonaById($personaId);
 
-            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey);
+            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: \App\Lib\Ai\AiProviderClient::CODE_GENERATION_TIMEOUT_SECONDS);
 
             $systemPrompt = site_theme_generation_system_prompt();
             if ($persona) {
@@ -491,7 +491,7 @@ class SiteIdentityAdminController
             [$profile, $apiKey] = self::loadProfileAndKey($profileId);
             $persona = self::findPersonaById($personaId);
 
-            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: 180.0);
+            $aiClient = new \App\Lib\Ai\AiProviderClient($profile['vendor'], $profile['model'], $profile['endpoint_kind'], $apiKey, timeoutOverride: \App\Lib\Ai\AiProviderClient::CODE_GENERATION_TIMEOUT_SECONDS);
 
             $systemPrompt = site_theme_refine_system_prompt();
             if ($persona) {

@@ -6,6 +6,101 @@
      sessions (current month). When archiving, always carry OPEN /
      REVIEW REQUIRED items forward into this file. -->
 
+## 2026-07-30 — Three field defects: generation timeout, cyan thumbnails, unusable exports
+
+### Context
+Three problems surfaced in real use after the release branch was cut. The
+owner's first question was whether the branch caused them. **It did not**, and
+that was established before anything was touched: the 120 s AI timeout dates
+from `8c6da47` (2026-06-21), confirmed an ancestor of the branch base; the A-4
+diff touches neither the timeout, `max_tokens`, the `thinking` param, nor the
+request body; and a cURL timeout raises `GuzzleException`, caught *before* the
+truncation retry is reachable, so A-4 structurally cannot fire on that path.
+
+### 1. Generation timed out where refine succeeded
+`generate()` and `themeGenerate()` passed **no** `timeoutOverride`, running at
+the 120 s default, while `generateRegenerate()`, `refineAi()` and the theme
+refine all carried 180 s. The parameter's own docblock records that refine got
+180 s from "real timing data" — the two paths that build a complete piece from
+nothing were never given the same allowance. A slow reasoning model
+(Minimax M3) plus opencode's `max_tokens: 16384` plus a gateway that buffers
+rather than streams exceeds 120 s; Mistral Vibe finishes inside it. That is the
+whole reported asymmetry.
+
+All five long-running call sites now share one named constant,
+`AiProviderClient::CODE_GENERATION_TIMEOUT_SECONDS`, so the policy is visible
+in one place instead of four loose literals. `aiProcessText()` and
+`aiDescribeImage()` keep the default — short requests, never implicated.
+`max_tokens`, `thinking` and the client default are unchanged.
+
+### 2. Blank cyan thumbnails — the same root cause as the `c.easing` TypeError
+Proven from stored data, not inferred:
+
+- Piece 120 has **six** versions containing `easing: ease-in-out`, the CSS
+  spelling. A-Frame delegates to anime.js, whose lookup returns `undefined`,
+  so the tween throws `c.easing is not a function` during entity init.
+- Its stored thumbnail is **100 % one colour, `#24caff`** — A-Frame's default
+  sky. The scene drew its sky, the animation threw, nothing else appeared.
+- Every Mistral version checked uses valid names.
+
+Two independent defects compounded, both fixed:
+
+- **Nothing validated `easing`.** Added `validate_aframe_animation_easings()`,
+  wired into the A-Frame document preflight, plus a prompt rule naming the
+  anime.js vocabulary. Run against the 20 most recent stored A-Frame versions
+  it rejects exactly the 6 known-bad and accepts the other 14 — no false
+  positives on real data. Closes I-13.
+- **The capture's blank-frame guard was dark-only.** `flatLowInfo` already
+  computed uniformity but then ANDed `nonDarkPixelRatio <= 0.01`, so a flat
+  *bright* frame passed every check and was stored. Uniformity is the signal;
+  brightness is not. Flagged frames now route into the existing
+  `captureStableFrame` retry, and if still flat after five samples the capture
+  **fails with a message** rather than silently storing a wrong thumbnail.
+
+`three-runtime-consistency.php` pinned the dark-only clause as literal source
+text — the test encoded the defect. Replaced with an `assert_not_contains` and
+the reasoning, so it now pins the fix.
+
+### 3. Downloaded exports were unloadable
+Measured from the real export of piece 123: `index.html` was **17.77 MB**,
+because a 12 MB GLB was inlined as a **16.2 MB base64 data URI**. The same
+model also shipped as `media/media-210.glb` — **referenced zero times**. The
+piece's own code is 649 B of HTML and 2.7 KB of JS, so the weight was one
+asset, not element count.
+
+The 64 MB export inline ceiling was deliberate and documented: `file://` blocks
+fetching relative files, so exports inlined models "despite the size". Sound
+reasoning, but unbounded — past a few MB the document is too large to parse, so
+the piece failed either way, just more confusingly. The ceiling is now
+`PIECE_MEDIA_INLINE_MAX_BYTES` (4 MB), matching the live-render path, and
+inlined assets are no longer also written as files.
+
+Deliberately size-only, not type-based: an export may still inline a **small**
+GLB, which is what keeps a modest piece opening by double-click. The trade is
+explicit — a piece with a large asset now needs the `start-server` scripts that
+already ship in every export and that `README.txt` already documents.
+
+Piece 123: `index.html` **17.77 → 1.60 MB**, ZIP 19.2 → 14.1 MB, extracted
+50 → 34 MB, GLB present exactly once and referenced from
+`<a-asset-item src="media/media-210.glb">`, small PNG/WebP/AVIF still inlined.
+
+### Verification
+- `scripts/run-tests.sh` — **15 suites, 0 failed**. `art-piece-generation`
+  162 → **167**; `three-runtime-consistency` 148.
+- Easing validator against 20 real stored versions: 6 rejected, 14 accepted,
+  matching the known-bad set exactly.
+- Capture guard against synthetic frames: flat cyan, white and black caught;
+  varied artwork and a subtle gradient not. Mutation-tested — restoring the
+  dark-only clause lets flat cyan through again.
+- Export re-downloaded and measured end to end.
+- Removing the preflight wiring fails a test.
+
+### Not repaired
+Piece 120's six stored versions still contain the invalid easing. Validation
+prevents new ones; it does not rewrite existing rows. Regenerating or refining
+that piece produces a valid version, and its thumbnail will then capture real
+content rather than sky.
+
 ## 2026-07-29 — One verified live-database local launcher
 
 ### Decision (owner-approved)

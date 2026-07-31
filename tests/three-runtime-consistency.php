@@ -841,7 +841,13 @@ test('shared capture module combines stricter readiness with stable-frame accept
     assert_contains($captureModule, 'var flatLowInfo = averageAlpha >= 0.98');
     assert_contains($captureModule, '&& lumaRange <= 6');
     assert_contains($captureModule, '&& lumaStdDev <= 1.5');
-    assert_contains($captureModule, '&& nonDarkPixelRatio <= 0.01;');
+    // flatLowInfo must NOT be restricted to dark frames. It was, and an
+    // A-Frame scene whose entities failed to initialise captured as flat
+    // #24caff sky: uniform, but bright, so every blank check passed and the
+    // sky was stored as the thumbnail (observed on piece 120). Uniformity is
+    // the signal; brightness is not.
+    assert_not_contains($captureModule, '&& nonDarkPixelRatio <= 0.01;');
+    assert_contains($captureModule, '&& lumaStdDev <= 1.5;');
     assert_contains($captureModule, '|| flatLowInfo;');
     assert_contains($captureModule, 'flatLowInfo: flatLowInfo,');
     assert_contains($captureModule, 'Piece kept producing blank or near-blank frames instead of a usable thumbnail.');

@@ -230,6 +230,17 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   - Rewrite `cms-media:` references through a resolver
     (`piece_export_rewrite_media_refs()`) so the download carries its own
     images ([§3.3.2](#s3-3-2)).
+- **Logic — how big an asset may be embedded:** Embedding exists because a
+  bundle opened from `file://` cannot fetch even a co-bundled neighbour, so a
+  data URI is the only thing that loads. That is bounded rather than absolute:
+  past a few megabytes the document itself becomes too large for the browser to
+  parse, and the piece fails either way. Assets under the bound are embedded and
+  the bundle opens by double-clicking; larger ones are written as files and
+  referenced, which means that bundle must be served — the `start-server`
+  scripts shipped in every export exist for exactly that. An asset is embedded
+  **or** written, never both.
+  - The bound is on size, not on media type: a small 3D model is still
+    embedded, because that is what keeps a modest piece working offline.
 - **Logic — the module-syntax guard:** The bundled libraries ship as ES
   modules but have to run as plain scripts, so the conversion is checked
   rather than assumed:

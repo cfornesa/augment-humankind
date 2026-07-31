@@ -158,7 +158,6 @@ deleted like anything else.
 | Cache export documents | New cache infrastructure; correctness needs media + vendor identity in the key | [§3.3](algorithms/ArtPieces.md#s3-3) | Blocked (→ [I-10](#i-10)) |
 | Reactions write path (posts only) | New user-facing feature | Owner report 2026-07-29 | Blocked (→ [I-12](#i-12)) |
 | Extend reactions to pieces, exhibits and collections | Schema — the `reactions.post_id` FK is hard-bound to `posts` | Owner report 2026-07-29 | Blocked — depends on [I-12](#i-12) |
-| Constrain A-Frame `easing` in prompt and preflight | Changes the generation accept/reject verdict | [§3.1](algorithms/ArtPieces.md#s3-1) | Blocked (→ [I-13](#i-13)) |
 
 Any schema item that is later unblocked must ship **both** ways: a dated file
 in `docs/migrations/` as the record, and a probe-guarded step in
@@ -624,34 +623,6 @@ Planning subsection.
 - **Verify:** react, un-react, re-react as one user; confirm one row and a
   correct count; confirm a second user's reaction is independent; confirm the
   admin list shows them and delete works.
-
-<a id="i-13"></a>
-#### I-13 — Constrain A-Frame `easing` in the prompt and preflight
-
-- **Covers:** [§3.1](algorithms/ArtPieces.md#s3-1), owner report 2026-07-29 ·
-  **Boundary:** changes the generation accept/reject verdict ·
-  **Status:** Blocked — needs the constraint lifted
-- **Observed failure:** a generated A-Frame piece died at runtime with
-  `TypeError: c.easing is not a function`, thrown inside anime.js's tween step
-  — the easing name was not present in its map, so the lookup returned a
-  non-function.
-- **Cause:** [line 575](public/app/helpers/art-piece-generation.php:575) tells
-  the model to use `animation` / `animation__name` attributes, but **nothing
-  constrains the `easing` value** and no preflight validates it. A CSS-style
-  value such as `ease-in-out` is accepted by the pipeline and only fails in the
-  browser.
-- **Steps:**
-  1. Enumerate the easing names the vendored A-Frame build actually accepts and
-     name them explicitly in the A-Frame rules near `:575`.
-  2. Add a preflight check rejecting any `easing:` value outside that set.
-  3. Include the offending value in the failure message so the repair prompt
-     can fix it in one attempt.
-- **Must not:** be folded into the verdict-neutral failure collection already
-  shipped. That work was safe *because* it changed no verdict; this one changes
-  verdicts deliberately and needs its own sign-off and its own tests.
-- **Verify:** a piece using a valid easing still passes; one using
-  `ease-in-out` is now rejected with a message naming it; all existing
-  `tests/art-piece-generation.php` assertions still pass.
 
 ### Decisions Planning
 

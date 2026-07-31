@@ -12,6 +12,23 @@ use Throwable;
 
 class AiProviderClient
 {
+    /**
+     * Timeout for a request that writes a whole piece or theme, rather than a
+     * sentence or an alt-text line.
+     *
+     * The 120s default suits the short calls (text improvement, image
+     * description). Code generation and repair are a different weight class:
+     * a slow reasoning model producing up to 16384 tokens against a gateway
+     * that buffers rather than streams can exceed 120s with zero bytes
+     * received, which surfaces as `cURL error 28` and looks like an outage.
+     *
+     * Refine and regenerate already carried 180s from real timing data; the
+     * two *generation* paths were left at 120s despite building a complete
+     * piece from nothing, so they timed out first on the slowest models. One
+     * named value now covers all four rather than four loose literals.
+     */
+    public const CODE_GENERATION_TIMEOUT_SECONDS = 180.0;
+
     private string $vendor;
     private string $model;
     private ?string $endpointKind;
