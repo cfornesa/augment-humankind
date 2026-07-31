@@ -22,11 +22,22 @@
   // offline path, not the default one.
   function needsRegistry() {
     try {
-      return root.location && root.location.protocol === 'file:';
+      if (root.location && root.location.protocol === 'file:') return true;
+      // A srcdoc iframe — how the immersive room mounts a piece — reports
+      // "about:" as its protocol while inheriting the parent's base URL and,
+      // with it, the parent's inability to fetch a neighbouring file. Asking
+      // the protocol alone says "served" and the assets then fail exactly as
+      // they did before any of this existed. baseURI is the honest signal.
+      var base = root.document && root.document.baseURI;
+      return typeof base === 'string' && base.indexOf('file:') === 0;
     } catch (error) {
       return false;
     }
   }
+
+  // Shared so every consumer agrees on what "offline" means. sonic-controller
+  // asks this before choosing its hand-tracking route.
+  root.creatrBundleIsOffline = needsRegistry;
 
   // A request may name the asset as it was written in the markup
   // ("media/x.glb"), or fully resolved by the browser

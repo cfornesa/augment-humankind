@@ -291,6 +291,50 @@ function piece_export_asset_replacement(array $asset, string $fallback): string
     return $path !== '' ? $path : $fallback;
 }
 
+/**
+ * The <script> tags that make a bundle's assets reachable offline.
+ *
+ * Both export documents need these — the regular piece page and the immersive
+ * room — and the first version of this lived inline in one of them, so the
+ * immersive download shipped the registry files and never loaded them: the
+ * model failed with the same CORS error the registry exists to prevent. One
+ * implementation, called from both.
+ *
+ * Order matters. The data scripts populate window.__CREATR_MEDIA__, and
+ * media-registry.js reads it when it installs the fetch/XHR interception, so it
+ * must come after them and before anything that requests an asset.
+ */
+function piece_export_media_registry_tags(array $mediaMap, array $version): string
+{
+    $tags = '';
+    foreach ($mediaMap as $mediaEntry) {
+        if ((string) ($mediaEntry['data_url'] ?? '') !== '') {
+            continue; // embedded already; nothing to register
+        }
+        $registryPath = (string) ($mediaEntry['path'] ?? '');
+        if ($registryPath === '') {
+            continue;
+        }
+        $tags .= '<script src="'
+            . htmlspecialchars($registryPath . '.js', ENT_QUOTES | ENT_HTML5, 'UTF-8')
+            . '"></script>' . "\n";
+    }
+
+    // The MediaPipe binaries register the same way when this piece can use the
+    // camera, so hand tracking can reach them offline.
+    if (piece_export_version_has_hand_tracking($version)) {
+        foreach ([
+            'runtime/mediapipe-hands/vision_wasm_internal.js',
+            'runtime/mediapipe-hands/vision_wasm_internal.wasm',
+            'runtime/mediapipe-hands/hand_landmarker.task',
+        ] as $handAsset) {
+            $tags .= '<script src="' . $handAsset . '.js"></script>' . "\n";
+        }
+    }
+
+    return $tags . '<script src="runtime/media-registry.js"></script>' . "\n";
+}
+
 function piece_export_document(array $piece, array $version, array $options = []): string
 {
     $title = htmlspecialchars((string) ($piece['title'] ?? 'Art piece'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -389,44 +433,9 @@ function piece_export_document(array $piece, array $version, array $options = []
         ? '<script src="runtime/aframe-model-runtime.js"></script>'
         : '';
 
-    // Assets too large to embed ship as classic scripts that register their
-    // own bytes, because a bundle opened from file:// can load
-    // <script src="..."> but cannot fetch() even a neighbouring file. Without
-    // this a large model is simply absent offline — which is the whole reason
-    // embedding existed. The registry keeps the double-click case working
-    // while leaving index.html small enough to read and edit.
-    $mediaRegistryTags = '';
-    if ($runtimeMode === 'bundle') {
-        foreach ($mediaMap as $mediaEntry) {
-            if ((string) ($mediaEntry['data_url'] ?? '') !== '') {
-                continue; // embedded already; nothing to register
-            }
-            $registryPath = (string) ($mediaEntry['path'] ?? '');
-            if ($registryPath === '') {
-                continue;
-            }
-            $mediaRegistryTags .= '<script src="'
-                . htmlspecialchars($registryPath . '.js', ENT_QUOTES | ENT_HTML5, 'UTF-8')
-                . '"></script>' . "\n";
-        }
-
-        // The MediaPipe binaries register the same way when this piece can use
-        // the camera, so hand tracking can reach them offline.
-        if (piece_export_version_has_hand_tracking($version)) {
-            foreach ([
-                'runtime/mediapipe-hands/vision_wasm_internal.js',
-                'runtime/mediapipe-hands/vision_wasm_internal.wasm',
-                'runtime/mediapipe-hands/hand_landmarker.task',
-            ] as $handAsset) {
-                $mediaRegistryTags .= '<script src="' . $handAsset . '.js"></script>' . "\n";
-            }
-        }
-
-        // Loaded after the registry data it reads, and before anything that
-        // requests an asset: it installs the fetch/XHR interception those
-        // requests depend on.
-        $mediaRegistryTags .= '<script src="runtime/media-registry.js"></script>' . "\n";
-    }
+    $mediaRegistryTags = $runtimeMode === 'bundle'
+        ? piece_export_media_registry_tags($mediaMap, $version)
+        : '';
 
     return <<<HTML
 <!DOCTYPE html>
@@ -1886,6 +1895,10 @@ function piece_export_immersive_document(array $piece, array $version, array $op
         'fullscreen_onclick' => null,
     ]);
 
+    // This document is always a bundle, so it always needs the offline
+    // registry — the same tags the regular export emits.
+    $mediaRegistryTags = piece_export_media_registry_tags($mediaMap, $version);
+
     return <<<HTML
 <!DOCTYPE html>
 <html lang="en">
@@ -1917,7 +1930,7 @@ window.addEventListener('unhandledrejection',event=>{const r=event.reason;const 
 <script>
 {$downloadBridgeScript}
 </script>
-<script src="runtime/three/three.global.js"></script>
+{$mediaRegistryTags}<script src="runtime/three/three.global.js"></script>
 <script src="runtime/three/GLTFLoader.global.js"></script>
 <script src="runtime/three/OrbitControls.global.js"></script>
 <script src="runtime/three-device-orientation-controls.global.js"></script>
@@ -6422,6 +6435,14 @@ function piece_export_immersive_runtime_files(string $engine, bool $handTracking
             'data' => piece_export_runtime_source_file('assets/js/aframe-model-runtime.js'),
         ];
     }
+
+    // Same reason as the regular export: every bundle needs offline asset
+    // delivery, and the immersive room is always a bundle.
+    $runtimeFiles[] = [
+        'source_path' => $publicRoot . '/assets/js/media-registry.js',
+        'zip_path' => 'runtime/media-registry.js',
+        'data' => piece_export_runtime_source_file('assets/js/media-registry.js'),
+    ];
 
     foreach ($runtimeFiles as $runtimeFile) {
         if (isset($runtimeFile['source_path']) && !is_file($runtimeFile['source_path'])) {

@@ -474,9 +474,16 @@
       // its loader, and the model arrive through the media registry as Blob
       // URLs. Every branch below is gated on file:, so a served page (live
       // site, immersive gallery, start-server) keeps the exact path it had.
+      // Ask media-registry.js, so "offline" means the same thing here as it
+      // does for the asset transport. It also knows that a srcdoc iframe (the
+      // immersive room) reports "about:" while still being unable to fetch a
+      // neighbour. Fall back to the protocol when the piece ships without the
+      // registry runtime at all.
       var offlineBundle = false;
       try {
-        offlineBundle = global.location && global.location.protocol === 'file:';
+        offlineBundle = typeof global.creatrBundleIsOffline === 'function'
+          ? global.creatrBundleIsOffline()
+          : !!(global.location && global.location.protocol === 'file:');
       } catch (_protocolError) {}
 
       function bundledBlobUrl(path) {

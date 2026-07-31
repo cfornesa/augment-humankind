@@ -145,7 +145,11 @@ test('a served export still uses the module, and only a bundle gets the classic 
 
     $sonic = file_get_contents(__DIR__ . '/../public/assets/js/sonic-controller.js');
     // Every offline branch hangs off this one flag.
-    assert_contains($sonic, "offlineBundle = global.location && global.location.protocol === 'file:'");
+    assert_contains($sonic, 'global.creatrBundleIsOffline()');
+    // A srcdoc iframe (the immersive room) reports "about:" but still cannot
+    // fetch a neighbour, so the protocol alone is the wrong question.
+    $registry = file_get_contents(__DIR__ . '/../public/assets/js/media-registry.js');
+    assert_contains($registry, "base.indexOf('file:') === 0");
     assert_contains($sonic, 'if (!offlineBundle) return await import(visionSrc);');
     assert_contains($sonic, 'if (!offlineBundle) return await vision.FilesetResolver.forVisionTasks(wasmDir);');
 });
@@ -163,6 +167,39 @@ test('the export README blames the module loader, not the camera', function () {
     $render = file_get_contents(__DIR__ . '/../public/app/helpers/piece-render.php');
     assert_not_contains($render, 'permanently block camera access for a raw local file');
     assert_contains($render, 'Your camera is not the problem');
+});
+
+test('every export document emits the offline registry, not just the regular one', function () {
+    // The first version of this built the tags inline in piece_export_document,
+    // so the immersive download shipped the registry files and never loaded
+    // them — the model failed with the very CORS error the registry exists to
+    // prevent. Both builders must go through the one shared helper.
+    $render = file_get_contents(__DIR__ . '/../public/app/helpers/piece-render.php');
+
+    assert_same(
+        2,
+        substr_count($render, 'piece_export_media_registry_tags($mediaMap, $version)'),
+        'both the regular and immersive documents build registry tags'
+    );
+    // One implementation, so the ordering rule cannot drift between surfaces.
+    assert_same(
+        1,
+        substr_count($render, "return \$tags . '<script src=\"runtime/media-registry.js\"></script>'"),
+        'a single place emits the runtime tag'
+    );
+    // Both documents interpolate them.
+    assert_same(2, substr_count($render, '{$mediaRegistryTags}'), 'both documents emit the tags');
+});
+
+test('every bundle ships the registry runtime it references', function () {
+    // A tag pointing at a file the ZIP does not contain is a 404 offline, which
+    // reads exactly like the bug it was meant to fix.
+    $render = file_get_contents(__DIR__ . '/../public/app/helpers/piece-render.php');
+    assert_same(
+        2,
+        substr_count($render, "'zip_path' => 'runtime/media-registry.js',"),
+        'the regular and immersive runtime file lists both ship media-registry.js'
+    );
 });
 
 echo "\n{$passed} passed, {$failed} failed\n";
