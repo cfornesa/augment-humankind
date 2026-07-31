@@ -2331,9 +2331,13 @@ function piece_export_inline_runtime_markup(string $engine): string
         return '';
     }
 
+    // No runtime tag here: the bundle document already emits
+    // runtime/aframe-model-runtime.js in <head>, under identical conditions and
+    // ahead of <a-assets>, which is the ordering the media registry needs.
+    // Loading it a second time re-evaluates the IIFE and discards its decoded
+    // Blob cache, re-decoding every registered asset from base64.
     $runtimeTag = '';
     if ($engine === 'aframe') {
-        $runtimeTag = '<script src="runtime/aframe-model-runtime.js"></script>' . "\n";
         $source .= "\nif (window.AFRAME && window.AFRAME.components['wasd-controls']) {\n"
             . "  const proto = window.AFRAME.components['wasd-controls'].Component.prototype;\n"
             . "  const origKeyDown = proto.onKeyDown;\n"

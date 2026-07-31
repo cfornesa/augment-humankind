@@ -21,18 +21,42 @@
     }
   }
 
+  // A request may name the asset as it was written in the markup
+  // ("media/x.glb"), or fully resolved by the browser
+  // ("file:///Users/.../a%20folder/media/x.glb"). The registry is keyed on the
+  // bundle-relative path, so accept either and decode percent-escapes — a
+  // bundle sitting in a folder with a space in its name is ordinary, not an
+  // edge case.
+  function registryKeyFor(source, registry) {
+    var cut = source.search(/[?#]/);
+    var path = cut >= 0 ? source.slice(0, cut) : source;
+    path = path.replace(/^\.\//, '');
+    if (registry[path]) return path;
+
+    var decoded = path;
+    try {
+      decoded = decodeURIComponent(path);
+    } catch (error) {
+      // Leave it as-is: a malformed escape is not worth failing the lookup for.
+    }
+    if (registry[decoded]) return decoded;
+
+    for (var key in registry) {
+      if (!Object.prototype.hasOwnProperty.call(registry, key)) continue;
+      var suffix = '/' + key;
+      if (decoded.length > suffix.length && decoded.slice(-suffix.length) === suffix) return key;
+    }
+    return '';
+  }
+
   function registeredBlobUrl(source, force) {
     if (!source) return '';
     if (!force && !needsRegistry()) return '';
     var registry = root.__CREATR_MEDIA__;
     if (!registry) return '';
 
-    // Attribute values may carry a query or hash; the registry is keyed on the
-    // bare bundle path.
-    var cut = source.search(/[?#]/);
-    var key = cut >= 0 ? source.slice(0, cut) : source;
-    key = key.replace(/^\.\//, '');
-    var entry = registry[key];
+    var key = registryKeyFor(source, registry);
+    var entry = key ? registry[key] : null;
     if (!entry || !entry.base64) return '';
     if (blobUrls[key]) return blobUrls[key];
 
@@ -48,6 +72,48 @@
   }
 
   root.creatrResolveBundledMedia = registeredBlobUrl;
+
+  // Rewriting src attributes is not enough on its own. A-Frame's <a-asset-item>
+  // starts its request from connectedCallback, synchronously, while the parser
+  // is still building <a-assets> — before any observer callback (a microtask)
+  // could run, and before the scene exists to be watched. So intercept one
+  // level lower, where every consumer meets the network: whoever asks for a
+  // registered path gets the in-memory copy, whether that is A-Frame's asset
+  // system, THREE's GLTFLoader, or the piece's own code.
+  //
+  // Only on file:, and only for paths actually in the registry — every other
+  // request goes to the real implementation untouched.
+  function installRegistryTransport() {
+    if (root.__creatrMediaTransportPatched) return;
+    if (!needsRegistry() || !root.__CREATR_MEDIA__) return;
+    root.__creatrMediaTransportPatched = true;
+
+    if (typeof root.fetch === 'function') {
+      var nativeFetch = root.fetch;
+      root.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        var blob = url ? registeredBlobUrl(url) : '';
+        if (blob) return nativeFetch.call(root, blob, init);
+        return nativeFetch.apply(root, arguments);
+      };
+    }
+
+    var XHR = root.XMLHttpRequest;
+    if (XHR && XHR.prototype && typeof XHR.prototype.open === 'function') {
+      var nativeOpen = XHR.prototype.open;
+      XHR.prototype.open = function (method, url) {
+        var blob = typeof url === 'string' ? registeredBlobUrl(url) : '';
+        if (blob) {
+          var args = Array.prototype.slice.call(arguments);
+          args[1] = blob;
+          return nativeOpen.apply(this, args);
+        }
+        return nativeOpen.apply(this, arguments);
+      };
+    }
+  }
+
+  installRegistryTransport();
 
   function install(scene, options) {
     if (!scene || scene.__creatrAFrameModelRuntimeInstalled) return;

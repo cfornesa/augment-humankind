@@ -234,13 +234,41 @@ and the [library inventory](../ALGORITHMS.md#libraries).*
   bundle opened from `file://` cannot fetch even a co-bundled neighbour, so a
   data URI is the only thing that loads. That is bounded rather than absolute:
   past a few megabytes the document itself becomes too large for the browser to
-  parse, and the piece fails either way. Assets under the bound are embedded and
-  the bundle opens by double-clicking; larger ones are written as files and
-  referenced, which means that bundle must be served — the `start-server`
-  scripts shipped in every export exist for exactly that. An asset is embedded
-  **or** written, never both.
+  parse, and the piece fails either way. Assets under the bound are embedded
+  directly in `index.html`; larger ones take a different route (below). An
+  asset is embedded **or** written, never both.
   - The bound is on size, not on media type: a small 3D model is still
     embedded, because that is what keeps a modest piece working offline.
+- **Logic — how a large asset still loads offline:** The restriction is on
+  `fetch`/XHR, not on loading. A `file://` page cannot fetch a neighbour, but
+  it *can* load `<script src="…">` — which is how A-Frame, Tone.js and the
+  piece's own scripts already load offline. So a large asset ships twice, each
+  copy with a distinct job:
+  - `media/{kind}-{id}.{ext}` — the real file. Used when the bundle is served,
+    where the browser streams and caches it, and the file a person replaces to
+    make the piece their own.
+  - `media/{kind}-{id}.{ext}.js` (`piece_export_media_registry_script()`) — a
+    classic script registering the same bytes as base64 on
+    `window.__CREATR_MEDIA__`. Emitted **before** the model runtime, which is
+    itself before `<a-assets>`.
+  - `aframe-model-runtime.js` then patches `fetch` and `XMLHttpRequest.open`
+    so any request for a registered path is answered from memory via a Blob
+    URL. The interception is at the transport, not at the `src` attribute,
+    because `<a-asset-item>` issues its request from `connectedCallback` —
+    synchronously, while the parser is still inside `<a-assets>`, before any
+    observer callback (a microtask) could rewrite anything.
+  - Gated on `location.protocol === 'file:'`, so a served bundle is untouched
+    and uses the real file. Recovery may use the registry either way, since a
+    fallback that cannot fall back is not one.
+  - Consequence: bundles open by double-clicking regardless of asset size. The
+    `start-server` scripts remain for anyone who wants a served origin, but are
+    no longer required. Lookup accepts the markup-relative path or a fully
+    resolved absolute URL, percent-escapes decoded — a folder name containing
+    a space is ordinary, not an edge case. Each asset is decoded once and its
+    Blob URL cached, which is why the runtime must not be loaded twice.
+  - Cost: the archive carries the asset twice, roughly 2.3× its raw size once
+    base64 expansion is counted. `README.txt` states that anyone publishing
+    rather than browsing offline can delete the `.js` copies.
 - **Logic — the module-syntax guard:** The bundled libraries ship as ES
   modules but have to run as plain scripts, so the conversion is checked
   rather than assumed:

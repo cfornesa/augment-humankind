@@ -31,9 +31,21 @@ Large assets now ship **twice, with distinct jobs**:
 - `media/<name>.<ext>.js` — a classic script registering the same bytes as
   base64 on `window.__CREATR_MEDIA__`. Used only when the protocol is `file:`.
 
-`aframe-model-runtime.js` resolves a registered path to a Blob URL **before**
-A-Frame loads it, so the normal path succeeds rather than failing into
-recovery. The gate is `location.protocol === 'file:'`: served pages use the
+`aframe-model-runtime.js` patches `fetch` and `XMLHttpRequest.open` so any
+request for a registered path is answered from memory, and the normal path
+succeeds rather than failing into recovery.
+
+**Why the transport and not the `src` attribute.** The first cut rewrote
+attributes and was still wrong, which the owner's second report showed
+precisely: the model *appeared* — recovery caught it — but Chrome still logged
+a CORS failure for `media/media-210.glb`, and that failure raised the error
+overlay across the finished piece. `<a-asset-item>` issues its request from
+`connectedCallback`, synchronously, while the parser is still inside
+`<a-assets>`: before the scene exists to be watched, and before any observer
+callback (a microtask) could rewrite anything. No attribute-level fix can be
+early enough. Intercepting where every consumer meets the network — A-Frame's
+asset system, THREE's `GLTFLoader`, the piece's own code — has no such
+ordering problem. The gate is `location.protocol === 'file:'`: served pages use the
 real file, which streams and caches and is what an editor would swap. Recovery
 may use the registry regardless, since a fallback that refuses to fall back is
 not one.
@@ -62,10 +74,33 @@ unaffected.
   `import`/`export` substrings, so the module-syntax guard is unaffected.
 - `scripts/run-tests.sh` — 15 suites, 0 failed.
 
+Two supporting fixes came out of the same report: the runtime was emitted
+twice (head *and* inline-runtime block, under identical conditions), which
+re-evaluated the IIFE and discarded its decoded-Blob cache, re-decoding 12 MB
+of base64; and lookup now accepts a fully resolved absolute URL with
+percent-escapes decoded, since the failing URL was
+`.../beating-heart%20(2)/media/media-210.glb` — a folder with a space in its
+name is ordinary, not an edge case.
+
+### Consequence for the stated goal
+Bundles now open by double-clicking whatever their asset size. The
+`start-server` scripts remain for camera-based features, which browsers block
+for `file://` regardless, but they are no longer needed merely to see the
+piece.
+
+### Verification of the transport fix
+`tests/aframe-model-registry.js` — 15 cases, covering decode fidelity,
+single-decode caching, absolute-URL and percent-escape lookup, both directions
+of the protocol gate, and pass-through for unregistered paths. Mutation-tested:
+removing the transport install, dropping the protocol gate, and loosening the
+suffix match to ignore the path separator each fail the suite. `run-tests.sh` —
+16 suites, 0 failed.
+
 ### Not yet confirmed
-**A browser has not opened the regenerated bundle.** The mechanism is verified
-by decode and by protocol simulation, not by observing the model appear. That
-last step is the owner's.
+**A browser has still not opened the regenerated bundle** — the browser tool
+cannot open `file://` URLs. Everything above is proven by decode, by
+simulation, and by mutation, not by observing a clean console. A copy is at
+`~/Downloads/beating-heart-fixed/` for the owner to open.
 
 ## 2026-07-30 — Three field defects: generation timeout, cyan thumbnails, unusable exports
 

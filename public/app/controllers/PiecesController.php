@@ -109,12 +109,14 @@ class PiecesController
         // that predates this feature.
         $requestedVoices = isset($_GET['dl_voices']) ? trim((string) $_GET['dl_voices']) : null;
         $excludeCamera = isset($_GET['dl_camera']) && strtolower(trim((string) $_GET['dl_camera'])) === 'none';
-        // A downloadable ZIP must inline large media (e.g. an uploaded GLB)
-        // as a data: URI so it still loads when opened via file:// — see
-        // piece_media_should_skip_inlining()'s docblock. Raised only for
-        // this one synchronous, single-admin-triggered request; the live
-        // piece/immersive views never take this path and keep the default,
-        // lower-memory-footprint limit.
+        // A downloadable ZIP carries its media with it so the bundle still
+        // works when opened via file://: small assets inline as data: URIs,
+        // and large ones ship as registry scripts — see
+        // piece_media_should_skip_inlining() and
+        // piece_export_media_registry_script(). Either way the whole asset is
+        // base64-encoded in memory here. Raised only for this one synchronous,
+        // single-admin-triggered request; the live piece/immersive views never
+        // take this path and keep the default, lower-memory-footprint limit.
         ini_set('memory_limit', '512M');
         try {
             $bundle = piece_export_bundle($data['piece'], $data['version'], [

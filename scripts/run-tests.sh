@@ -67,6 +67,7 @@ echo "Node suites"
 if command -v node >/dev/null 2>&1; then
   run_suite "sonic-controller-behavior" node tests/sonic-controller-behavior.js
   run_suite "main-js-reorder" node tests/main-js-reorder.js
+  run_suite "aframe-model-registry" node tests/aframe-model-registry.js
 else
   for suite in sonic-controller-behavior main-js-reorder; do
     printf '  ⊘ %-32s SKIPPED: node not found on PATH\n' "$suite"
