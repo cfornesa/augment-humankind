@@ -16,7 +16,13 @@ class PlatformUser
             return null;
         }
 
-        $existing = self::findByEmail($email);
+        $existing = self::findByAccountLink($provider, $providerSubject);
+        if (!$existing) {
+            $existing = self::findByEmail($email);
+        }
+        if (!$existing) {
+            $existing = self::findByUsername(self::usernameFromProfile($provider, $profile));
+        }
         $id = $existing['id'] ?? self::uuid();
         $username = $existing['username'] ?? self::usernameFromProfile($provider, $profile);
 
@@ -61,6 +67,30 @@ class PlatformUser
             return false;
         }
         return db()->query("SELECT * FROM users WHERE role = 'owner' ORDER BY created_at ASC LIMIT 1")->fetch();
+    }
+
+    private static function findByAccountLink(string $provider, string $providerSubject): array|false
+    {
+        if ($providerSubject === '' || !self::accountsTableExists()) {
+            return false;
+        }
+        $stmt = db()->prepare(
+            'SELECT users.* FROM users
+             INNER JOIN accounts ON accounts.user_id = users.id
+             WHERE accounts.provider = ? AND accounts.provider_account_id = ? LIMIT 1'
+        );
+        $stmt->execute([$provider, $providerSubject]);
+        return $stmt->fetch();
+    }
+
+    private static function findByUsername(?string $username): array|false
+    {
+        if ($username === null || $username === '') {
+            return false;
+        }
+        $stmt = db()->prepare('SELECT * FROM users WHERE username = ? LIMIT 1');
+        $stmt->execute([$username]);
+        return $stmt->fetch();
     }
 
     private static function findByEmail(string $email): array|false
