@@ -134,15 +134,17 @@ class UserAuthController
             $userId = (string) $accountRow['user_id'];
             // Refresh display info; empty provider values must not clobber
             // what is already stored.
+            $storedStmt = db()->prepare('SELECT name, image FROM users WHERE id = ? LIMIT 1');
+            $storedStmt->execute([$userId]);
+            $stored = $storedStmt->fetch() ?: [];
+            $name = $profile['display_name'] ?? null;
+            $image = $profile['avatar_url'] ?? null;
+            $name = is_string($name) && trim($name) !== '' ? trim($name) : ($stored['name'] ?? null);
+            $image = is_string($image) && trim($image) !== '' ? trim($image) : ($stored['image'] ?? null);
             $stmt2 = db()->prepare(
-                "UPDATE users SET name = COALESCE(NULLIF(?, ''), name), image = COALESCE(NULLIF(?, ''), image),
-                 last_login_at = NOW(), updated_at = NOW() WHERE id = ?"
+                'UPDATE users SET name = ?, image = ?, last_login_at = NOW(), updated_at = NOW() WHERE id = ?'
             );
-            $stmt2->execute([
-                $profile['display_name'] ?? null,
-                $profile['avatar_url'] ?? null,
-                $userId,
-            ]);
+            $stmt2->execute([$name, $image, $userId]);
         } else {
             // Check if email already exists
             $existing = null;
