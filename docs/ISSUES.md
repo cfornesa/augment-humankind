@@ -87,9 +87,9 @@ Eighteen audit items, in the audit's dependency order.
 
 Compare the deployed files with the repository through a checksum manifest.
 
-Progress: a top-level size-level pass ran Dec 23, 2026 and parity held (one host-only file, the deploy state JSON). The byte-exact SHA-256 remainder sits in Slice 1.
+Evidence: the top-level size pass held parity on Dec 23, 2026, with one host-only file, the deploy state JSON. The byte-exact pass in Slice 1 entry S1-01 then compared all 478 files and 79 folders at main 23bd2242 against the file hashes in the live deploy state file (SHA-256) and found 0 hash mismatches, 0 size mismatches and no file missing on either side. A File Manager listing showed the state file as the one host-only top-level file, and `debug_auth.php` is not live. The host-only check is a top-level listing, and that limit stands in the S1-01 record.
 
-Status: Open
+Status: Closed
 
 ### C-02: Confirm the FTP deploy mechanism from Actions run history
 
@@ -218,7 +218,7 @@ Thirteen verification entries. Each names a read, a check or one bounded live ex
 - **Criteria / pass test:** Profile: Admin Owner. Closes on a manifest with every path compared, every mismatch and host-only file listed by path (or a count of zero), and a yes or no on `debug_auth.php`. Goes to a fix slice if any hash mismatches, any host-only file other than the deploy state JSON appears, or `debug_auth.php` is present.
 - **Ramifications:** Feeds Cleanup entry C-01. A clean result covers the files at the pinned commit only.
 
-Status: Open
+Status: Closed
 
 ### S1-02: Collation sweep
 
