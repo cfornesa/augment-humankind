@@ -306,7 +306,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when one of the three causes is named with the file and line or record that shows it. Goes to a fix slice for any of the three causes.
 - **Ramifications:** The identity model belongs to Slice 2.
 
-Status: Open
+Status: Closed
 
 ### S1-10: Feed Sources state
 
