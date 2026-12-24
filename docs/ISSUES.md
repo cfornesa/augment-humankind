@@ -44,7 +44,7 @@ Later slices are planned in their own passes.
 - **Criteria / pass test:** Slice 0 holds 4 entries and Cleanup holds exactly 18.
 - **Ramifications:** Every later implementation prompt must update this file in the same commit.
 
-Status: Open
+Status: Closed
 
 ### S0-02: Rulings record
 
@@ -55,7 +55,7 @@ Status: Open
 - **Criteria / pass test:** Every ruling from C1 to C13 is present, and all 12 gaps are listed with gap 9 marked WITHDRAWN.
 - **Ramifications:** Later slices cite these rulings by number.
 
-Status: Open
+Status: Closed
 
 ### S0-03: GitHub milestones and issues
 
@@ -66,7 +66,7 @@ Status: Open
 - **Criteria / pass test:** Every Slice 0 and Cleanup entry has a matching issue in the right milestone, with matching open or closed state.
 - **Ramifications:** Muse creates these after this branch merges. The runner does not create them.
 
-Status: Open
+Status: Closed
 
 ### S0-04: BACKLOG.md pointer
 
@@ -77,7 +77,7 @@ Status: Open
 - **Criteria / pass test:** The note names `docs/ISSUES.md` and nothing else in `BACKLOG.md` changes.
 - **Ramifications:** The standing constraint still applies until a slice record names its lift.
 
-Status: Open
+Status: Closed
 
 ## Cleanup
 
