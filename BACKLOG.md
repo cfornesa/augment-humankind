@@ -705,3 +705,9 @@ green test run.
 - **Done when:** the allocation is either reduced with output unchanged, or
   recorded as proportionate. **"No change needed" is a valid outcome** — this
   item is a question, not a defect.
+
+---
+
+**2026-12-23 (Dec 23, 2026):** The improvement programme's tracker of record is
+[docs/ISSUES.md](docs/ISSUES.md) from Dec 23, 2026. The Jul 28, 2026
+refactor-only rule is lifted per slice as each slice record names it (ruling C7).
