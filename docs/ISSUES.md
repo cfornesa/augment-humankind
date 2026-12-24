@@ -503,6 +503,6 @@ Status: Open
 - **Data structures and algorithms:** No data structure or schema change. An ordered list of the two sources; the first that parses as http or https is reduced to scheme, host and port, so a trailing slash or path is dropped. The check runs before any token row is deleted or written. Token value, hash, single use and 900 second expiry are unchanged.
 - **Testing:** `php tests/magic-link-domain.php`: 14 of 14 pass; against the pin 4 of 14 passed, with the foreign-domain cases failing. `php tests/mail-rate-limit.php`: 7 of 7 pass. `php tests/rate-limit.php`: 14 of 14 pass. `php -l` passed on every changed PHP file. Code-level only: no mail was sent, no live check was made and the live configured value was not read.
 - **Criteria / pass test:** Unchanged from the entry. Open until the true sign-in mail check passes once sending works again. The live configured address is checked before deploy.
-- **Ramifications:** A deployment with no usable configured address, local installs included, now has no email sign-in until one is set. `SETUP.md` and `env.example` still describe `PUBLIC_SITE_URL` as falling back to the request's Host header, which is no longer true for sign-in mail. `seo_origin()` and its other callers are unchanged.
+- **Ramifications:** A deployment with no usable configured address, local installs included, now has no email sign-in until one is set. `SETUP.md` and `env.example` state that sign-in mail needs a configured address (notes updated after the build). `seo_origin()` and its other callers are unchanged.
 
 Status: Open
