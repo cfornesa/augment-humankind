@@ -399,7 +399,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when each collection card matches its own list count on the same day.
 - **Ramifications:** Must not break: the Exhibit Collections card, the other cards and the dashboard load on a database with no platform collections.
 
-Status: Open
+Status: Closed
 
 ### S1F-03: Media dashboard card two-store rule
 
