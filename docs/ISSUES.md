@@ -328,7 +328,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the exact string and both comparisons are recorded. Goes to a fix slice if the host version is below the floor or outside the supported lines.
 - **Ramifications:** Feeds Cleanup entry C-10. This entry does not raise the floor.
 
-Status: Open
+Status: Closed
 
 ### S1-12: CRON_SECRET set check
 
