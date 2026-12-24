@@ -72,7 +72,11 @@ function rate_limit_prune_expired(): int
     }
 }
 
-function rate_limit_consume(string $scope, string $subjectHash): array
+/**
+ * Fails open by default when the store is missing or a query fails. Callers
+ * that send mail for an anonymous requester pass $failClosed to refuse instead.
+ */
+function rate_limit_consume(string $scope, string $subjectHash, bool $failClosed = false): array
 {
     $rule = rate_limit_rule($scope);
     $windowSeconds = (int) $rule['window_seconds'];
@@ -83,13 +87,13 @@ function rate_limit_consume(string $scope, string $subjectHash): array
 
     if (!rate_limit_table_exists()) {
         return [
-            'allowed' => true,
+            'allowed' => !$failClosed,
             'scope' => $scope,
             'subject_hash' => $subjectHash,
             'request_count' => 0,
             'max_requests' => $maxRequests,
             'window_seconds' => $windowSeconds,
-            'retry_after' => 0,
+            'retry_after' => $failClosed ? $windowSeconds : 0,
         ];
     }
 
@@ -117,13 +121,13 @@ function rate_limit_consume(string $scope, string $subjectHash): array
         $count = $stmt->rowCount() === 1 ? 1 : (int) db()->lastInsertId();
     } catch (Throwable) {
         return [
-            'allowed' => true,
+            'allowed' => !$failClosed,
             'scope' => $scope,
             'subject_hash' => $subjectHash,
             'request_count' => 0,
             'max_requests' => $maxRequests,
             'window_seconds' => $windowSeconds,
-            'retry_after' => 0,
+            'retry_after' => $failClosed ? $windowSeconds : 0,
         ];
     }
 

@@ -46,6 +46,15 @@ function operational_request_subject_hash(string $scope): string
     return operational_subject_hash($scope, operational_request_fingerprint());
 }
 
+/**
+ * Visitor key for the anonymous mail paths: the network address only. The
+ * shared key above also mixes in the user agent, which the requester controls.
+ */
+function operational_network_subject_hash(string $scope): string
+{
+    return operational_subject_hash($scope, trim((string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')));
+}
+
 function audit_log_table_exists(): bool
 {
     static $exists = null;
