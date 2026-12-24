@@ -410,7 +410,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Media card and the media library total match on the same day.
 - **Ramifications:** Must not break: the Identity Assets card, which stays a single-store count of `media_assets` under its own name, and the Trash count. The one canonical media count work and the Art Media taxonomy stay with Slice 4.
 
-Status: Open
+Status: Closed
 
 ### S1F-04: Full ZIP size label fix
 
