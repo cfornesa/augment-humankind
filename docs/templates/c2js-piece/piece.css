@@ -1,0 +1,6 @@
+/* Creator: change the page colour here. Do not size the canvas, and do not
+   set touch-action on it: the runtime does both. Rules: C1, C2, P2. */
+html, body {
+  margin: 0;
+  background: #101820;
+}
