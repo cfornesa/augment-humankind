@@ -229,7 +229,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Signed-in Member, because the failure class blocks member sign-in. Closes on a count of zero hits in the failure class, stated with the exact grep patterns used and every other hit named by file and line. Goes to a fix slice if any hit is in the failure class.
 - **Ramifications:** A text search cannot see a collation set only in the live database; the result says so.
 
-Status: Open
+Status: Closed
 
 ### S1-03: Signed-out and phone-width live checks
 
