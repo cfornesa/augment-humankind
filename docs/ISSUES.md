@@ -178,6 +178,8 @@ Status: Open
 
 Stop building the magic sign-in link from the request's Host header (`public/app/helpers/magic-link.php`).
 
+Superseded by S1F-09 (Slice 1 fixes), which holds the fix and its pass test. This entry closes when S1F-09 closes. Owner ruling, Dec 24, 2026.
+
 Status: Open
 
 ### C-15: Legacy encryption retirement
@@ -377,7 +379,7 @@ Status: Closed
 
 ## Slice 1 fixes
 
-Seven entries from the Slice 1 verification pass, in two waves. Wave 1, S1F-01 to S1F-04, holds proven small fixes. Wave 2, S1F-05 to S1F-07, is diagnosis first, then a bounded fix, then a retest. The owner ruled Choice B on Dec 23, 2026 for this insert slice.
+Nine entries. Seven came from the Slice 1 verification pass, in two waves: Wave 1, S1F-01 to S1F-04, holds proven small fixes; Wave 2, S1F-05 to S1F-07, is diagnosis first, then a bounded fix, then a retest. The owner ruled Choice B on Dec 23, 2026 for this insert slice. Two more, S1F-08 and S1F-09, came from the mail-code sweep of Dec 24, 2026; the owner ruled the same day that their fixes land before the mailbox sending restriction is lifted.
 
 ### S1F-01: ROLE column select fix
 
