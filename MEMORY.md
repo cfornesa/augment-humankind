@@ -315,6 +315,8 @@ The OBJ removal and the sonic-controller extraction had left it stale; source: D
 
 2026-07-10 CONSTRAINT ALGORITHMS.md diagrams are AI-generated PNGs from the user's diagram thread; agents leave placeholder paths + pending comments, never generate them.
 
+2026-12-23 DECISION From Dec 23, 2026, docs/ISSUES.md is the programme's tracker of record; implementation commits update it.
+
 # Regression Watchlist
 
 2026-07-18 DECISION In `public/assets/js/sonic-controller.js`, concurrent audio and video streams requested separately can be interrupted or paused by browser audio-session transitions. Keep stream checks robust by verifying that all tracks in cached streams (`sharedCameraStream` and `micStream`) are still `live` (`readyState === 'live'`), force-releasing ended streams so they can be re-acquired. Also ensure `<video>` play states are protected by calling `play()` in `handFrameStep()` if the element is paused. Source: DECISIONS.md 2026-07-18.

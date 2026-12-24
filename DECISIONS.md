@@ -6,6 +6,67 @@
      sessions (current month). When archiving, always carry OPEN /
      REVIEW REQUIRED items forward into this file. -->
 
+## 2026-12-23 (Dec 23, 2026): Improvement programme rulings
+
+### Rulings
+
+**C1, as amended by A2.** The programme proceeds in PHP in this repo. The live site is the PHP app. `augment-humankind-react-node` is a reference rewrite, not a target.
+
+**C2.** GitHub issues, milestones, and `docs/ISSUES.md` in this repo are the tracker of record.
+
+**C3.** Feature-flag precedence runs through the code registry, the Features page, and Public Copy.
+
+**C4.** The Facebook and Microsoft OAuth routes are removed until credentials exist.
+
+**C5.** Connections status reads CONNECTED only when the OAuth app is configured and a token check passes. Otherwise it reads NOT READY with the reason.
+
+**C6.** There is one glossary. Sidebar labels match page titles. Old URLs redirect.
+
+**C7.** The Jul 28, 2026 refactor-only rule in `BACKLOG.md` is lifted per slice and named in each slice record.
+
+**C8.** The footer names Augment Humankind. Tool credits move to About.
+
+**C9.** One ruling covers both halves: the grep-verified collation sweep on a pinned clone and the line-by-line read of `upsertMember`. The cleanup audit has since read `upsertMember` line by line and closed the duplicate-username class. The collation sweep remains owed.
+
+**C10.** One deploy route is defined before any fix slice merges.
+
+**C11.** The naming of Collection (exhibits) versus PlatformCollection (pieces) is fixed in the UI and docs only. Code class names stay.
+
+**C12.** The Node repo's microphone issues #124 to #128 are not this programme's backlog (ruled after amendment A2).
+
+**C13.** Both identity systems are kept, with the `ADMIN_EMAILS` bridge. The linking order is documented and the seam is tested.
+
+### Approved gaps (12)
+
+1. Atom feed entries have empty content; titles and links only; author names vary between entries.
+2. /exhibits is a 404; exhibits live only under /portfolio/exhibits.
+3. Dashboard counts disagree with their lists: Media 230 vs 332 files; Platform Collections 2 vs 4 rows; Trash 12 vs 3 visible; a "Dashboard 11" tile counts itself. Likely cause: two media stores, no canonical count function.
+4. Public piece total 105 vs admin 108; the 3-piece gap is unverified.
+5. Feed Sources admin is empty, yet a public Feeds page and nav item exist.
+6. Screenshot capture gives no feedback; success unverified from the page.
+7. Users table ROLE column is empty for both users, though the signed-in user is an admin.
+8. Owner profile /user/cfornesa says "Nothing to show yet" despite owning the pieces and posts; no user workspace exists.
+9. WITHDRAWN: cron endpoints fail closed, proven by the cleanup audit. Only whether a secret is set live remains unverified, and that check sits in Slice 1.
+10. Facebook and Microsoft OAuth routes exist in code (member and admin) but are off live.
+11. No AI run caps; BYOK keys are encrypted soundly; nothing limits run counts.
+12. Art Media taxonomy is empty and unlinked, though pieces carry media types.
+
+Two audit corrections go in the owner's favour: public lists are paginated, and search uses FULLTEXT.
+
+### Cleanup approval
+
+The 18 cleanup items were approved as a set on Dec 23, 2026. The same day, the FTPS switch and the branch deletions were closed in fact. The top-level manifest pass and the gitleaks history scan were also completed, as progress on two items that stay open. The register of record and Node future item closes with this pass.
+
+### Email record
+
+Hostinger suspended sending for contact@ on Aug 18, 2026. The Sovereign Engine is the only observed sender. DNS state: SPF is soft fail, DMARC is `p=none`, one DKIM key is empty, and the engine subdomain does not resolve.
+
+### Tag correction
+
+The repo's one tag is `algorithms-latest`. `v0.1.0` is a release name, not a tag.
+
+Algorithm impact: not applicable (documents only).
+
 ## 2026-07-31 — Reset View never had a destination in the immersive room
 
 ### The defect
