@@ -295,7 +295,7 @@ Status: Open
 - **Criteria / pass test:** Profile: Admin Owner. Closes on one canonical media count rule and a named cause for each of the other three gaps, with the arithmetic shown. Goes to a fix slice where a displayed number breaks the rule or its cause is a defect.
 - **Ramifications:** The media rule is the input to Slice 4 and the piece totals to Slice 5.
 
-Status: Open
+Status: Closed
 
 ### S1-09: ROLE column cause
 
