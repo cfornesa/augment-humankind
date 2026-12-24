@@ -22,7 +22,7 @@ ob_start();
         'categories' => ['value' => $categoryCount, 'label' => 'Categories'],
         'art_media' => ['value' => $artMediaCount, 'label' => 'Art Media'],
         'exhibit_collections' => ['value' => $collectionCount, 'label' => 'Exhibit Collections'],
-        'platform_collections' => ['value' => $collectionCount, 'label' => 'Platform Collections'],
+        'platform_collections' => ['value' => $platformCollectionCount, 'label' => 'Platform Collections'],
         'media' => ['value' => $mediaCount, 'label' => 'Media'],
         'trash' => ['value' => $trashCount, 'label' => 'In Trash'],
     ];

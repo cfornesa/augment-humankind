@@ -215,6 +215,7 @@ class AuthController
         $artMediaCount = self::countScopedCategories('portfolio');
         $categoryCount = self::countScopedCategories('blog');
         $collectionCount = self::countRows('collections', activeOnly: true);
+        $platformCollectionCount = self::countRows('platform_collections', activeOnly: true);
         $pageCount     = self::countRows('pages', activeOnly: true);
 
         $publishedPosts = self::countRows('posts', ["status = 'published'"], activeOnly: true);
