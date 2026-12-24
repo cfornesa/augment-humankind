@@ -226,7 +226,8 @@ class AuthController
         $connectionCount = self::countRows('platform_connections');
         $syndicationCount = self::countRows('post_syndications');
         $pieceCount     = self::countRows('art_pieces', activeOnly: true);
-        $mediaCount     = self::countRows('media_files', activeOnly: true);
+        $mediaCount     = self::countRows('media_files', activeOnly: true)
+            + self::countRows('media_assets', activeOnly: true);
         $assetCount     = self::countRows('media_assets', activeOnly: true);
         $feedSourceCount = self::countRows('feed_sources', activeOnly: true);
         $pendingFeeds   = self::countRows('feed_import_items', ["status = 'pending'"]);
