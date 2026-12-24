@@ -20,14 +20,49 @@ function magic_link_normalize_email(string $email): string
 }
 
 /**
+ * Origin (scheme://host[:port]) for the sign-in link, taken only from the
+ * site's own settings: Site Identity's Canonical Public URL, then
+ * PUBLIC_SITE_URL. Never from the request. Returns '' when neither is a
+ * well-formed http(s) URL.
+ */
+function magic_link_origin(): string
+{
+    $configured = [
+        class_exists('SiteSettings') ? SiteSettings::canonicalPublicUrl() : null,
+        $_ENV['PUBLIC_SITE_URL'] ?? getenv('PUBLIC_SITE_URL'),
+    ];
+
+    foreach ($configured as $value) {
+        $value = trim((string) $value);
+        if (!filter_var($value, FILTER_VALIDATE_URL)) {
+            continue;
+        }
+        $parts = parse_url($value);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if (in_array($scheme, ['http', 'https'], true) && !empty($parts['host'])) {
+            return $scheme . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        }
+    }
+
+    return '';
+}
+
+/**
  * Create a single active token for the address and email the sign-in link.
- * Returns false only on internal failure — callers must render the same
- * neutral confirmation either way to avoid account enumeration.
+ * Returns false on internal failure or when no site address is configured.
+ * Callers must render the same neutral confirmation either way to avoid
+ * account enumeration.
  */
 function magic_link_issue(string $email, string $context): bool
 {
     $email = magic_link_normalize_email($email);
     if ($email === '' || !in_array($context, ['member', 'admin'], true)) {
+        return false;
+    }
+
+    $origin = magic_link_origin();
+    if ($origin === '') {
+        error_log('[magic-link] no sign-in mail sent: set the Canonical Public URL in Site Identity or PUBLIC_SITE_URL');
         return false;
     }
 
@@ -40,9 +75,7 @@ function magic_link_issue(string $email, string $context): bool
     db()->prepare('INSERT INTO verification_tokens (identifier, token, expires) VALUES (?, ?, DATE_ADD(NOW(3), INTERVAL 900 SECOND))')
         ->execute([$identifier, hash('sha256', $token)]);
 
-    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $link = ($https ? 'https' : 'http') . '://' . $host . '/auth/email/verify?' . http_build_query([
+    $link = $origin . '/auth/email/verify?' . http_build_query([
         'token' => $token,
         'context' => $context,
     ]);
