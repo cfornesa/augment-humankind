@@ -525,7 +525,7 @@ if ($page === 'contact') {
     csrfToken();
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-        $limit = rate_limit_consume('contact_submit', rate_limit_subject_for_scope('contact_submit'));
+        $limit = rate_limit_consume('contact_submit', operational_network_subject_hash('contact_submit'), true);
         if (!$limit['allowed']) {
             http_response_code(429);
             header('Retry-After: ' . $limit['retry_after']);

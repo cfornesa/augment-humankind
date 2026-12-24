@@ -221,8 +221,11 @@ class Form
         $errors = [];
         $values = self::postedValues($fields);
 
-        if (function_exists('rate_limit_consume') && function_exists('rate_limit_subject_for_scope')) {
-            $limit = rate_limit_consume('contact_submit', rate_limit_subject_for_scope('contact_submit'));
+        if (function_exists('rate_limit_consume') && function_exists('operational_network_subject_hash')) {
+            // Email forms refuse when the limit cannot be checked; newsletter
+            // signup sends no mail and keeps failing open.
+            $sendsMail = ($form['form_type'] ?? self::TYPE_EMAIL) !== self::TYPE_NEWSLETTER;
+            $limit = rate_limit_consume('contact_submit', operational_network_subject_hash('contact_submit'), $sendsMail);
             if (!$limit['allowed']) {
                 http_response_code(429);
                 header('Retry-After: ' . $limit['retry_after']);

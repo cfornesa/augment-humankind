@@ -98,14 +98,14 @@ function magic_link_consume(string $token, string $context): string
     return $email;
 }
 
-/** Per-address and per-IP throttle for link requests. */
+/** Per-address and per-IP throttle for link requests. Fails closed. */
 function magic_link_rate_limited(string $email): bool
 {
     if (!function_exists('rate_limit_consume')) {
-        return false;
+        return true;
     }
 
-    $ipLimit = rate_limit_consume('magic_link_request', rate_limit_subject_for_scope('magic_link_request'));
+    $ipLimit = rate_limit_consume('magic_link_request', operational_network_subject_hash('magic_link_request'), true);
     if (!$ipLimit['allowed']) {
         return true;
     }
@@ -113,7 +113,8 @@ function magic_link_rate_limited(string $email): bool
     if ($email !== '') {
         $emailLimit = rate_limit_consume(
             'magic_link_email',
-            operational_subject_hash('magic_link_email', 'email:' . hash('sha256', $email))
+            operational_subject_hash('magic_link_email', 'email:' . hash('sha256', $email)),
+            true
         );
         if (!$emailLimit['allowed']) {
             return true;
