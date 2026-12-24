@@ -210,6 +210,7 @@ Status: Closed
 Titles only. Full entries are written in the Slice 1 planning pass.
 
 - S1-01: Byte-exact manifest from the deploy state hashes. Status: Open
+- S1-12: Collation sweep — grep-verified sweep for the NULLIF and mixed-collation class on a pinned clone (ruling C9 remainder; the upsertMember read is closed). Status: Open
 - S1-02: Signed-out and phone-width live checks. Status: Open
 - S1-03: ZIP download completion. Status: Open
 - S1-04: Screenshot file output. Status: Open
