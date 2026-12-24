@@ -240,7 +240,7 @@ Status: Closed
 - **Criteria / pass test:** Profiles: Signed-out Visitor first, Signed-in Member second. Closes on a result for all four pages at both widths with no overflow or blocked control. Goes to a fix slice if a page fails to load, overflows, blocks a control, or ignores a reduced-motion setting where it animates.
 - **Ramifications:** Phone width in a desktop browser is not a device test; the record names how width was set.
 
-Status: Open
+Status: Closed
 
 ### S1-04: ZIP download completion
 
