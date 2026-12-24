@@ -443,6 +443,15 @@ Status: Closed
 - **Criteria / pass test:** Profile: Curious Visitor. Closes when one submission completes with a success response and the message arrives at the form recipient. The contact part of S1-06 closes only when that retest passes.
 - **Ramifications:** Must not break: the rate limit, the CSRF and verification checks and newsletter signup storage. Weakening verification, such as lowering the minimum score, needs an owner ruling. Out of scope: the newsletter form placement, which belongs to Slice 3. Stored email submissions and an admin record are later work outside this slice (owner ruling, Dec 23, 2026); they need a schema change.
 
+#### Prompt record: S1F-06 diagnosis and fix (Dec 24, 2026)
+
+- **Deliverables:** Named cause of the Server error page: `Form::smtpTransportConfiguration()` calls `app_smtp_config()`, which is defined only in `public/app/helpers/mailer.php`. Only `public/app/router.php` loaded that file, and managed page routes such as `/contact` do not pass through the router, so every email form submission that passed verification threw `Error: Call to undefined function app_smtp_config()`. Introduced by commit 30b05f6. Fix: one `require_once` in `public/app/models/Form.php`. The phone verification fault is a separate fault; its cause is not proven and it is not fixed.
+- **Functionalities:** An email form submission now reaches the SMTP send. A send failure shows the existing on-page message in place of the Server error page. Rate limit, CSRF, verification rules and newsletter storage are unchanged.
+- **Data structures and algorithms:** No data structure or algorithm change. Path: `PageController::show()` to `Form::handlePageSubmission()` to `verifyRecaptchaForForm()` to `sendEmailSubmission()` to `smtpTransportConfiguration()` to `app_smtp_config()`.
+- **Testing:** A local harness loaded the files that `public/index.php` loads for a managed page and called `sendEmailSubmission()` with SMTP pointed at a closed local port. Before the fix: the undefined function Error at `Form.php:494`. After the fix: the on-page send failure message. `php -l` passed. No live submission was made and the host error log was not read.
+- **Criteria / pass test:** Unchanged from the entry. Open until one live submission returns a success response and the message arrives at the form recipient. If the host log for Dec 24, 2026, about 01:49 UTC shows a different exception, this cause is wrong for that submission.
+- **Ramifications:** The live send itself is unproven: mailbox credentials and account status (C-07) can still make it fail. The phone fault stays open: `public/app/views/partials/form-section.php` attaches the token handler on `DOMContentLoaded` only if the `async` reCAPTCHA script has already loaded, which is a suspected cause and needs the on-screen message from the phone to confirm.
+
 Status: Open
 
 ### S1F-07: AI generation session header diagnosis and bounded fix
