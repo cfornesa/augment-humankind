@@ -25,12 +25,17 @@ test), a Ramifications line and a status line.
 | Cleanup | Audit cleanup | The 18 approved audit items. |
 | 1 | Verification and counts | Verify live behavior and reconcile disagreeing counts. |
 | 1 fixes | Slice 1 fixes | Proven small fixes and bounded diagnosis for the faults the Slice 1 verification pass found. |
-| 2 | Auth and identity | Sign-in providers, connection status and the two identity systems. |
-| 3 | Feeds and content | Atom feed content, Feed Sources and the public Feeds page. |
-| 4 | Media library | One canonical media count and the Art Media taxonomy. |
-| 5 | Pieces and immersive | Piece totals, screenshot feedback and immersive surfaces. |
-| 6 | Design, glossary, and public copy | One glossary, matching labels, redirects and footer naming. |
-| 7 | Platform | Profile and workspace. Groups home moves to a later unnumbered slice. |
+| 2 | C2.js piece class | A documented C2.js piece template and runtime contract, one sample piece built on the template and published, and a thumbnail for the sample piece. |
+| 3 | Reference-image generation | A reference image attached at the prompt surface and kept with the prompt record. Never in the media library. Never in a piece. |
+| 4 | Media helper for pieces | One named helper by which a piece loads an image or a texture from the media library. |
+| 5 | Creator placement of uploaded images in pieces | A creator places an uploaded image inside a piece. |
+| 6 | Auth and identity | Sign-in providers, connection status and the two identity systems. |
+| 7 | Feeds and content | Atom feed content, Feed Sources and the public Feeds page. |
+| 8 | Media library | One canonical media count and the Art Media taxonomy. |
+| 9 | Design, glossary, and public copy | One glossary, matching labels, redirects and footer naming. |
+| 10 | Platform | Profile and workspace. Groups home moves to a later unnumbered slice. |
+
+The old Pieces and immersive scope (screenshot feedback and piece totals) has no numbered home in this map. It sits in a later unnumbered slice.
 
 Later slices are planned in their own passes.
 
@@ -285,7 +290,7 @@ Status: Closed
 - **Data structures and algorithms:** A visual comparison of the image with the view on screen at capture time. No algorithm.
 - **Testing:** One bounded live exercise: run one capture, locate the file and open it.
 - **Criteria / pass test:** Profile: Signed-in Member. Closes when a file is produced, its location is recorded and the image matches the view. Goes to a fix slice if no file is produced or the image differs from the view.
-- **Ramifications:** The missing on-page feedback belongs to Slice 5 and is not fixed here.
+- **Ramifications:** The missing on-page feedback belongs to a later unnumbered slice and is not fixed here.
 
 Status: Closed
 
@@ -318,7 +323,7 @@ Status: Open
 - **Data structures and algorithms:** For media, prove or disprove the two stores `MediaFile` and `MediaAsset` as the cause. For pieces, settle each of the 3 pieces as hidden, draft or trashed by record state. For all four, compare the query behind each number with the rows it reads.
 - **Testing:** Read the counting queries and the stored records without changing them. Recompute each number and show that the arithmetic closes the gap.
 - **Criteria / pass test:** Profile: Admin Owner. Closes on one canonical media count rule and a named cause for each of the other three gaps, with the arithmetic shown. Goes to a fix slice where a displayed number breaks the rule or its cause is a defect.
-- **Ramifications:** The media rule is the input to Slice 4 and the piece totals to Slice 5.
+- **Ramifications:** The media rule is the input to Slice 8 and the piece totals to a later unnumbered slice.
 
 Status: Closed
 
@@ -329,7 +334,7 @@ Status: Closed
 - **Data structures and algorithms:** Trace from the stored field through the query to the rendered cell. The cause is one of: the value is not stored; the value is stored and not read; the value is read and not rendered.
 - **Testing:** Read the code path and the stored records. Change nothing.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when one of the three causes is named with the file and line or record that shows it. Goes to a fix slice for any of the three causes.
-- **Ramifications:** The identity model belongs to Slice 2.
+- **Ramifications:** The identity model belongs to Slice 6.
 
 Status: Closed
 
@@ -340,7 +345,7 @@ Status: Closed
 - **Data structures and algorithms:** Record what the admin section reads, what the public page reads and whether any live source feeds the public page. No algorithm.
 - **Testing:** Read both code paths and the stored records, and view the two pages. Change nothing.
 - **Criteria / pass test:** Profiles: Admin Owner for the section, Signed-out Visitor for the public page. Closes on the three records and the one-sentence state. Goes to a fix slice if the two sides read different data, or the public page is offered with no source behind it.
-- **Ramifications:** Feeds work belongs to Slice 3.
+- **Ramifications:** Feeds work belongs to Slice 7.
 
 Status: Closed
 
@@ -388,7 +393,7 @@ Nine entries. Seven came from the Slice 1 verification pass, in two waves: Wave 
 - **Data structures and algorithms:** One column added to one query. The list view already prints the `role` key. No algorithm and no schema change.
 - **Testing:** Read the stored role for each user, deploy, open the Users list and compare. Confirm the same rows appear in the same name order, and that the user forms which re-render the list still show it.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Users list shows each user's stored role value after deploy.
-- **Ramifications:** Must not break: the list itself. `allUsers()` returns an empty list on any query error, so a bad column name would blank the whole table. The separate `allUsers()` in the platform connections controller is not touched. Role editing and the identity model belong to Slice 2.
+- **Ramifications:** Must not break: the list itself. `allUsers()` returns an empty list on any query error, so a bad column name would blank the whole table. The separate `allUsers()` in the platform connections controller is not touched. Role editing and the identity model belong to Slice 6.
 
 Status: Closed
 
@@ -410,7 +415,7 @@ Status: Closed
 - **Data structures and algorithms:** A sum of two counts the dashboard already takes. No algorithm and no schema change.
 - **Testing:** On the same day, read the Media card and the media library total.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Media card and the media library total match on the same day.
-- **Ramifications:** Must not break: the Identity Assets card, which stays a single-store count of `media_assets` under its own name, and the Trash count. The one canonical media count work and the Art Media taxonomy stay with Slice 4.
+- **Ramifications:** Must not break: the Identity Assets card, which stays a single-store count of `media_assets` under its own name, and the Trash count. The one canonical media count work and the Art Media taxonomy stay with Slice 8.
 
 Status: Closed
 
@@ -432,7 +437,7 @@ Status: Closed
 - **Data structures and algorithms:** Trace the capture path from the button to the file download. Start at `public/assets/js/public-piece-download.js` for the regular piece page and at the screenshot handler in `public/app/views/immersive/piece.php` for the immersive view. The cause is not known.
 - **Testing:** Diagnose from the code and one bounded live exercise. After a fix, retest with the S1-05 pass test: one capture, locate the PNG file, open it and compare it with the view.
 - **Criteria / pass test:** Profile: Aspiring Creator. Closes when one capture on piece 123 produces a PNG file, its location is recorded and the image matches the view. S1-05 closes only when that retest passes.
-- **Ramifications:** Must not break: capture on other engines and on the immersive view, and the ZIP downloads that share the script. The missing on-page feedback belongs to Slice 5 and is not fixed here.
+- **Ramifications:** Must not break: capture on other engines and on the immersive view, and the ZIP downloads that share the script. The missing on-page feedback belongs to a later unnumbered slice and is not fixed here.
 
 Status: Closed
 
@@ -443,7 +448,7 @@ Status: Closed
 - **Data structures and algorithms:** Trace the live path: `PageController::show()` to `Form::handlePageSubmission()` in `public/app/models/Form.php`, then the verification check and `sendEmailSubmission()`. The Server error page is printed by the exception handler in `public/index.php`, which writes the error to the log. No submission record is stored for email forms.
 - **Testing:** Diagnose from the code and the records available, including the host error log. After a fix, retest with one submission, sent only to an address the owner controls.
 - **Criteria / pass test:** Profile: Curious Visitor. Closes when one submission completes with a success response and the message arrives at the form recipient. The contact part of S1-06 closes only when that retest passes.
-- **Ramifications:** Must not break: the rate limit, the CSRF and verification checks and newsletter signup storage. Weakening verification, such as lowering the minimum score, needs an owner ruling. Out of scope: the newsletter form placement, which belongs to Slice 3. Stored email submissions and an admin record are later work outside this slice (owner ruling, Dec 23, 2026); they need a schema change.
+- **Ramifications:** Must not break: the rate limit, the CSRF and verification checks and newsletter signup storage. Weakening verification, such as lowering the minimum score, needs an owner ruling. Out of scope: the newsletter form placement, which belongs to Slice 7. Stored email submissions and an admin record are later work outside this slice (owner ruling, Dec 23, 2026); they need a schema change.
 
 #### Prompt record: S1F-06 diagnosis and fix (Dec 24, 2026)
 
@@ -513,5 +518,77 @@ Status: Open
 - **Testing:** `php tests/magic-link-domain.php`: 14 of 14 pass; against the pin 4 of 14 passed, with the foreign-domain cases failing. `php tests/mail-rate-limit.php`: 7 of 7 pass. `php tests/rate-limit.php`: 14 of 14 pass. `php -l` passed on every changed PHP file. Code-level only: no mail was sent, no live check was made and the live configured value was not read.
 - **Criteria / pass test:** Unchanged from the entry. Open until the true sign-in mail check passes once sending works again. The live configured address is checked before deploy.
 - **Ramifications:** A deployment with no usable configured address, local installs included, now has no email sign-in until one is set. `SETUP.md` and `env.example` state that sign-in mail needs a configured address (notes updated after the build). `seo_origin()` and its other callers are unchanged.
+
+Status: Open
+
+## Slice 2: C2.js piece class
+
+Six entries. Slice 2 is planned Dec 24, 2026 under the owner-approved parity re-map. Piece 114 (2D C2.js) is the reference case, and existing pieces must not change or break. Each entry defines build or proof work for a later prompt and authorises nothing beyond its own named scope. No entry in this slice uses an AI generation run or sends mail.
+
+The six deferred proofs in the floating slice (milestone 5: S1-06, S1-07, S1F-06, S1F-07, S1F-08 and S1F-09; issues #29, #30, #42, #43, #46 and #47) do not gate Slice 2, because the C2.js work uses no AI generation run and no mail.
+
+### S2-01: Piece 114 reference-case read
+
+- **Deliverables:** A read record of live piece 114 (2D C2.js), its stored piece record and its code, taken as the reference case. It records, by file and surface where the code gives it, how the piece sets its canvas size, takes pointer input, takes keyboard input, works in fullscreen and handles resize. It separates what is common to C2.js pieces from what is specific to piece 114, and lists each gap where piece 114 gives no answer.
+- **Functionalities:** Gives the contract and the template a proven starting point. Existing pieces: nothing changes.
+- **Data structures and algorithms:** A table of behaviour by surface, each row citing a file or a stored field and marked common or specific to piece 114, plus a gap list. Sources are the stored piece record and version code, and the C2.js runtime the site wraps around them (`public/app/helpers/piece-render.php`). No algorithm.
+- **Testing:** View the live piece and read its record and code. Change nothing. Check each of the five behaviours has either a cited answer or a line in the gap list.
+- **Criteria / pass test:** Profiles: Signed-in Member first, Signed-out Visitor second, because a visitor runs the piece and a member builds on it. Closes when all five behaviours are recorded or listed as gaps, and each recorded item is marked common or specific.
+- **Ramifications:** A read only; it changes no code and no piece. Must not break: piece 114 and its record. One piece is one sample, so what reads as common is confirmed against the shared runtime code or marked unproven.
+
+Status: Open
+
+### S2-02: C2.js runtime contract
+
+- **Deliverables:** One contract document for C2.js pieces at `docs/c2js-runtime-contract.md`, beside the programme documents in `docs/`.
+- **Functionalities:** Gives a template user rules to follow for canvas sizing, pointer input, keyboard input, fullscreen, resize, start and stop behaviour, and what a piece must show when it cannot start. Existing pieces: nothing changes, and none is required to meet the contract by this entry.
+- **Data structures and algorithms:** A Markdown list of rules. Each rule cites the S2-01 finding it rests on, or is marked as a new rule with its reason. No algorithm.
+- **Testing:** Check that each named topic has a rule, and that each rule has a citation or a new-rule mark with a reason. Compare each cited rule with its S2-01 finding.
+- **Criteria / pass test:** Profile: Signed-in Member. Closes when every named topic has at least one rule a template user can follow and every rule is cited or marked new with its reason.
+- **Ramifications:** No code in this entry. Must not break: existing pieces and `docs/piece-surface-parity.md`, which stays the surface capability matrix; a conflict with it stops the entry for a ruling.
+
+Status: Open
+
+### S2-03: C2.js piece template
+
+- **Deliverables:** One documented template piece file set that follows the S2-02 contract: a minimal C2.js piece with canvas sizing, pointer input, keyboard input, fullscreen and resize in place, with each contract rule marked in the template where a creator changes it.
+- **Functionalities:** A member can start a C2.js piece from the template. Existing pieces: nothing changes; the template is additive.
+- **Data structures and algorithms:** Piece code in the HTML, CSS and JavaScript parts a piece version already holds. The repo already holds starter templates (`ArtPieceStarterTemplate`); this entry does not edit or replace them. Where the file set sits is chosen at implementation; if it needs a schema change or a change to an existing starter template, stop and ask for a ruling. Resize recomputes the canvas size from its container; no other algorithm.
+- **Testing:** Before the build, record how piece 114 and piece 123 render. Run the template locally and check each contract rule. Check piece 114 and piece 123 again after the change.
+- **Criteria / pass test:** Profile: Signed-in Member. Closes when the template runs, meets every contract rule, carries a mark for each rule, and piece 114 and piece 123 render as before.
+- **Ramifications:** Must not break: piece 114, piece 123, other engines, existing starter templates and the piece surfaces. No site-specific content goes into the template.
+
+Status: Open
+
+### S2-04: Sample piece built on the template
+
+- **Deliverables:** One new sample piece built from the S2-03 template only, published through the normal piece path without AI generation.
+- **Functionalities:** A visitor can run the sample piece from its public page, and a member can see what the template produces. Existing pieces: nothing changes; the public pieces list gains one piece.
+- **Data structures and algorithms:** One new piece record and version, made through the manual piece form. No schema change and no new algorithm.
+- **Testing:** Compare the sample code with the template to show it started there. Publish it, then open its public page signed out and run it.
+- **Criteria / pass test:** Profiles: Signed-out Visitor first, Signed-in Member second. Closes when the sample piece is published and runs from its public page.
+- **Ramifications:** No template change is folded into this entry; a template fault found here goes back to S2-03 as its own fix. Must not break: existing pieces, their order in the list and their public addresses.
+
+Status: Open
+
+### S2-05: Sample piece thumbnail
+
+- **Deliverables:** A thumbnail for the published sample piece, made from the sample piece itself, as AugmentrART requires for every published piece.
+- **Functionalities:** The thumbnail shows in the pieces list next to the sample piece. Existing pieces: nothing changes; no other piece gains or loses a thumbnail.
+- **Data structures and algorithms:** The existing piece thumbnail path: a PNG captured from the running piece, stored as other piece thumbnails are, and named by the piece's `thumbnail_url`, with alt text. No schema change and no new algorithm. A thumbnail captured when the piece was saved counts if it meets the pass test.
+- **Testing:** Open the pieces list signed out and compare the thumbnail with the running piece. Read the piece's thumbnail field in the admin.
+- **Criteria / pass test:** Profiles: Signed-out Visitor first, Admin Owner second. Closes when the thumbnail comes from the sample piece, sits where piece thumbnails sit and shows in the pieces list next to it with alt text.
+- **Ramifications:** A captured thumbnail adds one stored media file, so media counts rise by one. Must not break: the other thumbnails and the pieces list.
+
+Status: Open
+
+### S2-06: Live proof, desktop and phone
+
+- **Deliverables:** A record of the sample piece on the live site after its deploy, at a desktop width and a phone width, and of piece 114 and piece 123 in the same pass, with each check marked pass or fail and the page and width named.
+- **Functionalities:** Proves end to end that the sample piece loads signed out, its canvas sizes right, pointer input works, keyboard input works, fullscreen works and resize keeps the piece running. Existing pieces: nothing changes; piece 114 and piece 123 render as before.
+- **Data structures and algorithms:** A table of check by page by width. No algorithm.
+- **Testing:** Use a separate signed-out window; the owner session is not signed out. Run every check at both widths and record how the width was set. Compare piece 114 and piece 123 with the S2-03 before record.
+- **Criteria / pass test:** Profile: Signed-out Visitor. Closes when every check passes at both widths and piece 114 and piece 123 render as before. A fail in the sample piece returns to its own entry. A fail in an existing piece stops the slice and is reported before any fix.
+- **Ramifications:** A proof only; it changes no code and no piece. Phone width in a desktop browser is not a device test, so the record says which was used.
 
 Status: Open
