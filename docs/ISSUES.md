@@ -350,4 +350,4 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the step, the error text and same-or-different across all three runs are recorded. A named cause that needs a change goes to a fix slice; the fix needs its own entry or its own slice ruling.
 - **Ramifications:** This entry names a cause only. The cause may bear on S1-12.
 
-Status: Open
+Status: Closed
