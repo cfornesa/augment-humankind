@@ -610,7 +610,7 @@ document.querySelectorAll('[data-piece-download-picker-wrap]').forEach((wrap) =>
     function formatEstimate(bytes) {
         const numeric = Number(bytes);
         if (!Number.isFinite(numeric) || numeric < 1) return 'size varies';
-        return '≈' + Math.max(1, Math.round(numeric / (1024 * 1024))) + ' MB';
+        return '≈' + Math.max(1, Math.round(numeric / (1024 * 1024))) + ' MiB';
     }
 
     function updateEstimates() {

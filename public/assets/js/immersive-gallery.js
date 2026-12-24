@@ -1765,7 +1765,7 @@ export function setupImmersiveStageChrome(stageEl, options = {}) {
       .reduce((sum, choice) => sum + Number(voiceCosts[choice.dataset.pieceDownloadVoice] || 0), 0);
     const format = (bytes) => {
       if (!Number.isFinite(bytes) || bytes < 1) return 'size varies';
-      return '≈' + Math.max(1, Math.round(bytes / (1024 * 1024))) + ' MB';
+      return '≈' + Math.max(1, Math.round(bytes / (1024 * 1024))) + ' MiB';
     };
     downloadMenu.querySelectorAll('[data-piece-download-label]').forEach((label) => {
       const noCamera = label.dataset.pieceDownloadLabel === 'no-camera';

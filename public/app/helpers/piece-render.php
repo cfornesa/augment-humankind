@@ -4707,6 +4707,16 @@ BAT;
 }
 
 /**
+ * Deflate ratios (compressed / summed bytes) for the ZIP size estimate.
+ * CAMERA is measured on the vendored MediaPipe files and their base64 copies;
+ * TEXT on the bundled scripts; MEDIA is fitted to the piece 123 archive
+ * (31,162,440 bytes) and varies with the asset.
+ */
+const PIECE_ZIP_RATIO_CAMERA = 0.45;
+const PIECE_ZIP_RATIO_MEDIA = 0.75;
+const PIECE_ZIP_RATIO_TEXT = 0.30;
+
+/**
  * Estimates a ZIP without constructing the export manifest. This function is
  * called while live pages render, so it must never load media BLOBs or build
  * the full downloadable document. The actual download still uses the full
@@ -4743,6 +4753,8 @@ function piece_export_estimated_zip_bytes(array $piece, array $version, array $o
         $css = (string) ($version['css_code'] ?? '');
         $code = (string) ($version['generated_code'] ?? '');
         $bytes = strlen($html) + strlen($css) + strlen($code);
+        $mediaBytes = 0;
+        $cameraBytes = 0;
 
         // Read only metadata for referenced media. Never call the export
         // resolver here: it selects the BLOB and was the source of the live
@@ -4762,7 +4774,7 @@ function piece_export_estimated_zip_bytes(array $piece, array $version, array $o
                 try {
                     $stmt = db()->prepare('SELECT byte_size FROM ' . $table . ' WHERE id = ? LIMIT 1');
                     $stmt->execute([$id]);
-                    $bytes += max(0, (int) ($stmt->fetchColumn() ?: 0));
+                    $mediaBytes += max(0, (int) ($stmt->fetchColumn() ?: 0));
                 } catch (Throwable $error) {
                     // Size metadata is optional; the label can still show a
                     // useful lower-bound estimate when the table is absent.
@@ -4804,12 +4816,12 @@ function piece_export_estimated_zip_bytes(array $piece, array $version, array $o
             foreach (piece_export_mediapipe_hands_runtime_files() as $file) {
                 // Only stat these large camera assets. The live estimate must
                 // never load their contents into PHP memory.
-                $bytes += max(0, (int) @filesize((string) ($file['source_path'] ?? '')));
+                $cameraBytes += max(0, (int) @filesize((string) ($file['source_path'] ?? '')));
                 // Each also ships a base64 registry copy so hand tracking can
                 // start offline; base64 is 4 bytes per 3. Estimated from the
                 // same stat rather than by building the copy, for the same
                 // memory reason.
-                $bytes += (int) ceil(max(0, (int) @filesize((string) ($file['source_path'] ?? ''))) * 4 / 3);
+                $cameraBytes += (int) ceil(max(0, (int) @filesize((string) ($file['source_path'] ?? ''))) * 4 / 3);
             }
         }
         foreach (piece_export_local_server_files() as $file) {
@@ -4820,7 +4832,12 @@ function piece_export_estimated_zip_bytes(array $piece, array $version, array $o
         // the media-expanded document. This keeps the estimate useful while
         // keeping live rendering safely below the normal memory limit.
         $bytes += 512 * 1024;
-        $cache[$cacheKey] = $bytes + 64 * 1024;
+        $bytes += 64 * 1024;
+        $cache[$cacheKey] = (int) round(
+            $bytes * PIECE_ZIP_RATIO_TEXT
+            + $mediaBytes * PIECE_ZIP_RATIO_MEDIA
+            + $cameraBytes * PIECE_ZIP_RATIO_CAMERA
+        );
     } catch (Throwable $error) {
         $cache[$cacheKey] = null;
     }
@@ -4834,7 +4851,7 @@ function piece_export_format_estimated_size(?int $bytes): string
         return 'size varies';
     }
     $megabytes = max(1, (int) round($bytes / (1024 * 1024)));
-    return '≈' . $megabytes . ' MB';
+    return '≈' . $megabytes . ' MiB';
 }
 
 function piece_export_download_estimates(array $piece, array $version, string $surface = ''): array
@@ -4861,7 +4878,7 @@ function piece_export_download_estimates(array $piece, array $version, string $s
                 ? strlen((string) $file['data'])
                 : max(0, (int) @filesize((string) ($file['source_path'] ?? '')));
             // Plus the base64 registry copy that makes the voice work offline.
-            $voiceCosts['hand_tracking'] += $rawBytes + (int) ceil($rawBytes * 4 / 3);
+            $voiceCosts['hand_tracking'] += (int) round(($rawBytes + (int) ceil($rawBytes * 4 / 3)) * PIECE_ZIP_RATIO_CAMERA);
         }
     }
 
