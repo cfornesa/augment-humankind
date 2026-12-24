@@ -58,7 +58,7 @@ Fill in `.env`. The file is annotated section by section; the short version:
 | `DB_SSL` | Optional | `true` only if the host requires TLS to MySQL. |
 | One complete sign-in method: `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET` + `ADMIN_GITHUB_USERNAMES`, or the Google / Microsoft / Facebook equivalents, or `SMTP_*` + `ADMIN_EMAILS` (email magic-link) | **At least one method required** | Admin sign-in. Credentials are the toggle: blank values simply hide that provider's button; filled values activate it. Without one complete method + allowlist, no one can ever reach `/admin` and the public site stays behind the setup gate. |
 | `APP_NAME` | Recommended | Fallback site name until Site Identity is configured (defaults to "My Site"). |
-| `PUBLIC_SITE_URL` | Recommended | Canonical origin for feeds/OG/canonical URLs (falls back to the request Host header). No trailing slash. |
+| `PUBLIC_SITE_URL` | Recommended | Canonical origin for feeds/OG/canonical URLs (falls back to the request Host header), and the base of email sign-in links (no fallback: if neither this nor Site Identity's Canonical Public URL is set, no sign-in mail is sent). Include `http://` or `https://`. No trailing slash. |
 | `AI_SETTINGS_ENCRYPTION_KEY` | Recommended | AES-256-GCM key for encrypting AI vendor keys, platform tokens, and DB-stored reCAPTCHA secrets. Generate: `openssl rand -hex 32`. If unset when `RECAPTCHA_SECRET_KEY` is present, the installer warns and seeds form secrets as NULL. |
 | `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`, `RECAPTCHA_MIN_SCORE` | Optional | Contact form protection. Missing → form renders with a "configuration needed" notice and a disabled submit button. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_ENCRYPTION`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `CONTACT_TO_EMAIL` | Optional | Outbound contact-form email. Missing → submission fails with "configuration incomplete". |
@@ -97,7 +97,11 @@ provider with blank credentials simply doesn't appear on the login pages.
   permission) before the general public can sign in.
 - **Email magic-link:** no app to create — it activates when the `SMTP_*`
   values (shared with the contact form) are configured, plus `ADMIN_EMAILS`
-  for the admin variant.
+  for the admin variant. The link is built from Site Identity's Canonical
+  Public URL, then `PUBLIC_SITE_URL`, never from the request; with neither set,
+  no mail is sent. If email is your only admin sign-in method, set
+  `PUBLIC_SITE_URL` (locally, the local address) before the first sign-in,
+  because Site Identity is behind `/admin`.
 
 Put each client ID/secret in `.env`, and the matching admin allowlist:
 `ADMIN_GITHUB_USERNAMES` (usernames), `ADMIN_GOOGLE_EMAILS` /
