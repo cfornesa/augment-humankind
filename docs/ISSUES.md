@@ -285,7 +285,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Signed-in Member. Closes when a file is produced, its location is recorded and the image matches the view. Goes to a fix slice if no file is produced or the image differs from the view.
 - **Ramifications:** The missing on-page feedback belongs to Slice 5 and is not fixed here.
 
-Status: Open
+Status: Closed
 
 ### S1-06: Form submissions end to end
 
