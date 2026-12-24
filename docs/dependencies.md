@@ -421,7 +421,7 @@ opened from `file://`.
   - Google Gemini: `https://generativelanguage.googleapis.com/v1beta/models`
   - OpenCode Zen: `https://opencode.ai/zen/v1/*` (gateway for various provider endpoints)
   - OpenCode Go: `https://opencode.ai/zen/go/v1/*` (gateway for various provider endpoints)
-- **Data sent off-domain:** User-provided creative prompts and system instructions (for the target engine) are sent to the selected vendor API along with the decrypted API key for authorization.
+- **Data sent off-domain:** User-provided creative prompts and system instructions (for the target engine) are sent to the selected vendor API along with the decrypted API key for authorization. OpenCode Go requests also carry an `x-opencode-session` header: a random ID (`ses_` plus 32 hex characters) that the server creates for each client instance, which OpenCode requires to route the request and cache prompts. It is not derived from any user, account, login session, key or prompt, and it is not stored.
 - **What breaks if unavailable or changed:** AI piece generation and version repair via affected profiles will fail (already-saved pieces/versions are stored locally and are unaffected).
 - **Self-hosting alternative:** Configure a local proxy endpoint (e.g. Ollama) running self-hosted models as a custom vendor profile in the database.
 - **Required config:** API keys are stored in `user_ai_vendor_keys.encrypted_api_key`, encrypted/decrypted via AES-256-GCM using `AI_SETTINGS_ENCRYPTION_KEY`. Vendor settings are configured in `user_ai_vendor_settings`.

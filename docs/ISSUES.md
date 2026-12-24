@@ -465,6 +465,15 @@ Status: Open
 - **Criteria / pass test:** Profile: Aspiring Creator. Closes when one generation run completes: a result returns, saves and the cost of the run is recorded as a run count. S1-07 closes only when that retest passes.
 - **Ramifications:** Must not break: generation and refinement with other providers and profiles. A session header sends a new value to an external service, so the value carries no personal data and `docs/dependencies.md` is updated first. A run cap is later fix work, not this entry.
 
+#### Prompt record: S1F-07 diagnosis and fix (Dec 24, 2026)
+
+- **Deliverables:** Named cause: the OpenCode Go gateway requires an `x-opencode-session` header and `AiProviderClient` never set it. The stored profile is not at fault. Provider documentation, read Dec 24, 2026 (https://opencode.ai/docs/go/ and https://opencode.ai/docs/console/gateways/): a client sends a stable session ID, one per conversation, not new on every request and not shared across conversations (CONFIRMED). Fix: the client sends a server-made random ID on OpenCode Go requests. `docs/dependencies.md` updated in the same commit.
+- **Functionalities:** Generation, refinement and image description on an OpenCode Go profile now send the header. Other providers, OpenCode Zen included, send the same headers as before.
+- **Data structures and algorithms:** Path: `PiecesAdminController::generate()` to `UserAiVendorSettings::find()` (table `user_ai_vendor_settings`: `user_id`, `vendor`, `profile_name`, `endpoint_kind`, `enabled`, `capabilities`, `model`; no session field) to `new AiProviderClient(vendor, model, endpoint_kind, key)` to `generate()`, which posted only `Content-Type` and `Authorization` for this profile. One private property holding `ses_` plus 32 hex characters, made in the constructor. No stored field, schema change or config key.
+- **Testing:** A local mock-transport check of the built requests: header present on OpenCode Go (both transports, generation and image), absent on every other provider, unchanged across a truncation retry, different between clients. Against the pin the OpenCode Go header checks failed. `php tests/ai-provider-client.php`: 17 of 17 pass. `php -l` passed. No live generation was run.
+- **Criteria / pass test:** Unchanged from the entry. Open until one live generation run completes.
+- **Ramifications:** The ID lasts one client instance, so each attempt or refinement request is sent as its own conversation. Each is a single-turn request today, but prompt caching does not carry across attempts. The same provider page says Go is designed for coding agents and asks clients to send their own user agent; this fix does not change the user agent, and whether the live gateway accepts the request without that is unproven.
+
 Status: Open
 
 ### S1F-08: Sign-in and form mail: recipient and rate-limit hardening

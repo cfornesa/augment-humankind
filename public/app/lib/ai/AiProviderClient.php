@@ -34,6 +34,7 @@ class AiProviderClient
     private ?string $endpointKind;
     private string $apiKey;
     private Client $client;
+    private string $conversationId;
 
     // $timeoutOverride defaults to null, preserving the exact 120.0s
     // default for every existing caller (piece generation, ai_process_text,
@@ -50,6 +51,9 @@ class AiProviderClient
             $this->endpointKind = null;
         }
         $this->apiKey = $apiKey;
+        // Random, so it carries no personal data. One per instance: a
+        // truncation retry is the same conversation and reuses it.
+        $this->conversationId = 'ses_' . bin2hex(random_bytes(16));
         $this->client = $client ?? new Client([
             'timeout' => $timeoutOverride ?? 120.0,
             'connect_timeout' => 10.0,
@@ -118,6 +122,10 @@ class AiProviderClient
         $headers = [
             'Content-Type' => 'application/json',
         ];
+        // OpenCode Go requires this on inference requests.
+        if ($this->vendor === 'opencode-go') {
+            $headers['x-opencode-session'] = $this->conversationId;
+        }
         $body = [];
 
         // Build request per transport kind
@@ -619,6 +627,10 @@ class AiProviderClient
         $headers = [
             'Content-Type' => 'application/json',
         ];
+        // OpenCode Go requires this on inference requests.
+        if ($this->vendor === 'opencode-go') {
+            $headers['x-opencode-session'] = $this->conversationId;
+        }
         $body = [];
 
         if ($kind === 'chat-completions') {
