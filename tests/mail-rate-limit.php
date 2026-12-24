@@ -69,6 +69,9 @@ function db(): FakeDb
     return $db ??= new FakeDb();
 }
 
+// magic_link_issue sends nothing without a configured site address (S1F-09).
+$_ENV['PUBLIC_SITE_URL'] = 'https://site.example';
+
 $sent = [];
 function app_send_mail(string $to, string $subject, string $body): bool
 {
