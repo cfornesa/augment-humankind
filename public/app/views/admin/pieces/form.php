@@ -497,6 +497,12 @@ $sonicExtras = $audioTabAvailable && function_exists('validate_art_piece_sonic_e
                             <?php endif ?>
                         </div>
 
+                        <div class="field">
+                            <label for="thumbnail_alt_text">Thumbnail alt text</label>
+                            <input id="thumbnail_alt_text" name="thumbnail_alt_text" type="text" maxlength="500"
+                                   value="<?= e($piece['thumbnail_alt_text'] ?? '') ?>">
+                        </div>
+
                         <?php if (function_exists('art_piece_camera_overlay_supported') && art_piece_camera_overlay_supported()): ?>
                         <div class="field">
                             <?php
@@ -2105,6 +2111,7 @@ function renderVisualComparison() {
 
         var formData = new FormData();
         formData.append('image_data', capture.dataUrl);
+        formData.append('thumbnail_alt_text', document.getElementById('thumbnail_alt_text').value);
 
         var resp = await fetch('/admin/pieces/' + pieceId + '/capture-thumbnail', {
             method: 'POST',
