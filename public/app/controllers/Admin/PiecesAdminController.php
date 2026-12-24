@@ -175,6 +175,7 @@ class PiecesAdminController
         try {
             $data = self::resolvePieceData();
             $pieceId = PlatformArtPiece::create($data);
+            self::saveSubmittedThumbnailAlt($pieceId, self::submittedThumbnailAlt());
             PlatformArtPiece::syncCategories($pieceId, $data['category_ids']);
             if ($data['sort_order'] !== null) {
                 reorder_shift_position($pieceId, $data['sort_order'], 'art_pieces');
@@ -272,6 +273,7 @@ class PiecesAdminController
             $sortOrder = $data['sort_order'] ?? ($existing['sort_order'] ?? 0);
             $data['sort_order'] = (int) ($existing['sort_order'] ?? 0);
             PlatformArtPiece::update((int) $id, $data);
+            self::saveSubmittedThumbnailAlt((int) $id, self::submittedThumbnailAlt());
             reorder_shift_position((int) $id, $sortOrder, 'art_pieces');
             PlatformArtPiece::syncCategories((int) $id, $data['category_ids']);
 
@@ -609,6 +611,20 @@ class PiecesAdminController
         return [$profiles, $preferredProfileId, self::loadPersonas()];
     }
 
+    private static function submittedThumbnailAlt(): string
+    {
+        return mb_substr(trim((string) ($_POST['thumbnail_alt_text'] ?? '')), 0, 500);
+    }
+
+    // An empty value writes nothing, so it never erases existing alt text.
+    private static function saveSubmittedThumbnailAlt(int $pieceId, string $alt): void
+    {
+        if ($alt !== '' && ah_column_exists('art_pieces', 'thumbnail_alt_text')) {
+            db()->prepare('UPDATE art_pieces SET thumbnail_alt_text = ? WHERE id = ?')
+                ->execute([$alt, $pieceId]);
+        }
+    }
+
     private static function resolvePieceData(): array
     {
         $title = trim($_POST['title'] ?? '');
@@ -655,6 +671,7 @@ class PiecesAdminController
             'engine' => art_piece_generation_mode_to_engine($_POST['engine'] ?? ($existing['engine'] ?? 'p5')),
             'status' => $_POST['status'] ?? ($existing['status'] ?? 'active'),
             'thumbnail_url' => trim((string) ($_POST['thumbnail_url'] ?? ($existing['thumbnail_url'] ?? ''))),
+            'thumbnail_alt_text' => trim((string) ($_POST['thumbnail_alt_text'] ?? ($existing['thumbnail_alt_text'] ?? ''))),
             'description' => trim((string) ($_POST['description'] ?? ($existing['description'] ?? ''))),
             'comments_enabled' => isset($_POST['comments_enabled']) ? 1 : ($existing['comments_enabled'] ?? 0),
             'category_ids' => array_map('intval', $_POST['category_ids'] ?? ($existing ? PlatformArtPiece::categoryIds((int) $existing['id']) : [])),
@@ -1020,9 +1037,12 @@ class PiecesAdminController
             'comments_enabled' => (int)(bool) ($piece['comments_enabled'] ?? 0),
         ]));
 
-        // Auto-set thumbnail alt text from the piece's generation prompt (no AI tokens)
+        // A submitted alt text wins. Otherwise auto-set thumbnail alt text from
+        // the piece's generation prompt (no AI tokens)
+        $submittedAlt = self::submittedThumbnailAlt();
+        self::saveSubmittedThumbnailAlt((int) $id, $submittedAlt);
         $piecePrompt = (string) ($piece['prompt'] ?? '');
-        if ($piecePrompt !== '') {
+        if ($submittedAlt === '' && $piecePrompt !== '') {
             try {
                 if (ah_column_exists('art_pieces', 'thumbnail_alt_text')) {
                     db()->prepare('UPDATE art_pieces SET thumbnail_alt_text = ? WHERE id = ?')

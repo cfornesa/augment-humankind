@@ -587,6 +587,7 @@ Status: Closed
 - **Testing:** Open the pieces list signed out and compare the thumbnail with the running piece. Read the piece's thumbnail field in the admin.
 - **Criteria / pass test:** Profiles: Signed-out Visitor first, Admin Owner second. Closes when the thumbnail comes from the sample piece, sits where piece thumbnails sit and shows in the pieces list next to it with alt text.
 - **Ramifications:** A captured thumbnail adds one stored media file, so media counts rise by one. Must not break: the other thumbnails and the pieces list.
+- **Build note:** Owner ruling, choice A (Dec 24, 2026), widened this entry: the pass test needs alt text on piece 124, and no admin field wrote `thumbnail_alt_text`. Files changed: `public/app/views/admin/pieces/form.php`, `public/app/controllers/Admin/PiecesAdminController.php` and `docs/ISSUES.md`. Save order: a submitted non-empty value wins and is stored (trimmed, at most 500 characters) on create, edit and thumbnail capture; an empty value writes nothing, so it never erases existing alt text, and only thumbnail capture then auto-sets it from the piece's prompt, as before. The AI generate-preview page has no field and still auto-sets from the prompt. Setting the alt text on piece 124 follows in the completion prompt after this build merges and deploys.
 
 Status: Open
 
