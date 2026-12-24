@@ -366,7 +366,7 @@ Seven entries from the Slice 1 verification pass, in two waves. Wave 1, S1F-01 t
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Users list shows each user's stored role value after deploy.
 - **Ramifications:** Must not break: the list itself. `allUsers()` returns an empty list on any query error, so a bad column name would blank the whole table. The separate `allUsers()` in the platform connections controller is not touched. Role editing and the identity model belong to Slice 2.
 
-Status: Open
+Status: Closed
 
 ### S1F-02: Platform Collections dashboard card fix
 
