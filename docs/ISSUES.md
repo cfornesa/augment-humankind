@@ -24,6 +24,7 @@ test), a Ramifications line and a status line.
 | 0 | Programme stand-up | Tracker, rulings record and backlog pointer. Documents only. |
 | Cleanup | Audit cleanup | The 18 approved audit items. |
 | 1 | Verification and counts | Verify live behavior and reconcile disagreeing counts. |
+| 1 fixes | Slice 1 fixes | Proven small fixes and bounded diagnosis for the faults the Slice 1 verification pass found. |
 | 2 | Auth and identity | Sign-in providers, connection status and the two identity systems. |
 | 3 | Feeds and content | Atom feed content, Feed Sources and the public Feeds page. |
 | 4 | Media library | One canonical media count and the Art Media taxonomy. |
@@ -351,3 +352,84 @@ Status: Closed
 - **Ramifications:** This entry names a cause only. The cause may bear on S1-12.
 
 Status: Closed
+
+## Slice 1 fixes
+
+Seven entries from the Slice 1 verification pass, in two waves. Wave 1, S1F-01 to S1F-04, holds proven small fixes. Wave 2, S1F-05 to S1F-07, is diagnosis first, then a bounded fix, then a retest. The owner ruled Choice B on Dec 23, 2026 for this insert slice.
+
+### S1F-01: ROLE column select fix
+
+- **Deliverables:** Add `role` to the one select list in `UserProfilesAdminController::allUsers()` (`public/app/controllers/Admin/UserProfilesAdminController.php`), which selects `id, name, email` today.
+- **Functionalities:** Source: S1-09, GitHub issue #32, whose record names the cause: the value is stored and not read. The ROLE cell in the Users list shows the stored role. Existing users see a filled cell where it is blank today.
+- **Data structures and algorithms:** One column added to one query. The list view already prints the `role` key. No algorithm and no schema change.
+- **Testing:** Read the stored role for each user, deploy, open the Users list and compare. Confirm the same rows appear in the same name order, and that the user forms which re-render the list still show it.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the Users list shows each user's stored role value after deploy.
+- **Ramifications:** Must not break: the list itself. `allUsers()` returns an empty list on any query error, so a bad column name would blank the whole table. The separate `allUsers()` in the platform connections controller is not touched. Role editing and the identity model belong to Slice 2.
+
+Status: Open
+
+### S1F-02: Platform Collections dashboard card fix
+
+- **Deliverables:** Feed the Platform Collections dashboard card from a count of the platform collections. The count is taken in `public/app/controllers/Admin/AuthController.php` and used in `public/app/views/admin/dashboard.php`.
+- **Functionalities:** Source: S1-08, GitHub issue #31. Both collection cards are fed from one variable, the exhibit collections count, so the Platform Collections card shows 2 while the platform list holds 4. Existing users see the Platform Collections number change. The Exhibit Collections card does not change.
+- **Data structures and algorithms:** A second count over `platform_collections`, over the same rows the platform list reads. No algorithm and no schema change.
+- **Testing:** On the same day, read each collections list and count its rows, then read both cards.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when each collection card matches its own list count on the same day.
+- **Ramifications:** Must not break: the Exhibit Collections card, the other cards and the dashboard load on a database with no platform collections.
+
+Status: Open
+
+### S1F-03: Media dashboard card two-store rule
+
+- **Deliverables:** Make the Media dashboard card count both media stores together: live `media_files` plus live `media_assets`.
+- **Functionalities:** Source: S1-08, GitHub issue #31. The card counts live `media_files` only (230) while the media library totals both stores (332). The canonical rule from S1-08: the site media count is both stores together, and a single-store number must name its store. Existing users see the Media card rise.
+- **Data structures and algorithms:** A sum of two counts the dashboard already takes. No algorithm and no schema change.
+- **Testing:** On the same day, read the Media card and the media library total.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the Media card and the media library total match on the same day.
+- **Ramifications:** Must not break: the Identity Assets card, which stays a single-store count of `media_assets` under its own name, and the Trash count. The one canonical media count work and the Art Media taxonomy stay with Slice 4.
+
+Status: Open
+
+### S1F-04: Full ZIP size label fix
+
+- **Deliverables:** Fix the ZIP size label so that it states the real archive size. The number comes from `piece_export_estimated_zip_bytes()` in `public/app/helpers/piece-render.php`: it adds the uncompressed byte sizes of the piece code, the referenced media, the runtime files, the hand-tracking files with their base64 copies and the local server files, plus fixed allowances of 512 KiB and 64 KiB. `piece_export_format_estimated_size()` rounds that sum to MiB and prints it with the unit MB. The label is printed in `public/app/views/partials/piece-stage.php` and `public/app/views/immersive/piece.php`, and recomputed on option changes in `public/assets/js/piece-fullscreen.js` and `public/assets/js/immersive-gallery.js`.
+- **Functionalities:** Source: S1-04, GitHub issue #27. The piece page labels the Full ZIP at about 58 MB; the archive delivered in the S1-04 check was 29.7 MiB (31,162,440 bytes). The label counts uncompressed bytes and the archive is compressed. Existing users see a different size on the label.
+- **Data structures and algorithms:** The replacement figure must account for compression and use a unit that matches the number. The method is chosen at implementation, within the existing limit that a page render never loads media blobs or builds the archive.
+- **Testing:** Download the Full ZIP of piece 123 with both inclusions checked and compare the file size with the label. Check the label again after unchecking an inclusion, and the Non-Camera label against its own download.
+- **Criteria / pass test:** Profile: Curious Visitor. Closes when the label and the delivered archive size agree within 10 percent.
+- **Ramifications:** Must not break: the download itself, the archive contents, the option checkboxes and page render memory use. One piece is one sample; other engines are not proven by it.
+
+Status: Open
+
+### S1F-05: Screenshot PNG diagnosis and bounded fix
+
+- **Deliverables:** A named cause for the missing PNG. A fix inside this entry only if the cause proves small. If it does not, stop and report back for a ruling.
+- **Functionalities:** Source: S1-05, GitHub issue #28. On piece 123 the Take screenshot action showed Preparing PNG for over 30 seconds and produced no file. Existing users get a PNG file from the control.
+- **Data structures and algorithms:** Trace the capture path from the button to the file download. Start at `public/assets/js/public-piece-download.js` for the regular piece page and at the screenshot handler in `public/app/views/immersive/piece.php` for the immersive view. The cause is not known.
+- **Testing:** Diagnose from the code and one bounded live exercise. After a fix, retest with the S1-05 pass test: one capture, locate the PNG file, open it and compare it with the view.
+- **Criteria / pass test:** Profile: Aspiring Creator. Closes when one capture on piece 123 produces a PNG file, its location is recorded and the image matches the view. S1-05 closes only when that retest passes.
+- **Ramifications:** Must not break: capture on other engines and on the immersive view, and the ZIP downloads that share the script. The missing on-page feedback belongs to Slice 5 and is not fixed here.
+
+Status: Open
+
+### S1F-06: Contact form server error diagnosis and bounded fix
+
+- **Deliverables:** A named cause for the Server error page on submit, and for the verification step that did not complete on the owner's phone. A fix inside this entry only if the cause proves small. If it does not, stop and report back for a ruling.
+- **Functionalities:** Source: S1-06, GitHub issue #29. One live submission ended on a Server error page, with no success response and no record. The mail send path is the named suspect, and the finding ties to Cleanup entry C-07. Existing visitors get a success response and their message arrives.
+- **Data structures and algorithms:** Trace the live path: `PageController::show()` to `Form::handlePageSubmission()` in `public/app/models/Form.php`, then the verification check and `sendEmailSubmission()`. The Server error page is printed by the exception handler in `public/index.php`, which writes the error to the log. No submission record is stored for email forms.
+- **Testing:** Diagnose from the code and the records available, including the host error log. After a fix, retest with one submission, sent only to an address the owner controls.
+- **Criteria / pass test:** Profile: Curious Visitor. Closes when one submission completes with a success response and the message arrives at the form recipient. The contact part of S1-06 closes only when that retest passes.
+- **Ramifications:** Must not break: the rate limit, the CSRF and verification checks and newsletter signup storage. Weakening verification, such as lowering the minimum score, needs an owner ruling. Out of scope: the newsletter form placement, which belongs to Slice 3. Stored email submissions and an admin record are later work outside this slice (owner ruling, Dec 23, 2026); they need a schema change.
+
+Status: Open
+
+### S1F-07: AI generation session header diagnosis and bounded fix
+
+- **Deliverables:** A named cause for the failed generation run, from the request path and the profile configuration. A fix inside this entry only if the cause proves small (send the header, or correct the profile). If it does not, stop and report back for a ruling.
+- **Functionalities:** Source: S1-07, GitHub issue #30. One generation run on the default profile failed within seconds with the error "Request is missing x-opencode-session and cannot be routed efficiently"; nothing was saved. Existing users on that profile get a result from a generation run.
+- **Data structures and algorithms:** Trace from `public/app/controllers/Admin/PiecesAdminController.php` to the request headers built in `public/app/lib/ai/AiProviderClient.php`, and read the stored profile. No file under `public/app` names `x-opencode-session`.
+- **Testing:** Diagnose from the code and the provider documentation. After a fix, retest with one generation run.
+- **Criteria / pass test:** Profile: Aspiring Creator. Closes when one generation run completes: a result returns, saves and the cost of the run is recorded as a run count. S1-07 closes only when that retest passes.
+- **Ramifications:** Must not break: generation and refinement with other providers and profiles. A session header sends a new value to an external service, so the value carries no personal data and `docs/dependencies.md` is updated first. A run cap is later fix work, not this entry.
+
+Status: Open
