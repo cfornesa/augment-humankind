@@ -339,7 +339,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when both answers are recorded. Goes to a fix slice if either answer is no. No fix is written here.
 - **Ramifications:** A secret that is present on both sides is not thereby proven to match.
 
-Status: Open
+Status: Closed
 
 ### S1-13: Scheduled Tasks workflow failure check
 
