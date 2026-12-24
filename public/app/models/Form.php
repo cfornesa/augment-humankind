@@ -5,6 +5,8 @@ declare(strict_types=1);
 use PHPMailer\PHPMailer\Exception as MailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 
+require_once __DIR__ . '/../helpers/mailer.php';
+
 class Form
 {
     public const TYPE_EMAIL = 'email';
