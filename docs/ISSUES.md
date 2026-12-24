@@ -432,7 +432,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Aspiring Creator. Closes when one capture on piece 123 produces a PNG file, its location is recorded and the image matches the view. S1-05 closes only when that retest passes.
 - **Ramifications:** Must not break: capture on other engines and on the immersive view, and the ZIP downloads that share the script. The missing on-page feedback belongs to Slice 5 and is not fixed here.
 
-Status: Open
+Status: Closed
 
 ### S1F-06: Contact form server error diagnosis and bounded fix
 
