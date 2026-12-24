@@ -178,6 +178,8 @@ Status: Open
 
 Stop building the magic sign-in link from the request's Host header (`public/app/helpers/magic-link.php`).
 
+Superseded by S1F-09 (Slice 1 fixes), which holds the fix and its pass test. This entry closes when S1F-09 closes. Owner ruling, Dec 24, 2026.
+
 Status: Open
 
 ### C-15: Legacy encryption retirement
@@ -377,7 +379,7 @@ Status: Closed
 
 ## Slice 1 fixes
 
-Seven entries from the Slice 1 verification pass, in two waves. Wave 1, S1F-01 to S1F-04, holds proven small fixes. Wave 2, S1F-05 to S1F-07, is diagnosis first, then a bounded fix, then a retest. The owner ruled Choice B on Dec 23, 2026 for this insert slice.
+Nine entries. Seven came from the Slice 1 verification pass, in two waves: Wave 1, S1F-01 to S1F-04, holds proven small fixes; Wave 2, S1F-05 to S1F-07, is diagnosis first, then a bounded fix, then a retest. The owner ruled Choice B on Dec 23, 2026 for this insert slice. Two more, S1F-08 and S1F-09, came from the mail-code sweep of Dec 24, 2026; the owner ruled the same day that their fixes land before the mailbox sending restriction is lifted.
 
 ### S1F-01: ROLE column select fix
 
@@ -462,5 +464,27 @@ Status: Open
 - **Testing:** Diagnose from the code and the provider documentation. After a fix, retest with one generation run.
 - **Criteria / pass test:** Profile: Aspiring Creator. Closes when one generation run completes: a result returns, saves and the cost of the run is recorded as a run count. S1-07 closes only when that retest passes.
 - **Ramifications:** Must not break: generation and refinement with other providers and profiles. A session header sends a new value to an external service, so the value carries no personal data and `docs/dependencies.md` is updated first. A run cap is later fix work, not this entry.
+
+Status: Open
+
+### S1F-08: Sign-in and form mail: recipient and rate-limit hardening
+
+- **Deliverables:** Harden the rate limit on the anonymous mail paths and add guards to the email sign-in route. Files in scope: the visitor key in `public/app/helpers/audit-log.php`, the limit check in `public/app/helpers/rate-limit.php`, the sign-in mail path in `public/app/helpers/mailer.php` and `public/app/helpers/magic-link.php`, the member and admin email sign-in routes (`public/app/controllers/UserAuthController.php`, `public/app/controllers/Admin/AuthController.php`) and their request forms, and the contact form paths (`public/app/models/Form.php`, `public/index.php`) for the visitor key.
+- **Functionalities:** Source: mail-code sweep of Dec 24, 2026. The anonymous sign-in mail path lets the request choose the recipient. The limits on the anonymous mail paths have two faults: the per-visitor cap does not hold against a requester who means to reset it, and the check lets the request through when it cannot run. The contact form paths share the first fault. Real members, admins and visitors see no change on normal use. Owner ruling, Dec 24, 2026: the fix lands before the mailbox sending restriction is lifted.
+- **Data structures and algorithms:** The existing `request_rate_limits` buckets and fixed-window count. No schema change. Candidate shapes, chosen at implementation inside the criteria: key the limit on the network address alone; fail closed when the limit check cannot run; add the site's existing form token check to the sign-in mail route.
+- **Testing:** A local or code-level test of the cap and of the failure behaviour before deploy. After the fix, Muse runs bounded live checks: repeat requests past the cap from one client, and one true sign-in mail to the owner's own address once sending works again. The live mail half of this retest waits on the mailbox sending restriction lifting; the fix still lands first.
+- **Criteria / pass test:** Profiles: Admin Owner, Member, Curious Visitor (contact form paths). Closes when all of these hold: a script can no longer send sign-in mail to an open-ended list of addresses; a real member or admin still gets a sign-in mail on the first try; the per-address cap stays; a visitor past the contact form cap stays capped; sign-in by password or OAuth is untouched; who may sign in is unchanged; both halves of the retest pass.
+- **Ramifications:** Must not break: the admin address allowlist, the neutral confirmation on the sign-in request pages, and contact form delivery and newsletter signup. The limiter and its visitor key are shared with admin OAuth sign-in and the AI actions, and the admin email route shares a limit scope with OAuth start, so any change to the key or to failure behaviour is bounded to leave OAuth sign-in as it is. A cap keyed on the network address is shared by everyone behind that address. Failing closed stops sign-in and form mail while the rate-limit store is unavailable, including on a deployment that has not yet created its table.
+
+Status: Open
+
+### S1F-09: Sign-in link domain validation
+
+- **Deliverables:** Make the sign-in link's base come from the site's own configured address, or check the request's domain against an allowed value and fall back to the configured one. File in scope: `public/app/helpers/magic-link.php`.
+- **Functionalities:** Source: mail-code sweep of Dec 24, 2026. The link's domain is built from the incoming request with no check against an allowed domain, so a real sign-in mail could carry a foreign domain, and the token in such a link would open a session for whoever holds it. Members and admins see no change on the real domain. Owner ruling, Dec 24, 2026: the fix lands before the mailbox sending restriction is lifted.
+- **Data structures and algorithms:** No data structure or schema change. The configured address already has two sources, the Canonical Public URL field in Site Identity and `PUBLIC_SITE_URL`. No new config key unless the build shows one is needed; if one is needed, stop at build time, name it here and ask for a ruling. The existing `seo_origin()` helper is not enough as it stands, because it can still take the domain from the request.
+- **Testing:** A bounded request with a foreign domain value, run locally or as a code-level test, showing that the produced link still names the site's domain. Then one true sign-in mail check once sending works again.
+- **Criteria / pass test:** Profiles: Admin Owner, Member. Closes when a sign-in mail's link always names the site's own domain, whatever the request carries, and normal sign-in on the real domain works unchanged, proven by both checks above.
+- **Ramifications:** Must not break: member and admin email sign-in, the single use and expiry of the token, local development on a loopback address, and duplicated deployments, each of which must get its own domain from its own settings, never one written into code. What happens when neither configured address is set is a build-time stop for a ruling. A wrong configured address would send every sign-in link to the wrong place, so the live value is checked before deploy.
 
 Status: Open
