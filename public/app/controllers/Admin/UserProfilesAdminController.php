@@ -316,7 +316,7 @@ class UserProfilesAdminController
     private static function allUsers(): array
     {
         try {
-            return db()->query("SELECT id, name, email FROM users ORDER BY name ASC")->fetchAll();
+            return db()->query("SELECT id, name, email, role FROM users ORDER BY name ASC")->fetchAll();
         } catch (Throwable) {
             return [];
         }
