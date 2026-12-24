@@ -421,7 +421,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Curious Visitor. Closes when the label and the delivered archive size agree within 10 percent.
 - **Ramifications:** Must not break: the download itself, the archive contents, the option checkboxes and page render memory use. One piece is one sample; other engines are not proven by it.
 
-Status: Open
+Status: Closed
 
 ### S1F-05: Screenshot PNG diagnosis and bounded fix
 
