@@ -317,7 +317,7 @@ Status: Closed
 - **Criteria / pass test:** Profiles: Admin Owner for the section, Signed-out Visitor for the public page. Closes on the three records and the one-sentence state. Goes to a fix slice if the two sides read different data, or the public page is offered with no source behind it.
 - **Ramifications:** Feeds work belongs to Slice 3.
 
-Status: Open
+Status: Closed
 
 ### S1-11: Host PHP version read
 
