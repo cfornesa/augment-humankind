@@ -251,7 +251,7 @@ Status: Closed
 - **Criteria / pass test:** Profile: Signed-in Member. Closes when the download completes, the file opens and its contents match the files the page names. Goes to a fix slice if the download does not complete, the file does not open, or a named file is missing.
 - **Ramifications:** One piece is one sample; other engines or piece types are not proven by it.
 
-Status: Open
+Status: Closed
 
 ### S1-05: Screenshot file output
 
