@@ -35,6 +35,8 @@ test), a Ramifications line and a status line.
 | 9 | Design, glossary, and public copy | One glossary, matching labels, redirects and footer naming. |
 | 10 | Platform | Profile and workspace. Groups home moves to a later unnumbered slice. |
 
+The old Pieces and immersive scope (screenshot feedback and piece totals) has no numbered home in this map. It sits in a later unnumbered slice.
+
 Later slices are planned in their own passes.
 
 ## Slice 0: Programme stand-up
@@ -288,7 +290,7 @@ Status: Closed
 - **Data structures and algorithms:** A visual comparison of the image with the view on screen at capture time. No algorithm.
 - **Testing:** One bounded live exercise: run one capture, locate the file and open it.
 - **Criteria / pass test:** Profile: Signed-in Member. Closes when a file is produced, its location is recorded and the image matches the view. Goes to a fix slice if no file is produced or the image differs from the view.
-- **Ramifications:** The missing on-page feedback belongs to Slice 5 and is not fixed here.
+- **Ramifications:** The missing on-page feedback belongs to a later unnumbered slice and is not fixed here.
 
 Status: Closed
 
@@ -321,7 +323,7 @@ Status: Open
 - **Data structures and algorithms:** For media, prove or disprove the two stores `MediaFile` and `MediaAsset` as the cause. For pieces, settle each of the 3 pieces as hidden, draft or trashed by record state. For all four, compare the query behind each number with the rows it reads.
 - **Testing:** Read the counting queries and the stored records without changing them. Recompute each number and show that the arithmetic closes the gap.
 - **Criteria / pass test:** Profile: Admin Owner. Closes on one canonical media count rule and a named cause for each of the other three gaps, with the arithmetic shown. Goes to a fix slice where a displayed number breaks the rule or its cause is a defect.
-- **Ramifications:** The media rule is the input to Slice 4 and the piece totals to Slice 5.
+- **Ramifications:** The media rule is the input to Slice 8 and the piece totals to a later unnumbered slice.
 
 Status: Closed
 
@@ -332,7 +334,7 @@ Status: Closed
 - **Data structures and algorithms:** Trace from the stored field through the query to the rendered cell. The cause is one of: the value is not stored; the value is stored and not read; the value is read and not rendered.
 - **Testing:** Read the code path and the stored records. Change nothing.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when one of the three causes is named with the file and line or record that shows it. Goes to a fix slice for any of the three causes.
-- **Ramifications:** The identity model belongs to Slice 2.
+- **Ramifications:** The identity model belongs to Slice 6.
 
 Status: Closed
 
@@ -343,7 +345,7 @@ Status: Closed
 - **Data structures and algorithms:** Record what the admin section reads, what the public page reads and whether any live source feeds the public page. No algorithm.
 - **Testing:** Read both code paths and the stored records, and view the two pages. Change nothing.
 - **Criteria / pass test:** Profiles: Admin Owner for the section, Signed-out Visitor for the public page. Closes on the three records and the one-sentence state. Goes to a fix slice if the two sides read different data, or the public page is offered with no source behind it.
-- **Ramifications:** Feeds work belongs to Slice 3.
+- **Ramifications:** Feeds work belongs to Slice 7.
 
 Status: Closed
 
@@ -391,7 +393,7 @@ Nine entries. Seven came from the Slice 1 verification pass, in two waves: Wave 
 - **Data structures and algorithms:** One column added to one query. The list view already prints the `role` key. No algorithm and no schema change.
 - **Testing:** Read the stored role for each user, deploy, open the Users list and compare. Confirm the same rows appear in the same name order, and that the user forms which re-render the list still show it.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Users list shows each user's stored role value after deploy.
-- **Ramifications:** Must not break: the list itself. `allUsers()` returns an empty list on any query error, so a bad column name would blank the whole table. The separate `allUsers()` in the platform connections controller is not touched. Role editing and the identity model belong to Slice 2.
+- **Ramifications:** Must not break: the list itself. `allUsers()` returns an empty list on any query error, so a bad column name would blank the whole table. The separate `allUsers()` in the platform connections controller is not touched. Role editing and the identity model belong to Slice 6.
 
 Status: Closed
 
@@ -413,7 +415,7 @@ Status: Closed
 - **Data structures and algorithms:** A sum of two counts the dashboard already takes. No algorithm and no schema change.
 - **Testing:** On the same day, read the Media card and the media library total.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Media card and the media library total match on the same day.
-- **Ramifications:** Must not break: the Identity Assets card, which stays a single-store count of `media_assets` under its own name, and the Trash count. The one canonical media count work and the Art Media taxonomy stay with Slice 4.
+- **Ramifications:** Must not break: the Identity Assets card, which stays a single-store count of `media_assets` under its own name, and the Trash count. The one canonical media count work and the Art Media taxonomy stay with Slice 8.
 
 Status: Closed
 
@@ -435,7 +437,7 @@ Status: Closed
 - **Data structures and algorithms:** Trace the capture path from the button to the file download. Start at `public/assets/js/public-piece-download.js` for the regular piece page and at the screenshot handler in `public/app/views/immersive/piece.php` for the immersive view. The cause is not known.
 - **Testing:** Diagnose from the code and one bounded live exercise. After a fix, retest with the S1-05 pass test: one capture, locate the PNG file, open it and compare it with the view.
 - **Criteria / pass test:** Profile: Aspiring Creator. Closes when one capture on piece 123 produces a PNG file, its location is recorded and the image matches the view. S1-05 closes only when that retest passes.
-- **Ramifications:** Must not break: capture on other engines and on the immersive view, and the ZIP downloads that share the script. The missing on-page feedback belongs to Slice 5 and is not fixed here.
+- **Ramifications:** Must not break: capture on other engines and on the immersive view, and the ZIP downloads that share the script. The missing on-page feedback belongs to a later unnumbered slice and is not fixed here.
 
 Status: Closed
 
@@ -446,7 +448,7 @@ Status: Closed
 - **Data structures and algorithms:** Trace the live path: `PageController::show()` to `Form::handlePageSubmission()` in `public/app/models/Form.php`, then the verification check and `sendEmailSubmission()`. The Server error page is printed by the exception handler in `public/index.php`, which writes the error to the log. No submission record is stored for email forms.
 - **Testing:** Diagnose from the code and the records available, including the host error log. After a fix, retest with one submission, sent only to an address the owner controls.
 - **Criteria / pass test:** Profile: Curious Visitor. Closes when one submission completes with a success response and the message arrives at the form recipient. The contact part of S1-06 closes only when that retest passes.
-- **Ramifications:** Must not break: the rate limit, the CSRF and verification checks and newsletter signup storage. Weakening verification, such as lowering the minimum score, needs an owner ruling. Out of scope: the newsletter form placement, which belongs to Slice 3. Stored email submissions and an admin record are later work outside this slice (owner ruling, Dec 23, 2026); they need a schema change.
+- **Ramifications:** Must not break: the rate limit, the CSRF and verification checks and newsletter signup storage. Weakening verification, such as lowering the minimum score, needs an owner ruling. Out of scope: the newsletter form placement, which belongs to Slice 7. Stored email submissions and an admin record are later work outside this slice (owner ruling, Dec 23, 2026); they need a schema change.
 
 #### Prompt record: S1F-06 diagnosis and fix (Dec 24, 2026)
 
