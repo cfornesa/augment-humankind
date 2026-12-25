@@ -704,6 +704,58 @@ Status: Closed
 - **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second. Closes when every check above passes on both request kinds. It does not count as working before the S3-02 probe passes.
 - **Ramifications:** Extends the existing prompt surface only, and builds the surface and its checks only. Semantic HTML, a label, keyboard operation and sufficient contrast apply to the control and its messages. Must not break: text-only generation, existing pieces and the media library.
 
+**Evidence (Dec 24, 2026, build record on branch `build/s3-03-attach`, from pin `9dfc63c7be8f1f84c173845ee2faa4829c3c3f7f`):**
+
+- ISSUES.md rule (standing, owner): ISSUES.md is updated in the same commit set as the work it records. The status line stays Open on this branch; the close-out that flips it rides the merge starter. Every later starter for this entry notes this rule in its own text.
+- Built: one shared control, `public/app/views/admin/pieces/reference-image-control.php`, included once beside `#prompt` in `generate-form.php` and once beside `#ai_refine_prompt` in `form.php`. The image is held in the browser only. The file input has no `name`, so no form submission or generation request carries it. No route, controller, database, storage or media library change.
+- Choices made in this build, for review: 2 MB is read as 2 x 1024 x 1024 bytes (2,097,152), the convention of the app's other upload limits. "An image" is PNG, JPEG, WebP or GIF, the types the vision transports take, checked by type and by decoding the content; SVG and other formats are rejected. The input accepts a multiple selection only so that choosing two files shows a message; the browser therefore labels its button "Choose Files", and shows "No file chosen" beside an attached image.
+- How checked: the app served locally from the branch (`php -S`), headless Chromium driven by Playwright, on fresh disposable local databases (MySQL 9.6). A local stand-in answered in place of the AI provider, so no request left the machine and no real model ran. The same run steps were repeated on a copy at the pin. The harness is not committed.
+- Local setup needs, both also true at the pin and outside this entry: `scripts/setup-database.php` stops on MySQL 9.6 in strict mode (error 1101, `footer_credit` default), so the disposable server ran with `sql_mode=NO_ENGINE_SUBSTITUTION`; and with an OpenRouter profile and `SITE_TITLE` unset, every generation fails with `trim(): Argument #1 ($string) must be of type string, false given` (`AiProviderClient::generate()`), so the local `.env` set `SITE_TITLE`.
+
+Checks (Admin Owner):
+
+| Check | Initial request | Specific change |
+|---|---|---|
+| Attach a valid image and see it shown | PASS | PASS |
+| Remove it | PASS | PASS |
+| Second image: message, first image kept | PASS | PASS |
+| Two files in one selection: message | PASS | PASS |
+| File over 2 MB (2 MB + 1 byte): message; exactly 2 MB accepted | PASS | PASS |
+| Not an image (text file, text renamed `.png`, SVG): message | PASS | PASS |
+| No run starts on any attach, remove or rejection (no run request sent) | PASS | PASS |
+| Limit stated in MB; control has a label | PASS | PASS |
+| Keyboard: Tab from the prompt, Enter opens the chooser, Enter removes, focus returns | PASS | PASS |
+| Text contrast at least 4.5:1, light and dark (message, label, hint) | PASS | PASS |
+| Text-only run: request fields and values equal the pin's (sequence token aside) | PASS | PASS |
+| Run with an image held: same request as text-only, no image in it | PASS | PASS |
+
+- Media library unchanged after the attaches, removes and runs (`media_files`, `media_assets` and the uploads folder all empty before and after): PASS.
+- Existing pieces: the change adds one control to two admin views and touches no stored data or public view. Not separately rendered.
+- Signed-in Member, all attach and run checks: NOT RUN. A member has no prompt surface (S3-01 gap G3: the generation routes are admin only). Checked instead: a signed-in member opening the generate page and a piece edit page lands on `/admin/login` with no attach control: PASS.
+- Screen reader announcement, Safari and Firefox: NOT RUN. Only headless Chromium was driven.
+
+Test suites (`scripts/run-tests.sh`), at the pin and on the branch:
+
+| Suite | At the pin | On the branch |
+|---|---|---|
+| ai-provider-client | PASS (17) | PASS (17) |
+| art-piece-generation | PASS (167) | PASS (167) |
+| art-piece-ordering | PASS (4) | PASS (4) |
+| env | PASS (2) | PASS (2) |
+| feature-flags | PASS (20) | PASS (20) |
+| media-kind | PASS (8) | PASS (8) |
+| rate-limit | PASS (14) | PASS (14) |
+| reorder | PASS (9) | PASS (9) |
+| search | PASS (20) | PASS (20) |
+| serve-local | PASS (20) | PASS (20) |
+| system-page-identity | PASS | PASS |
+| system-page-navigation | PASS | PASS |
+| three-runtime-consistency | PASS (149) | PASS (149) |
+| mediapipe-offline-export | PASS (10) | PASS (10) |
+| sonic-controller-behavior | PASS (14) | PASS (14) |
+| main-js-reorder | PASS (17) | PASS (17) |
+| media-registry | PASS (18) | PASS (18) |
+
 Status: Open
 
 ### S3-04: AI door extension build
