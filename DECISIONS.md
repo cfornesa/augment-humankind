@@ -1,5 +1,12 @@
 # DECISIONS.md
 
+## 2026-12-25 — C-09 audit closure
+
+The owner explicitly deferred piece 122 physical-hand acceptance and mic-sequence steering acceptance on pieces 122, 109 and 107 to the deferred-proofs track. Both remain REVIEW REQUIRED and neither blocks C-09. The locked audit is recorded in C-09; dependency remediation awaits a separate ruling.
+
+Algorithm impact: not applicable. MEMORY.md confirmation is pending. Proposed lesson: deferred physical acceptance does not block independent audit work when the owner explicitly rules it out of scope.
+
+
 <!-- Read at every session start. Older sessions are archived in
      docs/decisions-archive.md — the archive is the full record;
      this file holds the Project Profile, OPEN items, and recent
