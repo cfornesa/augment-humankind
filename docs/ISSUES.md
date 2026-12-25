@@ -278,6 +278,16 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner, because generation is an admin surface. Closes when both methods pass all three cases and the headers sent with both values set are unchanged.
 - **Ramifications:** The live effect is UNCHECKED: the live site may set both values.
 
+**Evidence (Dec 25, 2026, build record on branch `build/c21-openrouter-unset`, from pin `f2ab7182a58bb827358ead301c1bcc67e1f1f30f`; GitHub issue #60):**
+
+- ISSUES.md rule (standing): this file is updated in the same commit as the code. The status line stays Open on this branch; the close-out that flips it to Closed rides the merge starter, after Muse verifies the build. Every later starter for this entry notes this rule in its own text.
+- **Deliverables:** Files changed: `public/app/lib/ai/AiProviderClient.php`, `tests/ai-provider-client.php` and `docs/ISSUES.md`. In the two OpenRouter header blocks (`generate()` and `describeImage()`), a `PUBLIC_SITE_URL` or `SITE_TITLE` value that is not a string becomes an empty string before use. The file had no helper for this, so the one-line check is repeated at each of the four reads.
+- **Functionalities:** An unset value sends no header and the request is sent. A set value is trimmed and sent as before; an empty value sends no header as before. No other header, request body or vendor path changed.
+- **Data structures and algorithms:** No data structure, schema or config key change.
+- **Testing:** 12 cases added to the existing suite (both methods, both values, each unset, set and empty; the other value stays set in each), captured with the suite's Guzzle mock handler, so no request left the machine. On the pinned client code: 25 passed, 4 failed, the four failures being the four unset cases, each with the `trim()` TypeError. On the branch: 29 passed, 0 failed. `scripts/run-tests.sh` on the branch: 17 suites passed, 0 failed, 0 skipped. `php -l` on the changed PHP file: no syntax errors. PHP 8.5.5.
+- **Criteria / pass test:** Both methods pass all three cases for both values. The set and empty cases pass on both the pinned code and the branch.
+- Live effect stays UNCHECKED: no live AI run was made.
+
 Status: Open
 
 ### C-22: MySQL 9.6 setup script fix

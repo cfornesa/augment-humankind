@@ -144,11 +144,13 @@ class AiProviderClient
 
             $headers['Authorization'] = 'Bearer ' . $this->apiKey;
             if ($this->vendor === 'openrouter') {
-                $siteUrl = $_ENV['PUBLIC_SITE_URL'] ?? getenv('PUBLIC_SITE_URL') ?? '';
+                $siteUrl = $_ENV['PUBLIC_SITE_URL'] ?? getenv('PUBLIC_SITE_URL');
+                $siteUrl = is_string($siteUrl) ? $siteUrl : '';
                 if ($siteUrl !== '') {
                     $headers['HTTP-Referer'] = trim($siteUrl);
                 }
-                $siteTitle = $_ENV['SITE_TITLE'] ?? getenv('SITE_TITLE') ?? '';
+                $siteTitle = $_ENV['SITE_TITLE'] ?? getenv('SITE_TITLE');
+                $siteTitle = is_string($siteTitle) ? $siteTitle : '';
                 if ($siteTitle !== '') {
                     $headers['X-OpenRouter-Title'] = trim($siteTitle);
                 }
@@ -653,11 +655,13 @@ class AiProviderClient
         if ($kind === 'chat-completions') {
             $headers['Authorization'] = 'Bearer ' . $this->apiKey;
             if ($this->vendor === 'openrouter') {
-                $siteUrl = $_ENV['PUBLIC_SITE_URL'] ?? getenv('PUBLIC_SITE_URL') ?? '';
+                $siteUrl = $_ENV['PUBLIC_SITE_URL'] ?? getenv('PUBLIC_SITE_URL');
+                $siteUrl = is_string($siteUrl) ? $siteUrl : '';
                 if ($siteUrl !== '') {
                     $headers['HTTP-Referer'] = trim($siteUrl);
                 }
-                $siteTitle = $_ENV['SITE_TITLE'] ?? getenv('SITE_TITLE') ?? '';
+                $siteTitle = $_ENV['SITE_TITLE'] ?? getenv('SITE_TITLE');
+                $siteTitle = is_string($siteTitle) ? $siteTitle : '';
                 if ($siteTitle !== '') {
                     $headers['X-OpenRouter-Title'] = trim($siteTitle);
                 }

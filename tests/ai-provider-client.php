@@ -255,6 +255,72 @@ test('An empty reply retries zero times', function () {
     assert_eq($res['ok'], false, 'ok');
 });
 
+echo "\n=== AiProviderClient — OpenRouter optional site headers (C-21) ===\n";
+
+/**
+ * Runs one OpenRouter request against a mock handler and returns the captured
+ * request. A null value leaves that variable unset in both $_ENV and getenv().
+ *
+ * @param array<string, ?string> $env
+ */
+function captureOpenRouterRequest(string $method, array $env): \Psr\Http\Message\RequestInterface {
+    $saved = [];
+    foreach ($env as $name => $value) {
+        $saved[$name] = [array_key_exists($name, $_ENV), $_ENV[$name] ?? null, getenv($name)];
+        unset($_ENV[$name]);
+        putenv($value === null ? $name : "{$name}={$value}");
+    }
+    try {
+        $container = [];
+        $stack = HandlerStack::create(new MockHandler([chatResponse('ok', 'stop')]));
+        $stack->push(Middleware::history($container));
+        $aiClient = new AiProviderClient('openrouter', 'test/model', null, 'fake-key', new Client(['handler' => $stack]));
+        if ($method === 'generate') {
+            $aiClient->generate('SYSTEM', 'USER');
+        } else {
+            $aiClient->describeImage('aGk=', 'image/png');
+        }
+        assert_eq(count($container), 1, 'Expected exactly one captured request.');
+        return $container[0]['request'];
+    } finally {
+        foreach ($saved as $name => [$hadEnv, $envValue, $processValue]) {
+            if ($hadEnv) {
+                $_ENV[$name] = $envValue;
+            }
+            putenv($processValue === false ? $name : "{$name}={$processValue}");
+        }
+    }
+}
+
+$siteHeaders = [
+    'PUBLIC_SITE_URL' => ['HTTP-Referer', 'https://example.test'],
+    'SITE_TITLE' => ['X-OpenRouter-Title', 'Example Site'],
+];
+
+foreach (['generate', 'describeImage'] as $method) {
+    foreach ($siteHeaders as $name => [$header, $value]) {
+        // The other variable stays set, so each case isolates one value.
+        $others = array_map(static fn (array $pair): string => $pair[1], $siteHeaders);
+        $states = [
+            'unset' => [null, ''],
+            'set' => ["  {$value}  ", $value],
+            'empty' => ['', ''],
+        ];
+        foreach ($states as $state => [$input, $expected]) {
+            test("{$method}(): {$name} {$state}", function () use ($method, $name, $header, $input, $expected, $others, $siteHeaders) {
+                $request = captureOpenRouterRequest($method, array_merge($others, [$name => $input]));
+                assert_eq($request->hasHeader($header), $expected !== '', "{$header} presence.");
+                assert_eq($request->getHeaderLine($header), $expected, "{$header} value.");
+                foreach ($siteHeaders as $otherName => [$otherHeader, $otherValue]) {
+                    if ($otherName !== $name) {
+                        assert_eq($request->getHeaderLine($otherHeader), $otherValue, "{$otherHeader} is unaffected.");
+                    }
+                }
+            });
+        }
+    }
+}
+
 echo "\n=== Results ===\n";
 echo "Passed: {$passed}\n";
 echo "Failed: {$failed}\n";
