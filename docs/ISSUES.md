@@ -22,7 +22,7 @@ test), a Ramifications line and a status line.
 | Slice | Title | Scope |
 |---|---|---|
 | 0 | Programme stand-up | Tracker, rulings record and backlog pointer. Documents only. |
-| Cleanup | Audit cleanup | The 18 approved audit items. |
+| Cleanup | Audit cleanup | Audit items and later findings, run as Pass A and Pass B. |
 | 1 | Verification and counts | Verify live behavior and reconcile disagreeing counts. |
 | 1 fixes | Slice 1 fixes | Proven small fixes and bounded diagnosis for the faults the Slice 1 verification pass found. |
 | 2 | C2.js piece class | A documented C2.js piece template and runtime contract, one sample piece built on the template and published, and a thumbnail for the sample piece. |
@@ -87,7 +87,9 @@ Status: Closed
 
 ## Cleanup
 
-Eighteen audit items, in the audit's dependency order.
+Entries C-01 to C-27, in dependency order. The Pass A and Pass B order is set by the note below.
+
+Pass A / Pass B (owner ruling, Dec 25, 2026, Choice B): Cleanup runs in two passes. Pass A holds thirteen items, in this dependency order: C-21, C-22, C-10, C-12, C-04, C-23, C-24, C-25, C-26, C-05, C-16, C-09, C-27. Pass B holds C-07, C-08, C-11, C-13, C-15, C-17, plus the hard purge build if the owner rules it after C-27. C-14 is governed by its own supersession line. Milestone 2 (Cleanup) stays open after Pass A.
 
 ### C-01: Live-vs-repo checksum manifest
 
@@ -115,13 +117,23 @@ Status: Closed
 
 ### C-04: Branch protection on main
 
-Protect `main` against unreviewed or destructive changes.
+- **Deliverables:** A branch protection rule on `main` in the GitHub repository, set after C-12 so the rule can require the CI check, and a record in this entry of the settings applied.
+- **Functionalities:** Protects `main` against unreviewed or destructive changes. Blocked: a direct push to `main`, a force push and deletion of `main`. Not blocked: the normal branch, pull request and merge flow, and the Hostinger host-pull deploy, which reads `main` and is not a push.
+- **Data structures and algorithms:** A repository setting. No code, schema or algorithm.
+- **Testing:** Read the applied rule back and match it to the lists above. Open one pull request and confirm the CI check is required and a passing change can merge. Confirm from the settings that direct push, force push and deletion are blocked; no destructive command is run against `main` to prove it. Confirm the next hPanel Redeploy still completes.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when `main` requires a pull request with a passing CI check, refuses direct push, force push and deletion, and one merge and one host-pull deploy have completed under the rule.
+- **Ramifications:** Follows C-12. The history holds merge commits of the form `Merge branch '...'`, made outside a pull request; once the rule is on, a merge to `main` goes through a pull request. Must not break: the host-pull deploy.
 
 Status: Open
 
 ### C-05: Single named deploy route in repo docs
 
-Name one deploy route in the repository docs. It is defined before any fix slice merges (ruling C10).
+- **Deliverables:** One named deploy route and one named `.env` place, written the same way in every repo document that names either: `README.md`, `SETUP.md`, `env.example` and any other document that does.
+- **Functionalities:** Name one deploy route in the repository docs. It is defined before any fix slice merges (ruling C10). The route is the Hostinger host-pull route proven in C-20: the repo's `public/` folder lands in `public_html`, by a hand Redeploy in hPanel after a merge; a push to `main` starts no deploy on its own. The FTPS workflow is named only as a paused manual fallback. The `.env` conflict found in Slice 3 is settled here: `README.md` tells the reader to create `.env` in the deployed document root, while the C-20 entry states that `.env` sits one level above `public_html`. The build settles one place from the live host layout on record.
+- **Data structures and algorithms:** Documentation text only. No code, schema or algorithm.
+- **Testing:** Search the repo documents for `.env` and for the deploy route words and read every hit against the named place and route. Read the named place against the live host layout on record.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when every repo document that names the `.env` place or the deploy route names the same ones, and the FTPS workflow appears only as a paused manual fallback.
+- **Ramifications:** Changes documents only; no file on the host moves. Guidance for duplicate deployments must stay true on another host: the named live layout is this instance's.
 
 Status: Open
 
@@ -149,15 +161,25 @@ Status: Open
 
 ### C-09: Composer audit and gitleaks history scan
 
-Audit Composer dependencies for known vulnerabilities and scan the git history for committed secrets.
-
 Progress: the gitleaks half is done (scan passed Dec 23, 2026; two `aframe.min.js` false positives). Composer audit is not run.
+
+- **Deliverables:** A Composer audit of the locked dependencies, with its result recorded in this entry. The gitleaks history scan is done and is not repeated.
+- **Functionalities:** Audit Composer dependencies for known vulnerabilities and scan the git history for committed secrets. Only the Composer audit half remains.
+- **Data structures and algorithms:** No code, schema or algorithm. The input is `composer.lock`; the output is a list of advisories by package and version, or a clean result.
+- **Testing:** Run `composer audit` against the lock file and record the command, date and output.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the audit result is recorded and each reported advisory is named with a fix in this entry or a later entry ruled by the owner.
+- **Ramifications:** A dependency update changes the tracked `public/vendor` files and needs the existing tests; it is not assumed by this entry.
 
 Status: Open
 
 ### C-10: PHP floor raise after the host version read
 
-Read the PHP version on the host, then raise the minimum version the project declares.
+- **Deliverables:** The declared PHP floor raised to 8.3 in the Composer config (`composer.json`, with `composer.lock` and the tracked `public/vendor/composer/platform_check.php` kept in step) and in the setup docs.
+- **Functionalities:** Read the PHP version on the host, then raise the minimum version the project declares. The read is done: the live site runs PHP 8.3 (8.3.38, read in Slice 3).
+- **Data structures and algorithms:** Declared version constraints only. No schema or algorithm.
+- **Testing:** Check that no code in the repo needs a version above the floor, or below it in a way the floor would hide. Run the existing tests on PHP 8.3 and load the local app once.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the Composer config, the generated platform check and the setup docs state the same floor, the code check is recorded and the existing tests pass.
+- **Ramifications:** A duplicate deployment on PHP 8.1 or 8.2 would stop at the platform check. The S3-02 record shows the host's cron command line PHP as 8.5.14, above the floor. No dependency version changes.
 
 Status: Open
 
@@ -169,7 +191,12 @@ Status: Open
 
 ### C-12: CI gate for the existing tests
 
-Run the existing tests in CI and block a failing change.
+- **Deliverables:** First, `tests/magic-link-domain.php` and `tests/mail-rate-limit.php` added to the `PHP_SUITES` list in `scripts/run-tests.sh`. Then a CI workflow that runs that runner on a pull request and on a push to `main`.
+- **Functionalities:** Run the existing tests in CI and block a failing change. The gate content is the existing suites the repo test runner lists. `PHP_SUITES` does not name the two suites above today, so a gate built on the runner list alone would skip the sign-in link test and the mail rate-limit test. A failing run is visible on the pull request. No new tests are built.
+- **Data structures and algorithms:** A workflow file and the runner's suite list. No schema or algorithm.
+- **Testing:** Run the runner locally and in CI and confirm every listed suite passes with none skipped. Confirm a failing run shows as failed on a pull request. After the build, list the files in `tests/` against the runner list and record any other unlisted suite as a named finding in this entry; the build adds only the two named suites and does not silently add others.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when CI runs the runner on a pull request and on a push to `main`, both named suites run in it, a failing run is visible on the pull request and the `tests/` comparison is recorded.
+- **Ramifications:** C-04 follows this entry and requires this check. Blocking a failing change on `main` takes effect with C-04.
 
 Status: Open
 
@@ -195,7 +222,12 @@ Status: Open
 
 ### C-16: Root junk removal
 
-Remove `.DS_Store` files and add them to `.gitignore`. Relocate `Friendly Guide.png` from the repo root behind a checksum check. Each removal runs behind its own check.
+- **Deliverables:** The tracked `.DS_Store` files removed and `.DS_Store` added to `.gitignore`. `Friendly Guide.png` removed from the repo root once the kept copy is proven.
+- **Functionalities:** Remove `.DS_Store` files and add them to `.gitignore`. Relocate `Friendly Guide.png` from the repo root behind a checksum check. Each removal runs behind its own check, and nothing is deleted until its check passes.
+- **Data structures and algorithms:** File removals and one ignore line. No code, schema or algorithm. The image check is a checksum compare.
+- **Testing:** For each `.DS_Store`, confirm it is a Finder metadata file that nothing reads. For the image, compare the checksum of the root file with the copy kept elsewhere and search the repo for references to the root path.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when no `.DS_Store` file is tracked, `.gitignore` names it, and `Friendly Guide.png` has left the repo root only after the kept copy was proven byte-identical.
+- **Ramifications:** A failed check leaves that file in place and is recorded. `public/assets/friendly-guide.png` is in the repo and is not removed.
 
 Status: Open
 
@@ -222,7 +254,9 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the three checks are run, the record names the side the fault sits on under the decision lines below, and the owner rules the route. Decision lines, fixed in advance: (a) if GitHub runs fail while the same-time Mac tests pass, the path is the cause and host throttling of GitHub addresses stands proven in practice — the route ruling then asks Hostinger to lift the limit, and if it cannot, the deploy route changes to a host-pull route (the pattern cfornesa.com already uses, where the host pulls from GitHub and the blocked path is not used); (b) if both sides fail at the same times, the host server is the cause — the fix runs through Hostinger support, and a route change gains nothing; (c) if all five GitHub runs pass on the first attempt, the fault stands as rare load — the rerun practice stays, and this entry closes with that finding. Goes back to the owner without a close if the checks cannot separate the two sides.
 - **Ramifications:** Until this entry closes, every merge keeps the standing practice: watch the deploy run, and on a control-socket time-out failure, rerun it once on the owner's ruling. The real risk the entry guards: a code-bearing merge whose deploy fails and waits unnoticed. Nothing in this entry changes the workflow, the host, or any live file; a route change, if ruled, is its own later entry. The Node.js 20 deprecation warnings on the workflow's actions are a separate matter and stay out of this entry.
 
-Status: Open
+Superseded by C-20 (Deploy route switch to host-pull). Owner ruling, Dec 25, 2026 (Choice B): the diagnosis runs do not run, because the host-pull route removed the FTPS path the diagnosis was about. This entry closes on that ruling.
+
+Status: Closed
 
 ### C-20: Deploy route switch to host-pull
 
@@ -234,6 +268,83 @@ Status: Open
 - **Ramifications:** During the test window the GitHub route is paused, not deleted, so a failed switch rolls back by one ruled edit. C-19 keeps its record role; its five-run check is cancelled by this switch, and its Hostinger support ask stays only if the owner still wants the cause named. Every later merge in all slices deploys by the new route once this entry closes, so Wave 1 builds after the switch no longer depend on the FTPS path. The Node.js 20 deprecation warnings on the old workflow's actions lapse with the old route and need no fix.
 
 Status: Closed
+
+### C-21: OpenRouter unset-value crash fix
+
+- **Deliverables:** A fix in `public/app/lib/ai/AiProviderClient.php` that turns an unset or false `PUBLIC_SITE_URL` or `SITE_TITLE` into an empty string before any use, at the OpenRouter header build in both `generate()` and `describeImage()`.
+- **Functionalities:** A missing optional value sends no header instead of crashing. Behaviour does not change when both values are set.
+- **Data structures and algorithms:** No data structure or schema change. Evidence: both methods read the values with a `$_ENV[...] ?? getenv(...) ?? ''` pattern (`generate()` at about lines 147 to 153, `describeImage()` at about lines 656 to 662, at pin `fa3d50c6`). When a value is unset, `getenv` returns false, false passes the not-empty-string check and `trim(false)` fails with a TypeError, because the file uses strict types. A local reproduction stands in the S3-03 entry evidence in this file (the local setup note that records the `trim()` TypeError text, with `SITE_TITLE` unset), and the S3-04 entry notes the same fault again.
+- **Testing:** Value unset, value set and value empty, for both methods, at code or local test level. No live AI run is part of this entry unless a later prompt names one.
+- **Criteria / pass test:** Profile: Admin Owner, because generation is an admin surface. Closes when both methods pass all three cases and the headers sent with both values set are unchanged.
+- **Ramifications:** The live effect is UNCHECKED: the live site may set both values.
+
+Status: Open
+
+### C-22: MySQL 9.6 setup script fix
+
+- **Deliverables:** A changed `scripts/setup-database.php` that completes on MySQL 9.6 in its default strict mode with no `sql_mode` workaround.
+- **Functionalities:** A fresh setup runs to its last step. An existing database that already ran the script stays valid, and a re-run stays idempotent.
+- **Data structures and algorithms:** Find every statement in the setup script that gives a TEXT or BLOB column a literal default and change its shape. Evidence: at pin `fa3d50c6` the script applies `ALTER TABLE` statements that set a TEXT column with `DEFAULT ''` (`footer_credit` at about line 802, `copyright_line` at about line 818). MySQL strict mode rejects a default value on a TEXT column (error 1101). The S3-03 entry evidence in this file records that the script stops on MySQL 9.6 in strict mode with error 1101 on the `footer_credit` default, and that the local run used `sql_mode=NO_ENGINE_SUBSTITUTION` as a workaround.
+- **Testing:** One fresh database on MySQL 9.6 in strict mode, a full script run to its last step, plus one re-run on the same database.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the fresh run and the re-run both reach the last step in default strict mode.
+- **Ramifications:** Schema dual-ship applies to any schema change the fix makes: a dated file in `docs/migrations/` and a probe-guarded step in the script. `schema.sql` stays frozen.
+
+Status: Open
+
+### C-23: Signed-out piece routes: piece status filter
+
+- **Deliverables:** A status filter on the public piece record route and versions route.
+- **Functionalities:** The public routes return a piece and its versions only when the piece status is the public status (`active`). A draft or otherwise non-public piece answers the same as a missing piece, with no prompt, code or version data. Admin and signed-in owner surfaces do not change.
+- **Data structures and algorithms:** A query or check change, no schema change. Evidence: the S3-01 evidence record in this file, item 2b, read from code at pin `080f36b8` and still standing at `fa3d50c6`: the public piece record and versions routes return non-draft version rows, `prompt` included; their piece lookup excludes deleted pieces and does not filter on piece status. Only piece 124, an active piece, was tried live.
+- **Testing:** Signed out: one active piece still returns in full, and one non-public piece returns nothing. The admin view of the same non-public piece still works.
+- **Criteria / pass test:** Profiles: Signed-out Visitor first, Admin Owner second. Closes when both signed-out cases and the admin view pass.
+- **Ramifications:** `PlatformArtPiece::find()` may serve other callers, so the build checks them before changing it. Public URLs of active pieces must not break.
+
+Status: Open
+
+### C-24: Generation conformance: renderer.roundRect
+
+- **Deliverables:** A diagnosis record, an owner ruling on the shape, and then the build the ruling names.
+- **Functionalities:** Step one names, from the runtime source, the full list of methods the renderer does provide, and names whether generated code is checked against that list anywhere today. Step two is a stop for an owner ruling between two shapes: (a) the runtime gains a `roundRect` method that matches the canvas meaning of the name, or (b) generation is barred from calling methods outside the provided list, by contract text plus a save-time check. The build follows the ruling; this entry does not pick the shape.
+- **Data structures and algorithms:** To be named after the ruling. Evidence: the S3-06 evidence record in this file: piece 125 does not run; its generated code calls `renderer.roundRect`; the live C2.js runtime does not provide that method; the preview and the piece page show "TypeError: renderer.roundRect is not a function"; its thumbnail capture failed for the same reason. A search of the repo code at `fa3d50c6` finds no use of `roundRect`.
+- **Testing:** Piece 125 is the test case. Pieces 114 and 124 still run unchanged.
+- **Criteria / pass test:** Profiles: Curious Visitor first (a public piece must run), Admin Owner second. Closes when the ruling is recorded, the build follows it, and piece 125 runs or its stored code is corrected by a step named in this entry record.
+- **Ramifications:** Must not break: pieces 114 and 124. The S3-06 record shows piece 125 as a draft.
+
+Status: Open
+
+### C-25: Rule E3 hidden-error warning test
+
+- **Deliverables:** A test record that states, for the piece page, the preview and the immersive wall, whether a failure to start is visible to a visitor or hidden. No fix.
+- **Functionalities:** Place one piece that fails to start, by a named and reversible test setup, where the immersive collection wall shows it. Remove the test setup at the end and record the removal. A surface that hides the failure is named as a finding; any fix is a later entry ruled by the owner.
+- **Data structures and algorithms:** No code or schema change. Evidence: `docs/c2js-runtime-contract.md` rule E3 says a piece must not count on its error message being seen on every surface. Slice 2 records state that the warning is untested, because piece 124 stands in no public collection and only a piece that fails to start tests it.
+- **Testing:** Load the failing piece on each of the three surfaces and record what a visitor sees.
+- **Criteria / pass test:** Profile: Curious Visitor. Closes when all three surfaces are recorded and the test setup is removed with the removal recorded.
+- **Ramifications:** A test only entry. The setup must not alter or delete an existing piece or collection beyond what it reverses.
+
+Status: Open
+
+### C-26: C2 form canvas aria-label
+
+- **Deliverables:** An accurate `aria-label` on the canvas the piece form emits for a C2.js piece.
+- **Functionalities:** A screen reader names the piece canvas accurately. No other attribute changes. The template itself does not change. The label wording is ruled by the owner before the build starts: (a) one generic label for every form-published piece, candidate text "Interactive artwork canvas", or (b) a label built from the piece title. Copying the template text onto every piece is not an allowed shape, because it would describe most pieces wrongly.
+- **Data structures and algorithms:** Emitted HTML only, no schema change. Evidence: the C2.js template canvas carries `aria-label` "A circle that follows the pointer" (`docs/templates/c2js-piece/piece.html`, line 4). That text describes the template sample only. The piece form stores its own canvas element for C2.js pieces in place of the template HTML (S2-04 evidence record), so form-published C2.js pieces carry no label. The same canvas element is also written by version-form.php and PiecesAdminController.php; the build covers every place that writes it.
+- **Testing:** A publish-path check at code level, plus one live read of a form-published C2.js piece page (a form-published C2.js piece; an existing piece serves only after it is saved again through the form, because its stored canvas does not change on its own) that finds the ruled label in the served page.
+- **Criteria / pass test:** Profiles: Curious Visitor, including screen reader users. Closes when the ruled label is emitted on the publish path and found in the live read.
+- **Ramifications:** Reserved owner decision: the label wording, generic or built from the piece title. The build prompt asks for the ruling before the build starts.
+
+Status: Open
+
+### C-27: Hard purge of soft-deleted pieces: diagnosis only
+
+- **Deliverables:** A diagnosis record. No build and no delete of any live row.
+- **Functionalities:** The record names: (a) whether the live database carries the `art_piece_versions_piece_id_fk` constraint with its cascade, read by a read-only check of the live schema, because a migration file in the repo is not proof that the live schema matches it; (b) every other table that holds a row tied to a piece (collection membership, comments, media or thumbnail ties, audit rows and any foreign key that references `art_pieces`), and for each one whether a cascade, a SET NULL or no rule governs a hard delete; (c) the fact that `art_pieces.current_version_id` names a version row and carries no foreign key in the migration, and what that means for a purge order; (d) the exact rows, by table and count, that a purge of the pieces now marked deleted would remove, read from the live database by a read-only check; (e) a proposed purge shape that uses the existing `hardDelete()` path or names why a new path is needed, with child rows removed before or by cascade with the piece row.
+- **Data structures and algorithms:** No change. Evidence: the S3-01 gap G4 line, that no `CREATE TABLE` for `art_pieces` or `art_piece_versions` is in the repo, is wrong, and the S3-05 evidence record in this file already corrected it. Both statements stand in `migrations/2026-06-14-platform-assimilation.sql` (`art_pieces` at about line 409, `art_piece_versions` at about line 428). The versions table declares `art_piece_versions_piece_id_fk`, `FOREIGN KEY (art_piece_id) REFERENCES art_pieces(id) ON DELETE CASCADE` (about line 446). Slice 3 added three reference image columns to `art_piece_versions`, so a cascade delete of version rows would remove their reference images with them. `PlatformArtPiece::hardDelete()` exists (`public/app/models/PlatformArtPiece.php`, about line 425) and deletes the piece row; a repo search finds no caller. Piece Delete today is `PlatformArtPiece::softDelete()`: it only marks the piece, its version rows and their images stay, the history no longer opens, and Trash has no purge for pieces.
+- **Testing:** Read-only checks of the repo, the live schema and the live rows.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the record stands and the owner rules whether a purge build follows.
+- **Ramifications:** Data safety: this entry deletes nothing, and no later purge step may delete a row this diagnosis did not name. Any purge build is a later entry, and it names its exact rows before it runs.
+
+Status: Open
 
 ## Slice 1: Verification and counts
 
