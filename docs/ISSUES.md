@@ -178,7 +178,7 @@ Status: Open
 
 ### C-09: Composer audit and gitleaks history scan
 
-Progress: the gitleaks half is done (scan passed Dec 23, 2026; two `aframe.min.js` false positives). Composer audit is not run.
+Progress: the gitleaks half is done (scan passed Dec 23, 2026; two `aframe.min.js` false positives). The locked Composer audit is recorded below. Dependency remediation remains open.
 
 - **Deliverables:** A Composer audit of the locked dependencies, with its result recorded in this entry. The gitleaks history scan is done and is not repeated.
 - **Functionalities:** Audit Composer dependencies for known vulnerabilities and scan the git history for committed secrets. Only the Composer audit half remains.
@@ -187,7 +187,56 @@ Progress: the gitleaks half is done (scan passed Dec 23, 2026; two `aframe.min.j
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the audit result is recorded and each reported advisory is named with a fix in this entry or a later entry ruled by the owner.
 - **Ramifications:** A dependency update changes the tracked `public/vendor` files and needs the existing tests; it is not assumed by this entry.
 
-Status: Open
+Audit evidence (Dec 25, 2026, build branch `build/c09-composer-audit` from `cd3927686dfc96969881274f9ce21e9395242821`)
+
+- Temporary Composer 2.11.4, PHP 8.5.5. Published and computed SHA-256 both `564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de`. No system installation.
+- Command: `php ../composer.phar audit --locked --no-interaction --no-plugins --no-scripts` (isolated Composer home). Exit 1. Output summary: 26 security advisories affecting 3 packages. JSON output was also read for the identifiers below.
+- No dependency versions or vendor files were changed. Proposed fixes require a separately approved dependency update and tests. Versions below are candidate minimum fixes from the reported affected ranges, subject to compatibility and a fresh audit.
+
+#### guzzlehttp/guzzle — locked 7.11.1
+
+Candidate fix: 7.19.1 on the 7.x line.
+
+- `PKSA-m2sm-vwsc-j9wy` — [Proxy request header used as the HTTP proxy on CLI application servers](https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw) (affected: `>=8.0.0,<8.8.1|>=7.0.0,<7.19.1`).
+- `PKSA-3vmw-783p-b41f` — [Response header lines misread as separate headers](https://github.com/guzzle/guzzle/security/advisories/GHSA-q8xj-qg45-4pvq) (affected: `>=8.0.0,<8.6.4|<7.17.4`).
+- `PKSA-qbjw-g7cw-56zd` / CVE-2026-156108 — [Proxy credentials disclosed to tunneled origins by the stream handler](https://github.com/guzzle/guzzle/security/advisories/GHSA-fhrc-5gm6-wm85) (affected: `>=8.0.0,<8.6.1|>=7.3.0,<7.17.1`).
+- `PKSA-3rbx-zm6m-g9fw` / CVE-2026-145603 — [Malformed proxy URL can silently bypass the configured proxy](https://github.com/guzzle/guzzle/security/advisories/GHSA-q8h8-pjjq-cq2h) (affected: `>=8.0.0,<8.5.4|<7.16.5`).
+- `PKSA-w3q2-571g-f8mk` / CVE-2026-145096 — [URI fragments disclosed in stream handler request targets](https://github.com/guzzle/guzzle/security/advisories/GHSA-gqx6-m769-3x35) (affected: `>=8.0.0,<8.5.2|<7.16.3`).
+- `PKSA-ts7w-qjfc-3p2g` / CVE-2026-145047 — [Malformed bracketed host can bypass host-based checks](https://github.com/guzzle/guzzle/security/advisories/GHSA-hpvq-6rrx-pc47) (affected: `<7.16.3`).
+- `PKSA-cnw1-2ytm-cgr8` / CVE-2026-69245 — [Noncanonical cookie domain keeps subdomain scope](https://github.com/guzzle/guzzle/security/advisories/GHSA-f7vp-7xgx-4w4r) (affected: `>=8.0.0,<8.0.1|<7.15.2`).
+- `PKSA-gcrk-3vtt-1r14` / CVE-2026-69246 — [Noncanonical host can bypass host-based checks](https://github.com/guzzle/guzzle/security/advisories/GHSA-v5mv-p594-2x33) (affected: `>=8.0.0,<8.0.1|<7.15.2`).
+- `PKSA-bbs6-q5q9-f3t4` / CVE-2026-67353 — [Unbounded response cookies risk denial of service](https://github.com/guzzle/guzzle/security/advisories/GHSA-f283-ghqc-fg79) (affected: `<7.15.1`).
+- `PKSA-qxvb-2bpp-dnk6` / CVE-2026-67355 — [Host-only cookie scope is not preserved](https://github.com/guzzle/guzzle/security/advisories/GHSA-wm3w-8rrp-j577) (affected: `<7.15.1`).
+- `PKSA-fy2t-3c5f-827y` / CVE-2026-67354 — [URI fragments disclosed in redirect Referer headers](https://github.com/guzzle/guzzle/security/advisories/GHSA-h95v-h523-3mw8) (affected: `<7.15.1`).
+- `PKSA-pwsk-hy21-4gby` / CVE-2026-67339 — [Proxy-Authorization headers can be sent to origin servers](https://github.com/guzzle/guzzle/security/advisories/GHSA-94pj-82f3-465w) (affected: `<7.14.2`).
+- `PKSA-bcdd-5xc7-gwfb` / CVE-2026-59883 — [Cookie disclosure and injection via IP-address domains](https://github.com/guzzle/guzzle/security/advisories/GHSA-g446-98w2-8p5w) (affected: `<7.12.3`).
+- `PKSA-93qv-9n9h-6k6p` / CVE-2026-55767 — [Dot-only cookie domains match all hosts](https://github.com/guzzle/guzzle/security/advisories/GHSA-cwxw-98qj-8qjx) (affected: `<7.12.1`).
+- `PKSA-k22t-f949-t9g6` / CVE-2026-55568 — [Silent HTTPS proxy downgrade to cleartext](https://github.com/guzzle/guzzle/security/advisories/GHSA-wpwq-4j6v-78m3) (affected: `<7.12.1`).
+
+#### guzzlehttp/psr7 — locked 2.11.0
+
+Candidate fix: 2.13.4 on the 2.x line.
+
+- `PKSA-hrz5-55gq-w5ft` — [Host confusion via incomplete bracketed host validation](https://github.com/guzzle/psr7/security/advisories/GHSA-jwvc-hj95-82hh) (affected: `<2.13.4`).
+- `PKSA-vznr-tgp9-fd7d` / CVE-2026-59882 — [Host confusion via weak URI host validation](https://github.com/guzzle/psr7/security/advisories/GHSA-c2w2-prh8-qm98) (affected: `<2.12.3`).
+- `PKSA-7qs6-zvnz-h66r` / CVE-2026-55766 — [CRLF injection in HTTP start-line serialization](https://github.com/guzzle/psr7/security/advisories/GHSA-vm85-hxw5-5432) (affected: `<2.12.1`).
+
+#### phpmailer/phpmailer — locked 7.1.1
+
+Candidate fix: 7.4.0.
+
+- `PKSA-b33s-bn63-h4tb` — [The Priority property is not validated, permitting header injection](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+- `PKSA-21th-zvqq-b2bv` — [PHPMailer will read any additional data in the input buffer after a TLS session is started with STARTTLS, which can result in the excess data appearing inside the TLS tunnel](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+- `PKSA-51px-gtvc-vk5w` — [Possible address injection when using SMTPUTF8 with non-SMTP mailers (e.g. mail())](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `>=6.10.0,<7.4.0`).
+- `PKSA-myn3-jcvj-22v7` — [Punycoded IDN addresses malformed due to using a mismatched CharSet could allow additional attacker-provided addresses to be used for sending](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+- `PKSA-2r9k-94qj-6kdr` — [Backslashes in attachment filenames are not escaped](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+- `PKSA-6c61-wy13-fpmh` — [The html2text() method is vulnerable to ReDoS due to possible catastrophic backtracking in the pattern used to strip HTML tags.](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+- `PKSA-bh9d-34gq-tsdz` — [The type property is not sufficiently validated, permitting header injection in MIME sub-parts](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+- `PKSA-56fq-xq4n-gc7r` — [The DKIM_selector, DKIM_domain, and DKIM_identity properties are not validated, permitting header injection](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
+
+Status: Open — audit recorded; dependency fixes await owner ruling.
+
+
 
 ### C-10: PHP floor raise after the host version read
 
