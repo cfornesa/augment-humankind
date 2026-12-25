@@ -376,7 +376,9 @@ Status: Closed
   `GET /admin/pieces/102/versions/202/edit` returned 200 with the seeded
   prompt and code.
 - **Runner:** Pin and branch each passed 19 suites, with 0 failed and 0 skipped.
-- **Pull request:** Pending.
+- **Pull request:** [#72](https://github.com/cfornesa/augment-humankind/pull/72).
+  [Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51761545726)
+  passed on commit `09ec333`.
 
 Status: Open
 
