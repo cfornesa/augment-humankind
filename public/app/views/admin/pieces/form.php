@@ -707,6 +707,8 @@ if ($engineVal === 'p5') {
                             <textarea id="ai_refine_prompt" rows="6" placeholder="Describe the changes you want to make, e.g., 'Turn the background to deep blue and make the shapes expand and contract.'"></textarea>
                             <small>This will send your prompt and the current code blocks in the HTML/CSS/JS tabs above to the AI, then suggest changes that you can inspect, edit, and accept or reject.</small>
                         </div>
+                        <?php $referenceImageId = 'refine-reference-image'; require __DIR__ . '/reference-image-control.php'; ?>
+
                         <div class="field" id="ai-media-refs-field">
                             <label>Media references <span style="font-weight:400;color:var(--ink-soft);">(optional)</span></label>
                             <small>Pick specific uploaded media and say how each one should be used. A 3D model (GLB/GLTF) requires the Three.js or A-Frame engine — incompatible selections are rejected before the refine request runs.</small>

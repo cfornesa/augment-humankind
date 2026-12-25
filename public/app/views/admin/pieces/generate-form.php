@@ -139,6 +139,8 @@ ob_start();
                 <small>If an attempt fails syntax, namespace, or forbidden-API validation, you'll be asked whether to spend another attempt (up to <?= (int) ART_PIECE_MAX_ATTEMPTS ?> total) with the AI's own previous response as repair context.</small>
             </div>
 
+            <?php $referenceImageId = 'generate-reference-image'; require __DIR__ . '/reference-image-control.php'; ?>
+
             <div class="field" id="media-refs-field">
                 <label>Media references <span style="font-weight:400;color:var(--ink-soft);">(optional)</span></label>
                 <small>Pick specific uploaded media instead of naming it in the prompt, and say how each one should be used. A 3D model (GLB/GLTF) requires the Three.js or A-Frame engine above — incompatible selections are rejected before generation runs.</small>
