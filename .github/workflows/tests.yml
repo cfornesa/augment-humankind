@@ -21,3 +21,8 @@ jobs:
           node-version: '24'
 
       - run: scripts/run-tests.sh
+
+      - if: always()
+        run: |
+          php -r 'echo "PHP ", PHP_VERSION, " libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
+          php tests/three-runtime-consistency.php
