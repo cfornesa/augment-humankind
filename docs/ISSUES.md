@@ -181,6 +181,20 @@ Status: Open
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the Composer config, the generated platform check and the setup docs state the same floor, the code check is recorded and the existing tests pass.
 - **Ramifications:** A duplicate deployment on PHP 8.1 or 8.2 would stop at the platform check. The S3-02 record shows the host's cron command line PHP as 8.5.14, above the floor. No dependency version changes.
 
+Evidence (build record, Dec 25, 2026; not yet merged or verified):
+
+- Branch: `build/c10-php-floor-83`, from main `062ff471e895272ac235cfd56fe6f7b35057c4e1`.
+- Files changed: `composer.json`, `composer.lock`, `public/vendor/composer/platform_check.php`, `SETUP.md`, `ALGORITHMS.md` (four rows) and this entry.
+- Composer route: Composer was not installed, so a temporary `composer.phar` from `https://getcomposer.org/download/latest-stable/composer.phar` was run from a scratch folder, outside the clone. Its SHA-256 matched the published checksum. Version 2.11.4 (2026-12-09). Nothing was installed system-wide.
+- Commands: `php composer.phar update --lock` and `php composer.phar dump-autoload`, then both rerun with `--no-dev`, because the first run flipped the `dev` flag in `installed.json` and `installed.php`. `installed.json` then matched the pin; `installed.php` still differed by its commit reference stamp and was restored with `git checkout`. No generated file was edited by hand.
+- Lock diff: content hash, platform record (`php: ^8.3`) and `plugin-api-version` 2.9.0 to 2.11.0. Criteria widened by owner ruling to allow that last line, which records the newer Composer that wrote the file. No package version, source or requirement line differs.
+- Platform check after regeneration: `PHP_VERSION_ID >= 80300`, message `">= 8.3.0"`.
+- Code sweep, method: `grep -E` over the `.php` and `.sh` files in `public/`, `scripts/` and `tests/` (vendor excluded) for `array_find`, `array_any`, `mb_ucfirst`, `json_validate`, `str_increment`, `str_decrement`, `mb_str_pad`, other 8.4 and 8.5 function names, readonly classes, DNF types, property hooks, asymmetric visibility, `new` without parentheses followed by access, the pipe operator and `#[Deprecated]`. The first seven names were also searched in `public/vendor`. Result: nothing needs a PHP above 8.3. The one text match, `public/app/helpers/art-piece-generation.php:1209`, is `|>` inside a regular expression, not the pipe operator.
+- Code sweep, below the floor: `php -l` with `E_ALL` on 235 tracked PHP files (vendor excluded) under PHP 8.5.5 flagged none, and a grep for calls deprecated in 8.3 (`get_class()` and `get_parent_class()` with no argument, `assert_options`, `assert.*` settings, `MT_RAND_PHP`, two-argument `ldap_connect`, `NumberFormatter::TYPE_CURRENCY`) matched nothing. This is a lint and name search, not a run on PHP 8.3.
+- Tests: `scripts/run-tests.sh` gave 17 suites passed, 0 failed, 0 skipped, on local PHP 8.5.5 (Node 24.15.0). That is above the floor. The exact 8.3 run is the host's own version, to be proven live after the merge deploy.
+- Local app load: `php -S` against `public/`, home page fetched once, with no `.env` or database. HTTP 500 with the "This site isn't configured yet" page; the logged error is `PDOException` `SQLSTATE[HY000] [2002]`. No platform check error. `index.php` loads the autoloader, which runs the platform check, before the database call.
+- History: `DECISIONS.md` and `docs/decisions-archive.md` keep their dated 8.1 lines, as records of the time.
+
 Status: Open
 
 ### C-11: CSRF sweep of admin POST handlers

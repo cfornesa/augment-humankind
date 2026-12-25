@@ -392,10 +392,10 @@ and what the self-hosting alternative would be — is recorded in
 |---|---|---|
 | `phpmailer/phpmailer` (Composer) | ^7.0 | Sends the contact form's email through an authenticated mail server. [Details](docs/dependencies.md#phpmailer). |
 | `guzzlehttp/guzzle` (Composer) | ^7.0 | Makes the outbound web requests: every social-media adapter that publishes a post ([§8](algorithms/Syndication.md#s8)) and every call to an AI vendor ([§11](algorithms/AiProviderClient.md#s11)). [Details](docs/dependencies.md#guzzlehttp-7). |
-| `PDO` (built into PHP) | with PHP ^8.1 | Talks to the database. Everything in this document that reads or writes data goes through it — search ([§1.2](algorithms/SiteSearch.md#s1-2)), feed de-duplication ([§2.2](algorithms/Blog.md#s2-2)), schema checks ([§9.6](algorithms/SecurityInfrastructure.md#s9-6), [§14.4](algorithms/PlatformUtilities.md#s14-4)), rate limiting ([§9.2](algorithms/SecurityInfrastructure.md#s9-2)). |
-| `DOMDocument` / `DOMXPath` (built into PHP) | with PHP ^8.1 | Reads HTML as a **Tree** so it can be searched and rewritten: the A-Frame asset builder ([§3.3.2](algorithms/ArtPieces.md#s3-3-2)) and the HTML sanitiser ([§14.2](algorithms/PlatformUtilities.md#s14-2)). |
-| `openssl_encrypt` / `openssl_decrypt` (built into PHP) | with PHP ^8.1 | Encrypts and decrypts stored secrets, such as saved AI vendor keys ([§9.1](algorithms/SecurityInfrastructure.md#s9-1)). |
-| `hash()` (built into PHP) | with PHP ^8.1 | Turns a value into a fixed-length fingerprint — used for an older key format ([§9.1](algorithms/SecurityInfrastructure.md#s9-1)) and for identifying someone in the audit log without storing who they are ([§9.3](algorithms/SecurityInfrastructure.md#s9-3)). |
+| `PDO` (built into PHP) | with PHP ^8.3 | Talks to the database. Everything in this document that reads or writes data goes through it — search ([§1.2](algorithms/SiteSearch.md#s1-2)), feed de-duplication ([§2.2](algorithms/Blog.md#s2-2)), schema checks ([§9.6](algorithms/SecurityInfrastructure.md#s9-6), [§14.4](algorithms/PlatformUtilities.md#s14-4)), rate limiting ([§9.2](algorithms/SecurityInfrastructure.md#s9-2)). |
+| `DOMDocument` / `DOMXPath` (built into PHP) | with PHP ^8.3 | Reads HTML as a **Tree** so it can be searched and rewritten: the A-Frame asset builder ([§3.3.2](algorithms/ArtPieces.md#s3-3-2)) and the HTML sanitiser ([§14.2](algorithms/PlatformUtilities.md#s14-2)). |
+| `openssl_encrypt` / `openssl_decrypt` (built into PHP) | with PHP ^8.3 | Encrypts and decrypts stored secrets, such as saved AI vendor keys ([§9.1](algorithms/SecurityInfrastructure.md#s9-1)). |
+| `hash()` (built into PHP) | with PHP ^8.3 | Turns a value into a fixed-length fingerprint — used for an older key format ([§9.1](algorithms/SecurityInfrastructure.md#s9-1)) and for identifying someone in the audit log without storing who they are ([§9.3](algorithms/SecurityInfrastructure.md#s9-3)). |
 
 ### JavaScript (frontend)
 
