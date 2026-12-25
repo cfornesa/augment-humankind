@@ -755,8 +755,9 @@ Test suites (`scripts/run-tests.sh`), at the pin and on the branch:
 | sonic-controller-behavior | PASS (14) | PASS (14) |
 | main-js-reorder | PASS (17) | PASS (17) |
 | media-registry | PASS (18) | PASS (18) |
+- Review rulings (Dec 24, 2026): 2 MB reads as 2,097,152 bytes, the app upload convention. Accepted image types are PNG, JPEG, WebP and GIF, checked by content; SVG is rejected. The native file button text (Choose Files, and No file chosen beside an attached image) is accepted as it stands; the attached image preview is the surface's own display. The Signed-in Member checks are settled by the build record's finding: no member prompt surface exists, and the member redirect check passed.
 
-Status: Open
+Status: Closed
 
 ### S3-04: AI door extension build
 
