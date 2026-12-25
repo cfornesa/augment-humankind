@@ -397,7 +397,7 @@ Status: Open
 
 **Build record:** `build/c28-parsehuge` from `d3bd0ba`. At `public/app/helpers/piece-render.php:2166`, add `| LIBXML_PARSEHUGE` to the flags. Pin and branch runners each passed 17 suites, with 0 failed and 0 skipped. The standalone consistency suite passed 149 checks, with 0 failed, on local libxml 2.9.13. This is weak proof. Pull request [#69](https://github.com/cfornesa/augment-humankind/pull/69) has no CI run. No Tests workflow is on main yet. Strong proof moves to the C-12 pull request after it incorporates this fix.
 
-Status: Open
+Status: Closed
 
 ## Slice 1: Verification and counts
 
