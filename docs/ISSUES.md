@@ -691,8 +691,9 @@ Status: Closed
 - Records: the harness created no app run record, wrote nothing to the app database, and added no audit row. No piece record was created or changed. Its only write was `result.txt` in its own folder.
 - Removal: after the run, the replacement cron job was deleted first. Then `result.txt`, `image-probe.php`, and `probe-image.png` were deleted. Then the `ah-probe` folder was deleted. Verified after removal: the account home listing shows no `ah-probe` folder, and the cron list shows only the three jobs that stood before the probe.
 - Pass: PASS. The model accepted image input through the existing image description request at the one AI door and returned text about the image and the C2.js question.
+- Accuracy note (Dec 24, 2026): the returned text is not a faithful read of the image. It reports one large eye where the image shows two, and a thought bubble that is not in the image. The pass line above rests on image acceptance and returned text only. This run is not evidence that the model reads a reference image accurately. Later Slice 3 proof runs must judge generated output on its own terms, not on description accuracy.
 
-Status: Open
+Status: Closed
 
 ### S3-03: Prompt surface attach build
 
