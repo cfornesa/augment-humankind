@@ -357,6 +357,29 @@ Status: Closed
 - **Criteria / pass test:** Profiles: Signed-out Visitor first, Admin Owner second. Closes when both signed-out cases and the admin view pass.
 - **Ramifications:** `PlatformArtPiece::find()` may serve other callers, so the build checks them before changing it. Public URLs of active pieces must not break.
 
+- **Build record:** `public/app/controllers/ApiController.php` checks
+  `status === 'active'` in `artPiece` and `artPieceVersions`, using the
+  existing 404 response for any other status. `PlatformArtPiece::find()`
+  remains unchanged. Its callers include the two API routes, public piece,
+  collection, immersive and embed surfaces, shared collection thumbnail
+  lookup, and 15 admin calls.
+- **Local HTTP proof:** A disposable MySQL database held active piece 101
+  and draft piece 102, each with a version containing a prompt and code.
+  Signed-out `GET /api/art-pieces/101` returned 200 with the full
+  `artPiece` including its version and code. `GET /api/art-pieces/101/versions`
+  returned 200 with `artPiece` and `versions`, including the seeded code.
+  Both `GET /api/art-pieces/102` and
+  `GET /api/art-pieces/102/versions` returned 404 with
+  `{"error":"Not found"}`, byte identical to the corresponding requests
+  for missing piece 999. Authenticated `GET /admin/pieces/102/versions`
+  returned 200 with the draft piece and version link. The linked
+  `GET /admin/pieces/102/versions/202/edit` returned 200 with the seeded
+  prompt and code.
+- **Runner:** Pin and branch each passed 19 suites, with 0 failed and 0 skipped.
+- **Pull request:** [#72](https://github.com/cfornesa/augment-humankind/pull/72).
+  [Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51761545726)
+  passed on commit `09ec333`.
+
 Status: Open
 
 ### C-24: Generation conformance: renderer.roundRect
