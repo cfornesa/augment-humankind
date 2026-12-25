@@ -234,7 +234,9 @@ Candidate fix: 7.4.0.
 - `PKSA-bh9d-34gq-tsdz` — [The type property is not sufficiently validated, permitting header injection in MIME sub-parts](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
 - `PKSA-56fq-xq4n-gc7r` — [The DKIM_selector, DKIM_domain, and DKIM_identity properties are not validated, permitting header injection](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0) (affected: `<7.4.0`).
 
-Status: Open — audit recorded; dependency fixes await owner ruling.
+Merge record: PR #79 merged at `0ebfb725eb672592706ff8b63bfc1a7669f9488a`, [run 51841620925](https://github.com/cfornesa/augment-humankind/actions/runs/51841620925) passed, and `65f5643` corrected the out-of-scope addition.
+
+Status: Closed
 
 
 
