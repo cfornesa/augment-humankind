@@ -87,9 +87,9 @@ Status: Closed
 
 ## Cleanup
 
-Entries C-01 to C-27, in dependency order. The Pass A and Pass B order is set by the note below.
+Entries C-01 to C-33, in dependency order. The Pass A and Pass B order is set by the note below.
 
-Pass A / Pass B (owner ruling, Dec 25, 2026, Choice B): Cleanup runs in two passes. Pass A holds thirteen items, in this dependency order: C-21, C-22, C-10, C-12, C-04, C-23, C-24, C-25, C-26, C-05, C-16, C-09, C-27. C-14 is governed by its own supersession line. Milestone 2 (Cleanup) stays open after Pass A. Pass B is now ruled Choice A (owner ruling, Dec 25, 2026), full Pass B, in this work order: C-32, C-17, C-11, C-13, C-15, C-08, C-07, C-29, C-30, C-31, C-33. Milestone 2 (Cleanup) closes when every Pass B entry is Closed.
+Pass A / Pass B (owner ruling, Dec 25, 2026, Choice B): Cleanup runs in two passes. Pass A holds thirteen items, in this dependency order: C-21, C-22, C-10, C-12, C-04, C-23, C-24, C-25, C-26, C-05, C-16, C-09, C-27. C-14 is governed by its own supersession line. Milestone 2 (Cleanup) stays open after Pass A. Pass B is now ruled Choice A (owner ruling, Dec 25, 2026), full Pass B, in this work order: C-32, C-11, C-13, C-17, C-15, C-08, C-07, C-29, C-30, C-31, C-33. C-11 and C-13 move up because their expanded entries are public and name live gaps. Milestone 2 (Cleanup) closes when every Pass B entry is Closed. C-14 is not a Pass B entry. C-14 is governed by its supersession line: it closes when S1F-09 closes, in the deferred-proofs track. Milestone 2 does not wait for C-14, and C-14 closing later does not reopen milestone 2.
 
 ### C-01: Live-vs-repo checksum manifest
 
