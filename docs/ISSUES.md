@@ -150,7 +150,9 @@ Status: Closed
   - `docs/ISSUES.md` — lines 102, 106, 110, 112, 121, 123, 124, 125, 127, 129, 150, 281, 283, 284, 286, 287, 288, 290, 294, 296, 297, 298, 299, 300, 301, 538, 541, 859, 910, 925, 943, 944, 948, 962, 978, 981, 1224, 1227.
   - `docs/decisions-archive.md` — lines 59, 62, 76, 84, 344, 350, 353, 1302, 1715, 4884.
 
-Status: Open
+- **Merge record:** Merge commit `5fc672af2d7d3559ca9c6fb87fefe994746847c9`; merged-tree runner: 19 passed, 0 failed, 0 skipped.
+
+Status: Closed
 
 ### C-06: Delete the stale merged acceptance branch
 
