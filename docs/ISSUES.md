@@ -606,3 +606,81 @@ Evidence: run on Dec 24, 2026, from pin `952f30a0`, signed out, against the live
 Substituted run (not check 7): run on Dec 24, 2026, signed out, on the live immersive wall of the Apocalyptic collection (`/immersive/collections/apocalyptic`). Piece 124's data ran in place of one work's data (the second work of the lower row, piece 11) in the test browser only, by rewriting the page as it arrived; nothing on the site was created, changed or deleted. Same headless Chromium and emulated 1280×800 and 390×844 viewports as above. Desktop: started pass, ran pass (its circle kept drawing), stopped on leaving by the wall's Back link pass (no further drawing, on the collection page). Phone: started pass, ran pass, stopped on leaving pass. No error at either width; the one console warning on the desktop wall was a three.js material notice, not from piece 124. Leaving is a page navigation, so the stop follows from the page unloading. Limits: the wall runs only the works nearest the camera live (three at desktop, one at phone width) and shows thumbnails for the rest, and only that live placement was tested. This proves the live wall code runs piece 124 and stops it on leaving; it does not prove piece 124 stands in a saved collection. Only a piece that fails to boot would test rule E3's warning about hidden errors, so that was not tested.
 
 Status: Closed
+
+## Slice 3: Reference-image generation
+
+Six entries. Slice 3 is planned Dec 24, 2026 under the owner-approved parity re-map. The scope is reference-image generation: one image, at most 2 MB, attached at the prompt surface for an initial request or for a specific change. The image informs a vision-capable model. The image does not bind the output. The build extends the one AI request shape at the one AI door and adds no second AI door and no second request shape. Retention is the owner's Choice 2 ruling (Dec 24, 2026, made in the AugmentrART slice 17 framework and applied here under the owner's parity rule): the reference is kept with the prompt record. It is stored as part of that run record. It is private to the user. It is shown only in that user's run history. It is deleted when the record is deleted. It never enters the media library. It never enters a piece.
+
+The probe run comes first. The probe proves the configured model accepts image input before the feature counts as working. It waits on two things: the OpenCode Go weekly reset (Dec 27, 2026, 6:00 PM CT) and the stored-key check in floating issues #30 (S1-07) and #43 (S1F-07). Planning itself is not gated. No Slice 3 build entry counts as working before the probe passes. If the probe shows the configured model does not accept image input, the slice stops at the probe and is reported. No build entry works around that result.
+
+The test target is piece 124, which stands live as the proven C2.js sample, with an engine field and a version field on its piece record. The probe run and the first reference run target the C2.js contract Slice 2 proved (`docs/c2js-runtime-contract.md`). Every piece now carries an alt text field (owner ruling inside S2-05), so alt text is part of the generation output: a generated piece must arrive with alt text. Deploy is manual only: a push to main starts no deploy, proven twice in Slice 2, so the proof path carries the hand deploy as a named step.
+
+Out of scope for this slice: rule E3's hidden-error warning (untested in Slice 2), and the C2 form canvas aria-label gap (awaits an owner ruling). Neither is a Slice 3 entry, check or fix.
+
+Existing pieces must not change or break. Each entry defines build or proof work for a later prompt and authorises nothing beyond its own named scope.
+
+### S3-01: Current AI door and run record read
+
+- **Deliverables:** A read record of the one AI request shape at the one AI door, the prompt surface, the run record storage and the piece record. It records: where a prompt is entered for an initial request and for a specific change; what one generation run sends today and in what shape, including whether that shape can already carry an image; where a run record is stored, who can see it and what deletes it; and the piece record fields the Slice 2 outcome proved, namely the engine field, the version field and the alt text field on piece 124. It names, by file and field where the code gives it, the one place a reference image would attach, the one place it would travel in the request shape and the one place it would be stored with the run record. It lists each gap where the code gives no answer.
+- **Functionalities:** Gives the later entries named places to build in. Existing pieces: nothing changes.
+- **Data structures and algorithms:** A table of item by file and stored field, plus a gap list. Sources are code and stored fields only. No algorithm.
+- **Testing:** Read the code and the stored fields. Change no code, no record and no piece. Run no AI generation. Check that each named item has a cited answer or a line in the gap list.
+- **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second, because the proven generation surface is the admin surface and the run history is the user's own. Closes when every item and all three places are recorded or listed as gaps.
+- **Ramifications:** A read only; it changes no code, no record and no piece. Must not break: piece 124 and the stored records read.
+
+Status: Open
+
+### S3-02: Probe run, image input
+
+- **Deliverables:** A record of one probe run: whether the configured model accepts image input, what came back, whether any piece record was created or changed, and the run record that holds the probe.
+- **Functionalities:** Settles whether the configured model accepts image input before any build counts as working. Existing pieces: nothing is meant to change; any piece record created or changed is recorded.
+- **Data structures and algorithms:** One reference image, at most 2 MB, with one prompt, sent through the one AI door and targeted at the C2.js contract Slice 2 proved, with piece 124 as the test target record. No algorithm.
+- **Testing:** Run one probe only, after both waits clear: the OpenCode Go weekly reset (Dec 27, 2026, 6:00 PM CT) has passed, and the stored-key check in floating issues #30 and #43 is settled. The probe proves image input only. It builds no attach control, no storage change and no piece.
+- **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second. Closes when the model accepts the image input and every item in the record is filled. If the model rejects image input, or the run fails before the model sees the image, this entry does not pass, the slice stops here, and the result is reported before any later entry starts.
+- **Ramifications:** Every later build entry rests on this result. One probe shows that the configured model accepts image input; it says nothing about another model or about how closely output follows an image. Must not break: piece 124, other existing pieces and the media library.
+
+Status: Open
+
+### S3-03: Prompt surface attach build
+
+- **Deliverables:** An attach control at the existing prompt surface, for an initial request and for a specific change, with its checks.
+- **Functionalities:** A user can attach one image of at most 2 MB, with the limit stated to the user in megabytes. The surface shows the attached image and lets the user remove it before the run. It rejects a second image, a file over 2 MB and a file that is not an image, each with a plain message on the surface and no run started. The image is attached at the surface. It is not picked from the media library, and attaching it adds nothing to the media library. Prompts with no image attached work exactly as before. Existing pieces: nothing changes.
+- **Data structures and algorithms:** One held image per request on the existing prompt surface, with a count check, a size check and an image-type check before any run. No image is sent to a model by this entry; that travel is S3-04.
+- **Testing:** For an initial request and for a specific change: attach a valid image and see it shown, remove it, try a second image, try a file over 2 MB and try a file that is not an image; confirm each message and that no run starts. Run a text-only prompt. Confirm the media library is unchanged.
+- **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second. Closes when every check above passes on both request kinds. It does not count as working before the S3-02 probe passes.
+- **Ramifications:** Extends the existing prompt surface only, and builds the surface and its checks only. Semantic HTML, a label, keyboard operation and sufficient contrast apply to the control and its messages. Must not break: text-only generation, existing pieces and the media library.
+
+Status: Open
+
+### S3-04: AI door extension build
+
+- **Deliverables:** An extension of the one AI request shape at the one AI door so that one attached reference image travels with the prompt to the configured vision-capable model, for an initial request and for a specific change.
+- **Functionalities:** The image informs the model. The image does not bind the output, and nothing here promises the output will match the image. The generation output includes the piece and its alt text: a generated piece must arrive with alt text in its alt text field (owner ruling inside S2-05). Existing pieces: nothing changes.
+- **Data structures and algorithms:** One optional image on the existing request shape. No second AI door, no second request shape, no model change and no fallback model.
+- **Testing:** This entry depends on S3-02 passing; if S3-02 has not passed, this entry does not start. The first reference run targets the C2.js contract Slice 2 proved, with piece 124 as the test target record. Run an initial request and a specific change with an image, confirm the generated piece arrives with alt text, and run a text-only generation through the same door.
+- **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second. Closes when the image travels with the prompt on both request kinds, the generated piece arrives with alt text and text-only generation works as before.
+- **Ramifications:** An image sent to the model is data sent to an external service, so it is disclosed and `docs/dependencies.md` is updated first. Must not break: text-only generation through the same door, existing pieces and piece 124.
+
+Status: Open
+
+### S3-05: Run record retention build
+
+- **Deliverables:** The Choice 2 retention for the reference image, with its checks.
+- **Functionalities:** The reference is stored as part of that run's prompt record. It is private to the user who ran it. It is shown only in that user's run history. It is deleted when the record is deleted, and the deletion removes the image with the record. It never enters the media library. It never enters a piece, not as the piece image, not as a thumbnail and not as piece media. Existing pieces: nothing changes.
+- **Data structures and algorithms:** The image is held with the run record, not in a media store. Reads of it are limited to the user who ran it, and record deletion removes it. Where the run record is stored comes from S3-01; if a schema change is needed, it ships as a dated migration file and a probe-guarded setup step, after sign-off.
+- **Testing:** Prove each point: the image stands in the run history of the user who ran it; it does not stand in another user's run history; it does not stand in the media library; it does not stand in the generated piece; and after the record is deleted, it does not stand in the run history.
+- **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second, because privacy is judged per user. Closes when all five checks pass. It does not count as working before the S3-02 probe passes.
+- **Ramifications:** A deleted record takes its image with it, with no other copy kept by this feature. Must not break: existing run records, existing pieces and the media library.
+
+Status: Open
+
+### S3-06: Hand deploy and live proof, desktop and phone
+
+- **Deliverables:** A record of the hand deploy (that it was done and how it was checked) and a pass or fail record of one reference run and the existing-piece checks on the live site at a desktop width and a phone width, with the page named for each check.
+- **Functionalities:** Proves the feature end to end on the live site. Existing pieces: nothing changes; pieces 114, 123 and 124 render as before.
+- **Data structures and algorithms:** A table of check by page by width. No algorithm.
+- **Testing:** First, deploy by hand as a named step: a push to main starts no deploy, proven twice in Slice 2. State that the deploy was done and record how it was checked before any live proof counts. Then make one reference run, with one image of at most 2 MB attached at the prompt surface, targeted at the C2.js contract, with piece 124 as the test target record. Check that the run returns a piece; the piece arrives with alt text; the reference stands only in the run history of the user who ran it; the reference stands in no media library view and in no piece; a text-only run still works; and pieces 114, 123 and 124 render as before. Run the live checks at a desktop width and a phone width, and record how each width was set.
+- **Criteria / pass test:** Profiles: Admin Owner first for the run and its history, Signed-out Visitor second for the existing pieces. Closes when the hand deploy is recorded and every check passes at both widths. A fail in the new feature returns to its own entry. A fail in an existing piece stops the slice and is reported before any fix.
+- **Ramifications:** A proof only; it changes no code. Phone width in a desktop browser is not a device test, so the record says which was used. Must not break: pieces 114, 123 and 124, text-only generation and the media library.
+
+Status: Open
