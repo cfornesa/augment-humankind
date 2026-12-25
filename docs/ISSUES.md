@@ -429,7 +429,7 @@ Status: Closed
   passed on commit `2f08d0d`. The local runner on the pin `44ae2db` passed
   19 suites, with 0 failed and 0 skipped.
 
-- **Build record** (Dec 25, 2026):
+- **Build record** (Dec 25, 2026), [pull request #74](https://github.com/cfornesa/augment-humankind/pull/74):
   - The owner chose a guarded runtime method that paints immediately like C2's
     `rect`. `public/assets/js/piece-runtime-extension.js` adds it only when
     absent, using the canvas path's radius handling and the renderer's fill and
