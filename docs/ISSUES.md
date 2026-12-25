@@ -501,7 +501,9 @@ Status: Closed
 - **Pull request:** [#76](https://github.com/cfornesa/augment-humankind/pull/76).
 - **Merge step live read:** After deploy, save piece 124 again through the form with no field changed, then confirm its served page shows the ruled label. Stored canvases change only when their piece is saved again through the form, by design. This build does not re-save any piece.
 
-Status: Open
+- **Merge close-out.** Merge `a3aac4199da7d59ee97864ec78549ff430d25a87`. [PR Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51829979983) and [main Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51831016935) passed. Signed-out piece 124 showed `Interactive artwork: C2.js template sample`.
+
+Status: Closed
 
 ### C-27: Hard purge of soft-deleted pieces: diagnosis only
 
