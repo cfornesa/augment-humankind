@@ -27,6 +27,8 @@ PHP_SUITES=(
   art-piece-ordering
   env
   feature-flags
+  magic-link-domain
+  mail-rate-limit
   media-kind
   rate-limit
   reorder

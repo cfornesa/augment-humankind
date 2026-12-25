@@ -211,6 +211,20 @@ Status: Open
 - **Testing:** Run the runner locally and in CI and confirm every listed suite passes with none skipped. Confirm a failing run shows as failed on a pull request. After the build, list the files in `tests/` against the runner list and record any other unlisted suite as a named finding in this entry; the build adds only the two named suites and does not silently add others.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when CI runs the runner on a pull request and on a push to `main`, both named suites run in it, a failing run is visible on the pull request and the `tests/` comparison is recorded.
 - **Ramifications:** C-04 follows this entry and requires this check. Blocking a failing change on `main` takes effect with C-04.
+- Build record (branch `build/c12-ci-gate`, from main `d3bd0ba0a8365fb955300431a66cb9b39ab2ef81`):
+  - Suites added to `PHP_SUITES`: `magic-link-domain` and `mail-rate-limit`.
+  - Local runner totals (macOS, PHP 8.5.5, Node 24.15.0): 17 passed, 0 failed, 0 skipped at the pin; 19 passed, 0 failed, 0 skipped on the branch.
+  - Workflow: `.github/workflows/tests.yml`, workflow `Tests`, job `tests`. It runs on `pull_request` and on push to `main`, with PHP 8.3 and Node 24. The push-to-`main` run is not yet proven; the merge step carries that check.
+  - `tests/` comparison: all 19 files in `tests/` are run by the runner (16 PHP in `PHP_SUITES`, 3 Node). No unlisted suite remains.
+  - Finding, not changed here: when `node` is missing, the runner's skip list names `sonic-controller-behavior` and `main-js-reorder` but not `media-registry`, so that suite would not be reported as skipped.
+  - Build pull request: [#67](https://github.com/cfornesa/augment-humankind/pull/67).
+  - First CI run, red: [run 51751312531](https://github.com/cfornesa/augment-humankind/actions/runs/51751312531) on `7874a5c`, 18 passed, 1 failed, 0 skipped. Both added suites passed. The failure was the large data URI case in `three-runtime-consistency`.
+  - Cause: the C-28 fault. libxml 2.15.2 stopped parsing at an attribute value over 10,000,000 characters inside `piece_aframe_normalize_texture_assets()`. Diagnostic pull request [#68](https://github.com/cfornesa/augment-humankind/pull/68), closed unmerged, read this from branch `tmp/c12-diagnose`.
+  - Fix dependency: C-28, merged to `main` at `20dd845` and taken into this branch by merge commit `ae0535a`. No suite was edited.
+  - Local runner total after the merge-in: 19 passed, 0 failed, 0 skipped (PHP 8.5.5, Node 24.15.0).
+  - CI run after the fix, green: [run 51757438372](https://github.com/cfornesa/augment-humankind/actions/runs/51757438372) on `ae0535a`, check `tests`, 19 passed, 0 failed, 0 skipped, with `three-runtime-consistency` at 149 passed. The log shows PHP 8.3.38 on image `ubuntu-26.04` 20261214.36.1. It does not print libxml; the diagnostic run on the same image read 2.15.2.
+  - Failing-run proof: throwaway pull request [#71](https://github.com/cfornesa/augment-humankind/pull/71), branch `tmp/c12-fail-proof`, changed one expected value in `tests/magic-link-domain.php` (`expiry is still 900 seconds`). [Run 51757758143](https://github.com/cfornesa/augment-humankind/actions/runs/51757758143) showed `tests` failed: 18 passed, 1 failed, 0 skipped. Closed unmerged; the branch is kept.
+  - Still to prove at the merge step: the run on push to `main`.
 
 Status: Open
 
