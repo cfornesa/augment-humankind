@@ -315,7 +315,7 @@ Evidence (build record, Dec 25, 2026, branch `build/c22-mysql96-setup` from `538
 - Not checked: a database whose columns were widened under a looser `sql_mode` (the earlier local workaround). The step skips any column already TEXT, so whether such a column has a default is not verified here.
 - Algorithm impact: not applicable.
 
-Status: Open
+Status: Closed
 
 ### C-23: Signed-out piece routes: piece status filter
 
