@@ -288,7 +288,9 @@ Build record (C-16): At 0f1c1191cb3e18002358990f162655f3c222abdb, the baseline r
 
 Pull request: #78.
 
-Status: Open
+Merged in `0f01a1b48e6dad824f94fa17257a6bef9ddc035d`; [Tests run 51835705181](https://github.com/cfornesa/augment-humankind/actions/runs/51835705181) passed.
+
+Status: Closed
 
 ### C-17: SMTP validator collapse
 
