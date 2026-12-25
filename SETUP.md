@@ -13,7 +13,7 @@ For background on the architecture and schema-change conventions, see
 
 ## 1. Prerequisites
 
-- **PHP ≥ 8.1** with the `pdo_mysql` and `openssl` extensions
+- **PHP ≥ 8.3** with the `pdo_mysql` and `openssl` extensions
   (`php -m | grep -E 'pdo_mysql|openssl'` should print both).
 - **Composer** (https://getcomposer.org).
 - **A MySQL 8+ server** you can create a database on (local or remote;
