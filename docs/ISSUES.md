@@ -195,7 +195,7 @@ Evidence (build record, Dec 25, 2026; not yet merged or verified):
 - Local app load: `php -S` against `public/`, home page fetched once, with no `.env` or database. HTTP 500 with the "This site isn't configured yet" page; the logged error is `PDOException` `SQLSTATE[HY000] [2002]`. No platform check error. `index.php` loads the autoloader, which runs the platform check, before the database call.
 - History: `DECISIONS.md` and `docs/decisions-archive.md` keep their dated 8.1 lines, as records of the time.
 
-Status: Open
+Status: Closed
 
 ### C-11: CSRF sweep of admin POST handlers
 
