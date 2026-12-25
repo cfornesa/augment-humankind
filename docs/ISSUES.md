@@ -1019,6 +1019,35 @@ Status: Open
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the previous state and the column default states are recorded, access is restricted or recorded as already restricted, and the three pages load after any change. What changes: an outside address can no longer connect to the database; pages and pieces do not change. Must not break: the live site, its cron tasks or a client the owner keeps. Simple to manage: the fewest allowed hosts, listed here.
 - **Ramifications:** A tool or machine that connects directly from outside stops working until its address is allowed. The setting can be restored from the recorded previous state. This entry changes a security setting, so the owner confirms the change before it is made.
 
+**Read record (Dec 25, 2026). Read lane only; the entry stays Open.** Branch `build/c32-db-access-read` from `975c998f8a3df4b9a482fa337ed1439756bbf737`. No host setting, code or database row was changed. The live database received `SELECT` statements only.
+
+**Gate 0.** Remote main was at the pin. This file counted 71 entries, 53 Closed, 18 Open, with C-32 Open. `scripts/run-tests.sh` at the pin in a fresh clone: 19 suites passed, 0 failed, 0 skipped. The two `DECISIONS.md` REVIEW REQUIRED checkpoints (piece 122 hand acceptance; mic-sequence acceptance on pieces 122, 109, 107) are deferred by the owner's Dec 24, 2026 ruling and are carried forward unchanged.
+
+- **Panel state, as read.** hPanel → Websites → augmenthumankind.com → Databases → `u276695328_augmentart` → External connections. One entry: "Any IP address", badge "Open to all". The panel says: "Any IP can connect to this database with its username and password." Access is **unrestricted**. The list on the Databases page shows the same ("External connections: Any IP"). This is the live database named in the C-27 record.
+- **Previous state, for restoring.** The single "Any IP address" entry.
+- **Panel connection facts.** External host `srv1819.hstgr.io`, port 3306. This is the address the panel gives for connections; it is not a reading of the site's `DB_HOST`.
+- **External clients.** The panel lists and names none: the only entry is "Any IP address". The workflow files in `.github/workflows` contain no `DB_` or `mysql` reference. Whether the owner uses a tool or machine that connects from outside: NOT CHECKED (owner to say).
+- **Deployed site `DB_HOST`: NOT CHECKED.** No route used in this run shows that one value without also showing the file's credentials, so the host's env file was not opened. It must be read before access is restricted: if the site connects by an external name and not `localhost` or `127.0.0.1`, removing "Any IP" could cut its own connection.
+- **Column defaults, as read** from `information_schema.COLUMNS`:
+
+| Column of `site_settings` | `COLUMN_TYPE` | `IS_NULLABLE` | `COLUMN_DEFAULT` | `EXTRA` |
+| --- | --- | --- | --- | --- |
+| `footer_credit` | `text` | `NO` | `''` (hex `2727`, length 2: the empty-string default) | empty |
+| `copyright_line` | `text` | `NO` | `''` (hex `2727`, length 2: the empty-string default) | empty |
+
+- **Page checks** (signed out, Dec 25, 2026, 21:43 UTC): `/` HTTP 200, title "Home | Augment Humankind | AI-empowered exploration"; `/admin/login` HTTP 200, title "Admin Login — Augment Humankind"; `/user/login` HTTP 200, title "Sign In — Augment Humankind". The home page also loaded in the owner's signed-in browser.
+- **Admin page after change:** not applicable in this lane.
+
+Queries run, in order. The first returned no rows, as the C-27 record saw with `DATABASE()` on this view; the second and third name the schema.
+
+```sql
+SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'site_settings' AND COLUMN_NAME IN ('footer_credit', 'copyright_line') ORDER BY COLUMN_NAME;
+SELECT TABLE_SCHEMA, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'u276695328_augmentart' AND TABLE_NAME = 'site_settings' AND COLUMN_NAME IN ('footer_credit', 'copyright_line') ORDER BY COLUMN_NAME;
+SELECT COLUMN_NAME, HEX(COLUMN_DEFAULT) AS default_hex, CHAR_LENGTH(COLUMN_DEFAULT) AS default_len FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'u276695328_augmentart' AND TABLE_NAME = 'site_settings' AND COLUMN_NAME IN ('footer_credit', 'copyright_line') ORDER BY COLUMN_NAME;
+```
+
+**Next step, not done here:** read `DB_HOST`, have the owner confirm the change, restrict access, then load the home, login and one admin page and read the setting back.
+
 Status: Open
 
 ### C-33: Root migration files TEXT DEFAULT fix
