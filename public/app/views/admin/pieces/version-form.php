@@ -114,7 +114,9 @@ $engineVal = $version['engine'] ?? 'p5';
 if ($engineVal === 'p5') {
     $htmlCodeVal = '<div id="canvas-container"></div>';
 } elseif ($engineVal === 'c2') {
-    $htmlCodeVal = '<canvas id="piece-canvas"></canvas>';
+    $title = (string) ($piece['title'] ?? '');
+    $label = $title !== '' ? 'Interactive artwork: ' . $title : 'Interactive artwork canvas';
+    $htmlCodeVal = '<canvas id="piece-canvas" aria-label="' . e($label) . '"></canvas>';
 } elseif ($engineVal === 'three') {
     $htmlCodeVal = '<div id="container"></div>';
 }
@@ -168,7 +170,11 @@ if ($engineVal === 'p5') {
                     if (engine === 'p5') {
                         htmlField.value = '<div id="canvas-container"></div>';
                     } else if (engine === 'c2') {
-                        htmlField.value = '<canvas id="piece-canvas"></canvas>';
+                        var canvas = document.createElement('canvas');
+                        var title = <?= json_encode((string) ($piece['title'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+                        canvas.id = 'piece-canvas';
+                        canvas.setAttribute('aria-label', title !== '' ? 'Interactive artwork: ' + title : 'Interactive artwork canvas');
+                        htmlField.value = canvas.outerHTML;
                     } else if (engine === 'three') {
                         htmlField.value = '<div id="container"></div>';
                     }
