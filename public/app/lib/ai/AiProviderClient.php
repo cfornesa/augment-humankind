@@ -96,8 +96,11 @@ class AiProviderClient
      * transport's default — refine's output is structurally larger than an
      * equivalently complex fresh generation, since every patch also
      * reproduces a verbatim SEARCH anchor on top of its REPLACE content.
+     *
+     * $image is one optional reference image, ['data' => base64, 'mimeType' => ...].
+     * Without it the request body is exactly the text-only shape.
      */
-    public function generate(string $systemPrompt, string $userPrompt, bool $suppressPlanningPreamble = true, ?int $maxTokensOverride = null): array
+    public function generate(string $systemPrompt, string $userPrompt, bool $suppressPlanningPreamble = true, ?int $maxTokensOverride = null, ?array $image = null): array
     {
         try {
             $attempt = $this->getTransportAttempt();
@@ -156,7 +159,10 @@ class AiProviderClient
                 'max_tokens' => $maxTokensOverride ?? (($isDeepSeek || $isOpencode) ? 16384 : 8192),
                 'messages' => [
                     ['role' => 'system', 'content' => $finalSystemPrompt],
-                    ['role' => 'user', 'content' => $userPrompt]
+                    ['role' => 'user', 'content' => $image === null ? $userPrompt : [
+                        ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $image['mimeType'] . ';base64,' . $image['data']]],
+                        ['type' => 'text', 'text' => $userPrompt]
+                    ]]
                 ]
             ];
 
@@ -174,7 +180,10 @@ class AiProviderClient
                 'contents' => [
                     [
                         'role' => 'user',
-                        'parts' => [['text' => $userPrompt]]
+                        'parts' => $image === null ? [['text' => $userPrompt]] : [
+                            ['inlineData' => ['mimeType' => $image['mimeType'], 'data' => $image['data']]],
+                            ['text' => $userPrompt]
+                        ]
                     ]
                 ],
                 'generationConfig' => [
@@ -186,7 +195,12 @@ class AiProviderClient
             $body = [
                 'model' => $normalizedModel,
                 'instructions' => $systemPrompt,
-                'input' => $userPrompt
+                'input' => $image === null ? $userPrompt : [
+                    ['role' => 'user', 'content' => [
+                        ['type' => 'input_image', 'image_url' => 'data:' . $image['mimeType'] . ';base64,' . $image['data']],
+                        ['type' => 'input_text', 'text' => $userPrompt]
+                    ]]
+                ]
             ];
         } elseif ($kind === 'anthropic-messages') {
             $headers['x-api-key'] = $this->apiKey;
@@ -202,7 +216,10 @@ class AiProviderClient
                 'max_tokens' => $maxTokensOverride ?? 8192,
                 'system' => $finalSystemPromptAnthropic,
                 'messages' => [
-                    ['role' => 'user', 'content' => $userPrompt]
+                    ['role' => 'user', 'content' => $image === null ? $userPrompt : [
+                        ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $image['mimeType'], 'data' => $image['data']]],
+                        ['type' => 'text', 'text' => $userPrompt]
+                    ]]
                 ]
             ];
         }

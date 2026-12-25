@@ -6,15 +6,16 @@ declare(strict_types=1);
  * Reference-image attach control for the two AI prompt fields (S3-03).
  *
  * The caller sets $referenceImageId to an id unique on the page. The image is
- * held in the browser only: the file input deliberately has no name attribute,
- * so it is never part of a form submission or a generation request, and it
- * never touches the media library. Sending it to the model is S3-04.
+ * held in the browser: the file input deliberately has no name attribute, so a
+ * form submission never carries it. The page's AI request script reads it with
+ * root.heldReferenceImage() and sends it (S3-04). It never touches the media
+ * library.
  */
 ?>
 <div class="field" id="<?= e($referenceImageId) ?>">
     <label for="<?= e($referenceImageId) ?>-input">Reference image <span>(optional)</span></label>
     <input type="file" id="<?= e($referenceImageId) ?>-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-describedby="<?= e($referenceImageId) ?>-hint">
-    <small id="<?= e($referenceImageId) ?>-hint">One image, 2 MB at most. PNG, JPEG, WebP or GIF. It is not added to the media library.</small>
+    <small id="<?= e($referenceImageId) ?>-hint">One image, 2 MB at most. PNG, JPEG, WebP or GIF. It is sent to your AI provider with your request and is not added to the media library.</small>
     <div role="alert">
         <p class="form-status" data-ref-message style="margin:0;border-color:var(--orange);color:var(--ink);" hidden></p>
     </div>
@@ -48,6 +49,9 @@ declare(strict_types=1);
         thumb.removeAttribute('src');
         nameEl.textContent = '';
     }
+
+    root.heldReferenceImage = function () { return held ? held.file : null; };
+    root.showReferenceMessage = say;
 
     input.addEventListener('change', function () {
         var files = Array.prototype.slice.call(input.files || []);

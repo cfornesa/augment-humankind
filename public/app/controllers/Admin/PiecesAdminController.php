@@ -1244,6 +1244,16 @@ class PiecesAdminController
                 throw new InvalidArgumentException("No API key configured for vendor: " . $profile['vendor']);
             }
 
+            // Optional reference image: held for this request only, never stored.
+            $referenceImage = null;
+            if (!empty($_FILES['reference_image'])) {
+                try {
+                    $referenceImage = self::checkReferenceImage(self::uploadedReferenceImageBytes($_FILES['reference_image']), $profile);
+                } catch (InvalidArgumentException $e) {
+                    self::emitReferenceImageRejected($e->getMessage());
+                }
+            }
+
             $apiKey = decrypt_string($keyRow['encrypted_api_key'], ai_encryption_key());
 
             // Apply persona if selected
@@ -1288,12 +1298,13 @@ class PiecesAdminController
                     $systemPrompt .= "\n\n" . $sonicCapability;
                 }
             }
+            $systemPrompt .= "\n\n" . art_piece_alt_text_prompt();
             $structuredMediaPrompt = art_piece_structured_media_refs_prompt($structuredMediaRefs);
             $userPromptForApi = $attemptNumber === 1
                 ? $basePrompt . "\n\n" . art_piece_media_policy_prompt($allowedMediaRefs) . ($structuredMediaPrompt !== '' ? "\n\n" . $structuredMediaPrompt : '')
                 : art_piece_repair_prompt($engine, $basePrompt, $previousRawResponse, $lastError !== '' ? $lastError : 'Unknown failure', $allowedMediaRefs) . ($structuredMediaPrompt !== '' ? "\n\n" . $structuredMediaPrompt : '');
 
-            $res = $aiClient->generate($systemPrompt, $userPromptForApi);
+            $res = $aiClient->generate($systemPrompt, $userPromptForApi, image: $referenceImage);
             if (!$res['ok']) {
                 throw new RuntimeException($res['error'] ?? 'API error');
             }
@@ -1301,7 +1312,8 @@ class PiecesAdminController
             $rawText = $res['text'];
             $previousRawResponse = $rawText;
 
-            $blocks = art_piece_extract_code_blocks($rawText);
+            ['text' => $replyWithoutAlt, 'altText' => $altText] = art_piece_split_alt_text($rawText);
+            $blocks = art_piece_extract_code_blocks($replyWithoutAlt);
             $html = $blocks['htmlCode'] ?? '';
             $css = $blocks['cssCode'] ?? '';
             $js = $blocks['generatedCode'] ?? '';
@@ -1340,6 +1352,7 @@ class PiecesAdminController
                 'endpoint_kind' => $profile['endpoint_kind'] ?? '',
                 'attempt_count' => $attemptNumber,
                 'prompt' => $prompt,
+                'alt_text' => $altText,
                 'profile_id' => $profileId,
                 'persona_id' => $personaId,
                 // Sound lineage: the regenerate endpoint derives its
@@ -1416,6 +1429,7 @@ class PiecesAdminController
         ];
         $attemptCount = (int) ($original['attempt_count'] ?? $pending['attempt_count'] ?? 1);
         $prompt = (string) ($original['prompt'] ?? $pending['prompt'] ?? '');
+        $altText = (string) ($original['alt_text'] ?? '');
         $profileId = (int) ($original['profile_id'] ?? $pending['profile_id'] ?? 0);
         $personaId = (int) ($original['persona_id'] ?? $pending['persona_id'] ?? 0);
         // Lineage: audio domain constants. Rendered as hidden inputs in
@@ -1492,15 +1506,15 @@ class PiecesAdminController
                 'description' => trim($_POST['description'] ?? '') ?: null,
             ]);
 
-            // Auto-set thumbnail alt text from the generation prompt (no AI tokens)
-            if ($prompt !== null && $prompt !== '') {
-                try {
-                    if (ah_column_exists('art_pieces', 'thumbnail_alt_text')) {
-                        db()->prepare('UPDATE art_pieces SET thumbnail_alt_text = ? WHERE id = ?')
-                            ->execute([mb_substr($prompt, 0, 500), $pieceId]);
-                    }
-                } catch (Throwable) {}
+            // Alt text as drafted by the model (editable on the preview); the
+            // prompt is the fallback when the model sent none.
+            $altText = self::submittedThumbnailAlt();
+            if ($altText === '') {
+                $altText = mb_substr((string) $prompt, 0, 500);
             }
+            try {
+                self::saveSubmittedThumbnailAlt((int) $pieceId, $altText);
+            } catch (Throwable) {}
 
             $versionId = PlatformArtPieceVersion::create([
                 'art_piece_id' => $pieceId,
@@ -2186,6 +2200,15 @@ class PiecesAdminController
                 throw new InvalidArgumentException("No API key configured for vendor: " . $profile['vendor']);
             }
 
+            $referenceImage = null;
+            if (isset($input['reference_image'])) {
+                try {
+                    $referenceImage = self::checkReferenceImage(self::jsonReferenceImageBytes($input['reference_image']), $profile);
+                } catch (InvalidArgumentException $e) {
+                    self::emitReferenceImageRejected($e->getMessage());
+                }
+            }
+
             $apiKey = decrypt_string($keyRow['encrypted_api_key'], ai_encryption_key());
             // 180s, not the client's 120s default — real audit data showed
             // repair attempts that restructure code (e.g. to InstancedMesh)
@@ -2231,7 +2254,7 @@ class PiecesAdminController
             // is structurally higher than fresh generation's: every
             // patch reproduces a verbatim SEARCH anchor on top of its
             // REPLACE content.
-            $res = $aiClient->generate($systemPrompt, $userPromptForApi, suppressPlanningPreamble: false, maxTokensOverride: 24576);
+            $res = $aiClient->generate($systemPrompt, $userPromptForApi, suppressPlanningPreamble: false, maxTokensOverride: 24576, image: $referenceImage);
             if (!$res['ok']) {
                 throw new RuntimeException($res['error'] ?? 'API error');
             }
@@ -2646,6 +2669,50 @@ class PiecesAdminController
         exit;
     }
 
+    private static function uploadedReferenceImageBytes(array $file): string
+    {
+        $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+        if (is_array($error)) {
+            throw new InvalidArgumentException('Only one image can be attached.');
+        }
+        if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+            throw new InvalidArgumentException('That file is larger than 2 MB. Choose an image of 2 MB or less.');
+        }
+        if ($error !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
+            throw new InvalidArgumentException('The reference image did not arrive. Attach it again.');
+        }
+        return (string) file_get_contents((string) $file['tmp_name']);
+    }
+
+    private static function jsonReferenceImageBytes(mixed $value): string
+    {
+        if (is_array($value) && array_is_list($value)) {
+            throw new InvalidArgumentException('Only one image can be attached.');
+        }
+        $data = is_array($value) ? ($value['data'] ?? null) : null;
+        $bytes = is_string($data) ? base64_decode($data, true) : false;
+        if ($bytes === false || $bytes === '') {
+            throw new InvalidArgumentException('The reference image did not arrive. Attach it again.');
+        }
+        return $bytes;
+    }
+
+    private static function checkReferenceImage(string $bytes, array $profile): array
+    {
+        $image = art_piece_check_reference_image($bytes);
+        if (!UserAiVendorSettings::visionSupportStatus($profile)['ok']) {
+            throw new InvalidArgumentException('This AI profile is not recorded as vision-capable, so it cannot take an image. Choose another profile or remove the image.');
+        }
+        return $image;
+    }
+
+    private static function emitReferenceImageRejected(string $message): never
+    {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'reference_image_error' => true, 'error' => $message, 'can_retry' => false]);
+        exit;
+    }
+
     private static function emitRateLimitedJson(string $scope, int $retryAfter, int $actorId): void
     {
         audit_log_event('ai_request', $scope, 'throttled', [
@@ -2680,6 +2747,7 @@ class PiecesAdminController
         $_SESSION['pending_generation'] = [
             'original' => [
                 'prompt' => (string) ($pending['prompt'] ?? ''),
+                'alt_text' => (string) ($pending['alt_text'] ?? ''),
                 'engine' => (string) ($pending['engine'] ?? 'p5'),
                 'generation_mode' => (string) ($pending['generation_mode'] ?? ($pending['engine'] ?? 'p5')),
                 'vendor' => (string) ($pending['vendor'] ?? ''),

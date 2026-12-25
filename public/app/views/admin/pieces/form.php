@@ -1610,14 +1610,36 @@ function renderVisualComparison() {
         btnRefineAi.disabled = true;
         if (btnAiStronger) btnAiStronger.disabled = true;
 
-        performRefineAttempt({
-            basePayload: basePayload,
-            beforeRefine: beforeRefine,
-            sequenceToken: sequenceToken,
-            attemptNumber: 1,
-            previousRawResponse: null,
-            lastError: null
-        });
+        function start() {
+            performRefineAttempt({
+                basePayload: basePayload,
+                beforeRefine: beforeRefine,
+                sequenceToken: sequenceToken,
+                attemptNumber: 1,
+                previousRawResponse: null,
+                lastError: null
+            });
+        }
+
+        var referenceRoot = document.getElementById('refine-reference-image');
+        referenceRoot.showReferenceMessage('');
+        var referenceFile = referenceRoot.heldReferenceImage();
+        if (!referenceFile) {
+            start();
+            return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+            // A data URL is "data:<type>;base64,<data>"; the server reads the type from the content.
+            basePayload.reference_image = { data: String(reader.result).split(',')[1] || '', mime_type: referenceFile.type };
+            start();
+        };
+        reader.onerror = function () {
+            btnRefineAi.disabled = false;
+            if (btnAiStronger) btnAiStronger.disabled = false;
+            referenceRoot.showReferenceMessage('The reference image could not be read. Attach it again.');
+        };
+        reader.readAsDataURL(referenceFile);
     }
 
     function performRefineAttempt(ctx) {
@@ -1700,6 +1722,11 @@ function renderVisualComparison() {
             });
         })
         .then(function (data) {
+            if (data.reference_image_error) {
+                stopAndReenable();
+                document.getElementById('refine-reference-image').showReferenceMessage(data.error);
+                return;
+            }
             if (!data.success) {
                 stopAndReenable();
                 handleRefineAttemptFailure(ctx, data);

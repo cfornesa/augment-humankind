@@ -89,6 +89,12 @@ $defaultTitle = 'AI ' . $generationModeLabel . ' Piece - ' . date('M d, Y H:i');
             </div>
 
             <div class="field">
+                <label for="thumbnail_alt_text">Thumbnail alt text</label>
+                <input id="thumbnail_alt_text" name="thumbnail_alt_text" type="text" maxlength="500" value="<?= e($altText) ?>" aria-describedby="thumbnail_alt_text-hint">
+                <small id="thumbnail_alt_text-hint">Drafted by the model; check it before saving. If left empty, the prompt is used.</small>
+            </div>
+
+            <div class="field">
                 <label for="prompt">Generation Prompt</label>
                 <textarea id="prompt" name="prompt" rows="3" readonly style="background: rgba(255,255,255,0.05); color: var(--ink-soft); cursor: not-allowed;"><?= e($prompt) ?></textarea>
             </div>
