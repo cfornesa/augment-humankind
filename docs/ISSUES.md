@@ -211,6 +211,12 @@ Status: Open
 - **Testing:** Run the runner locally and in CI and confirm every listed suite passes with none skipped. Confirm a failing run shows as failed on a pull request. After the build, list the files in `tests/` against the runner list and record any other unlisted suite as a named finding in this entry; the build adds only the two named suites and does not silently add others.
 - **Criteria / pass test:** Profile: Admin Owner. Closes when CI runs the runner on a pull request and on a push to `main`, both named suites run in it, a failing run is visible on the pull request and the `tests/` comparison is recorded.
 - **Ramifications:** C-04 follows this entry and requires this check. Blocking a failing change on `main` takes effect with C-04.
+- Build record (branch `build/c12-ci-gate`, from main `d3bd0ba0a8365fb955300431a66cb9b39ab2ef81`):
+  - Suites added to `PHP_SUITES`: `magic-link-domain` and `mail-rate-limit`.
+  - Local runner totals (macOS, PHP 8.5.5, Node 24.15.0): 17 passed, 0 failed, 0 skipped at the pin; 19 passed, 0 failed, 0 skipped on the branch.
+  - Workflow: `.github/workflows/tests.yml`, workflow `Tests`, job `tests`. It runs on `pull_request` and on push to `main`, with PHP 8.3 and Node 24. The push-to-`main` run is not yet proven; the merge step carries that check.
+  - `tests/` comparison: all 19 files in `tests/` are run by the runner (16 PHP in `PHP_SUITES`, 3 Node). No unlisted suite remains.
+  - Finding, not changed here: when `node` is missing, the runner's skip list names `sonic-controller-behavior` and `main-js-reorder` but not `media-registry`, so that suite would not be reported as skipped.
 
 Status: Open
 
