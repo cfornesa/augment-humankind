@@ -691,7 +691,7 @@ Rows removed: 22 without thumbnails (1 + 8 + 13), 29 with them. `platform_migrat
 
 **Alternative: an admin purge action.** Choose this if the owner wants to purge again later. It needs a deleted-pieces list, a confirmed `POST` route, and an extension of `hardDelete()` that runs the steps above in one transaction and refuses a piece that is not soft-deleted, plus tests. Price: a normal build slice and a permanent control that can destroy data. A script under `scripts/` is not proposed, because the deploy uploads only `public/`.
 
-**Owner rulings needed to close:** whether a purge build or run follows; if so, which shape, and whether the 7 thumbnail rows are included.
+**Owner ruling (Dec 25, 2026):** a one-time, supervised SQL run in phpMyAdmin, with the 7 thumbnail rows: 29 rows (1 `platform_collection_items`, 8 `art_pieces`, 13 `art_piece_versions` by cascade, 7 `media_files`), as named above. `platform_migration_map` rows are kept. No purge build follows. Nothing is deleted yet: the run is a separate, later step.
 
 **Pull request:** [#80](https://github.com/cfornesa/augment-humankind/pull/80), left open for the owner's ruling. [Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51843406792) passed on the record commit `abe5c319dfcc0f92bc5e261875b16da24d7a9aae`.
 
