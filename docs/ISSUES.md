@@ -930,7 +930,9 @@ SELECT id, deleted_at FROM art_pieces WHERE deleted_at IS NOT NULL ORDER BY id L
 
 </details>
 
-Status: Open
+- **Merge close-out.** Merge `263eb3b8879667489ad41acb1142c2bfe93790c7` (pull request [#80](https://github.com/cfornesa/augment-humankind/pull/80)); [main Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51846438195) passed.
+
+Status: Closed
 
 ### C-28: A-Frame normalization: libxml large attribute values
 
