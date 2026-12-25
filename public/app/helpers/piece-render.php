@@ -2163,7 +2163,7 @@ function piece_aframe_normalize_texture_assets(string $html, callable $resolver)
     $dom = new DOMDocument('1.0', 'UTF-8');
     $wrapped = '<div id="creatr-aframe-root">' . $html . '</div>';
     $internalErrors = libxml_use_internal_errors(true);
-    $loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    $loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_PARSEHUGE);
     libxml_clear_errors();
     libxml_use_internal_errors($internalErrors);
     if (!$loaded) {

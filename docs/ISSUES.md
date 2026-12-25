@@ -386,6 +386,19 @@ Status: Open
 
 Status: Open
 
+### C-28: A-Frame normalization: libxml large attribute values
+
+- **Deliverables:** Add `LIBXML_PARSEHUGE` to the `loadHTML` flags in `piece_aframe_normalize_texture_assets()` in `public/app/helpers/piece-render.php`.
+- **Functionalities:** Preserve the model address, entity and camera when an embedded data URI exceeds libxml's default attribute limit. CI run 51753202304 on pull request 68 showed libxml 2.15.2 stopping at the 10,000,000-character limit with error 114, "value too long". `loadHTML` still returned true, and the function cleared the errors before its fallback could run. A 26,000,251-character input returned 126 characters. A diagnostic parse with `LIBXML_PARSEHUGE` retained all 26,000,030 characters of the value without errors.
+- **Data structures and algorithms:** The DOM normalization path keeps its existing wrapping, parsing and asset resolution. The one-line fix adds `LIBXML_PARSEHUGE` to `LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD`. The owner ruled Choice A on Dec 25, 2026.
+- **Testing:** Run `scripts/run-tests.sh` at the pin and on the branch, and `php tests/three-runtime-consistency.php` locally. The local suite is weak proof on older libxml. If CI runs here, verify the large-data-URI three-runtime-consistency case on libxml 2.15.2. Otherwise the strong proof moves to the C-12 pull request after it takes this fix in.
+- **Criteria / pass test:** All local suites pass without skips, and the large-data-URI case passes on libxml 2.15.2 in CI. C-12's green CI waits on this fix.
+- **Ramifications:** The website runs PHP 8.3.38 with libxml 2.10.2 and is not exposed to this fault today. `LIBXML_PARSEHUGE` relaxes libxml's parser limits for this normalization parse.
+
+**Build record:** `build/c28-parsehuge` from `d3bd0ba`. At `public/app/helpers/piece-render.php:2166`, add `| LIBXML_PARSEHUGE` to the flags. Pin and branch runners each passed 17 suites, with 0 failed and 0 skipped. The standalone consistency suite passed 149 checks, with 0 failed, on local libxml 2.9.13. This is weak proof. Pull request [#69](https://github.com/cfornesa/augment-humankind/pull/69) has no CI run. No Tests workflow is on main yet. Strong proof moves to the C-12 pull request after it incorporates this fix.
+
+Status: Open
+
 ## Slice 1: Verification and counts
 
 Thirteen verification entries. Each names a read, a check or one bounded live exercise. None authorises a fix.
