@@ -225,8 +225,9 @@ Status: Open
   - CI run after the fix, green: [run 51757438372](https://github.com/cfornesa/augment-humankind/actions/runs/51757438372) on `ae0535a`, check `tests`, 19 passed, 0 failed, 0 skipped, with `three-runtime-consistency` at 149 passed. The log shows PHP 8.3.38 on image `ubuntu-26.04` 20261214.36.1. It does not print libxml; the diagnostic run on the same image read 2.15.2.
   - Failing-run proof: throwaway pull request [#71](https://github.com/cfornesa/augment-humankind/pull/71), branch `tmp/c12-fail-proof`, changed one expected value in `tests/magic-link-domain.php` (`expiry is still 900 seconds`). [Run 51757758143](https://github.com/cfornesa/augment-humankind/actions/runs/51757758143) showed `tests` failed: 18 passed, 1 failed, 0 skipped. Closed unmerged; the branch is kept.
   - Still to prove at the merge step: the run on push to `main`.
+- Merge record: pull request [#67](https://github.com/cfornesa/augment-humankind/pull/67) merged to `main` by merge commit `458c4dfed8f77a7069f834347807cdd8e1a87df1`. The push to `main` triggered [run 51758663451](https://github.com/cfornesa/augment-humankind/actions/runs/51758663451), green: 19 passed, 0 failed, 0 skipped.
 
-Status: Open
+Status: Closed
 
 ### C-13: SSRF guarded-fetch helper
 
