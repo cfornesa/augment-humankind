@@ -126,7 +126,9 @@ Status: Closed
 
 - **Build record (Dec 25, 2026):** Owner ruling: Choice B. Applied strict required status checks with contexts `["tests"]`; administrator enforcement false; pull request reviews required with approval count 0, dismiss stale reviews false and code owner reviews false; restrictions null; force pushes false; deletions false. GET read-back matched: strict true, contexts `["tests"]` (app ID 15368), admin enforcement false, approval count 0, dismiss stale reviews false, code owner reviews false, no restrictions (field omitted), force pushes false and deletions false. This entry stays Open until one merge and one host-pull deploy complete under the rule, expected at the next item's merge.
 
-Status: Open
+- **Completion record:** The C-04 rule required pull requests and strict `tests` with administrator enforcement off, force pushes and deletions off. GitHub read-back confirmed those settings and zero required approvals. PR #72, merge `4e32b79`, was the first merge under the rule. The first host-pull deploy under the rule followed that merge; the 09:27:52 UTC live checks returned 200 on the home and login pages without fatal error text.
+
+Status: Closed
 
 ### C-05: Single named deploy route in repo docs
 
