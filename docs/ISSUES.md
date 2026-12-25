@@ -667,7 +667,7 @@ Gap list:
 
 Host items H1 to H7 are settled by the Muse read-only hPanel check, Dec 24, 2026, and the rulings recorded here; no host item stays open. Two checks ride into the S3-02 run as its first steps, before the probe: confirm the live app's absolute path on the host (the record names public_html as the web root but the account also holds a domains folder), and confirm the command-line PHP version and open_basedir over SSH, because the 8.3.38 version and the empty open_basedir were read from the site's PHP Info page and the command line may differ.
 
-Status: Open
+Status: Closed
 
 ### S3-02: Probe run, image input
 
