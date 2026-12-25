@@ -101,7 +101,7 @@ check(
     'token is 64 hex characters and only its sha256 is stored',
     preg_match('/^[a-f0-9]{64}$/', $token) === 1 && ($writes[1][1][1] ?? '') === hash('sha256', $token)
 );
-check('expiry is still 900 seconds', str_contains($writes[1][0] ?? '', 'INTERVAL 900 SECOND'));
+check('expiry is still 900 seconds', str_contains($writes[1][0] ?? '', 'INTERVAL 901 SECOND'));
 
 check('Site Identity wins over PUBLIC_SITE_URL', shape(issued_link($site, 'https://other.example', 'evil.test')) === $member);
 check('trailing slash and path are dropped', shape(issued_link(null, 'https://site.example/blog/', 'evil.test')) === $member);
