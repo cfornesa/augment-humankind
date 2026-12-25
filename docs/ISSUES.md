@@ -87,7 +87,7 @@ Status: Closed
 
 ## Cleanup
 
-Eighteen audit items, in the audit's dependency order.
+Entries C-01 to C-27, in dependency order. The Pass A and Pass B order is set by the note below.
 
 Pass A / Pass B (owner ruling, Dec 25, 2026, Choice B): Cleanup runs in two passes. Pass A holds thirteen items, in this dependency order: C-21, C-22, C-10, C-12, C-04, C-23, C-24, C-25, C-26, C-05, C-16, C-09, C-27. Pass B holds C-07, C-08, C-11, C-13, C-15, C-17, plus the hard purge build if the owner rules it after C-27. C-14 is governed by its own supersession line. Milestone 2 (Cleanup) stays open after Pass A.
 
@@ -328,8 +328,8 @@ Status: Open
 
 - **Deliverables:** An accurate `aria-label` on the canvas the piece form emits for a C2.js piece.
 - **Functionalities:** A screen reader names the piece canvas accurately. No other attribute changes. The template itself does not change. The label wording is ruled by the owner before the build starts: (a) one generic label for every form-published piece, candidate text "Interactive artwork canvas", or (b) a label built from the piece title. Copying the template text onto every piece is not an allowed shape, because it would describe most pieces wrongly.
-- **Data structures and algorithms:** Emitted HTML only, no schema change. Evidence: the C2.js template canvas carries `aria-label` "A circle that follows the pointer" (`docs/templates/c2js-piece/piece.html`, line 4). That text describes the template sample only. The piece form stores its own canvas element for C2.js pieces in place of the template HTML (S2-04 evidence record), so form-published C2.js pieces carry no label.
-- **Testing:** A publish-path check at code level, plus one live read of a form-published C2.js piece page (piece 124 may serve) that finds the ruled label in the served page.
+- **Data structures and algorithms:** Emitted HTML only, no schema change. Evidence: the C2.js template canvas carries `aria-label` "A circle that follows the pointer" (`docs/templates/c2js-piece/piece.html`, line 4). That text describes the template sample only. The piece form stores its own canvas element for C2.js pieces in place of the template HTML (S2-04 evidence record), so form-published C2.js pieces carry no label. The same canvas element is also written by version-form.php and PiecesAdminController.php; the build covers every place that writes it.
+- **Testing:** A publish-path check at code level, plus one live read of a form-published C2.js piece page (a form-published C2.js piece; an existing piece serves only after it is saved again through the form, because its stored canvas does not change on its own) that finds the ruled label in the served page.
 - **Criteria / pass test:** Profiles: Curious Visitor, including screen reader users. Closes when the ruled label is emitted on the publish path and found in the live read.
 - **Ramifications:** Reserved owner decision: the label wording, generic or built from the piece title. The build prompt asks for the ruling before the build starts.
 
