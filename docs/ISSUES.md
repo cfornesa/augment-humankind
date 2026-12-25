@@ -286,6 +286,8 @@ Build record (C-16): At 0f1c1191cb3e18002358990f162655f3c222abdb, the baseline r
 - SHA-256 of both `Friendly Guide.png` and `public/assets/friendly-guide.png`: `057838405aac765752f8572b5b55c1f1c9940dacaa32937b1cb99cdee0c3efc8`. The files matched byte for byte.
 - The root-name search found tracker instructions and a historical design context note in `DESIGN.md:201`. Neither reads the root file. Runtime references use the public asset path. Removed the root image and retained `public/assets/friendly-guide.png`.
 
+Pull request: #78.
+
 Status: Open
 
 ### C-17: SMTP validator collapse
