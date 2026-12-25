@@ -473,6 +473,14 @@ Status: Closed
 - **Criteria / pass test:** Profile: Curious Visitor. Closes when all three surfaces are recorded and the test setup is removed with the removal recorded.
 - **Ramifications:** A test only entry. The setup must not alter or delete an existing piece or collection beyond what it reverses.
 
+- **Local test record, Dec 25, 2026:** Owner chose C. Ran only on the local PHP instance at `http://127.0.0.1:38879`, pinned to `89f98dba1e2709990b6d04e06b2ca751112959d4`. No live host, session or database was used. Disposable MySQL database: `c25_e3_disposable`. Local admin created for this run. Piece ID 1, `C-25 E3 local test`; collection ID 1, `C-25 E3 local test collection`, held only that piece in a 1 × 1 wall.
+- **Failing sketch:** `window.sketch = ({ c2, canvas, startFrame }) => { const renderer = new c2.Renderer(canvas); startFrame(() => { renderer.noSuchMethodE3(); }); };`
+- **Piece page — pass:** Visitor sees `TypeError: renderer.noSuchMethodE3 is not a function` and a runtime stack in the piece banner. The failure is visible.
+- **Admin preview — pass:** Visitor sees `TypeError: renderer.noSuchMethodE3 is not a function` and a runtime stack in the preview canvas. The failure is visible.
+- **Immersive collection wall — finding:** Visitor sees a black, silent still frame in the wall slot, with no error or warning text. The real wall renderer ran; the browser console alone logged `Progressive slot 0 (C-25 E3 local test, c2) frame handler error:` with the TypeError. This confirms the E3 warning that the message may be hidden on a surface.
+- **Reorder context:** The creation form calls the sort rewrite for all active rows. It renumbers when gaps or duplicates exist and may move timestamps on changed rows. Here every row was local test data and each table had only its new row. No live data was touched.
+- **Removal verified:** Used the local admin delete actions, then permanently removed only the two marked test rows from the disposable database. Counts for piece ID 1, collection ID 1, its membership and the piece versions were all zero. The piece page and wall returned 404 after the admin deletes. The disposable database was discarded after this record was written. No fix was built.
+
 Status: Open
 
 ### C-26: C2 form canvas aria-label
