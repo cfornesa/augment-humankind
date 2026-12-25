@@ -360,6 +360,7 @@ $adminRoutes = [
     ['POST', '/admin/pieces/([0-9]+)/versions/([0-9]+)/edit', [PiecesAdminController::class, 'versionUpdate']],
     ['POST', '/admin/pieces/([0-9]+)/versions/([0-9]+)/delete', [PiecesAdminController::class, 'versionDelete']],
     ['POST', '/admin/pieces/([0-9]+)/versions/([0-9]+)/set-current', [PiecesAdminController::class, 'versionSetCurrent']],
+    ['GET',  '/admin/pieces/([0-9]+)/versions/([0-9]+)/reference-image', [PiecesAdminController::class, 'versionReferenceImage']],
     ['POST', '/admin/pieces/([0-9]+)/versions/([0-9]+)/fork', [PiecesAdminController::class, 'versionFork'], 'pieces'],
 
     ['GET',  '/admin/platform-collections',         [PlatformCollectionsAdminController::class, 'index']],

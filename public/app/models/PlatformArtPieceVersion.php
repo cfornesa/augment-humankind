@@ -33,20 +33,29 @@ class PlatformArtPieceVersion
         return $stmt->fetchAll();
     }
 
-    public static function allForPieceIncludingDrafts(int $pieceId): array
+    // $viewerUserId only adds a has_reference_image flag to the viewer's own
+    // rows. No query here selects the image bytes; see referenceImage().
+    public static function allForPieceIncludingDrafts(int $pieceId, ?string $viewerUserId = null): array
     {
         if (!self::tableExists()) {
             return [];
         }
 
+        $flag = '';
+        $params = [$pieceId];
+        if ($viewerUserId !== null && self::hasReferenceImageColumns()) {
+            $flag = ', (v.reference_image_user_id = ?) AS has_reference_image';
+            array_unshift($params, $viewerUserId);
+        }
+
         $stmt = db()->prepare(
-            "SELECT " . self::selectColumns() . "
+            "SELECT " . self::selectColumns() . $flag . "
              FROM art_piece_versions v
              " . self::SELECT_JOINS . "
              WHERE v.art_piece_id = ?
              ORDER BY v.version_number DESC, v.created_at DESC"
         );
-        $stmt->execute([$pieceId]);
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 
@@ -163,6 +172,47 @@ class PlatformArtPieceVersion
              WHERE id = ?'
         );
         $stmt->execute($values);
+    }
+
+    // The run's reference image is kept on its version row (S3-05), so
+    // deleting the row deletes the image. A failure here is logged and does not
+    // fail the run or the save that wrote the row.
+    public static function storeReferenceImage(int $id, string $bytes, string $mime, string $userId): void
+    {
+        if (!self::hasReferenceImageColumns()) {
+            return;
+        }
+        try {
+            $stmt = db()->prepare(
+                'UPDATE art_piece_versions
+                    SET reference_image_data = ?, reference_image_mime = ?, reference_image_user_id = ?
+                  WHERE id = ?'
+            );
+            $stmt->bindValue(1, $bytes, PDO::PARAM_LOB);
+            $stmt->bindValue(2, $mime);
+            $stmt->bindValue(3, $userId);
+            $stmt->bindValue(4, $id, PDO::PARAM_INT);
+            $stmt->execute();
+        } catch (Throwable $e) {
+            error_log('[reference-image] not stored on version ' . $id . ': ' . $e->getMessage());
+        }
+    }
+
+    // The only read of the image bytes: one row, and only for its recorded runner.
+    public static function referenceImage(int $pieceId, int $versionId, string $userId): array|false
+    {
+        if (!self::hasReferenceImageColumns()) {
+            return false;
+        }
+        $stmt = db()->prepare(
+            'SELECT reference_image_data AS data, reference_image_mime AS mime
+               FROM art_piece_versions
+              WHERE id = ? AND art_piece_id = ? AND reference_image_user_id = ?
+                AND reference_image_data IS NOT NULL
+              LIMIT 1'
+        );
+        $stmt->execute([$versionId, $pieceId, $userId]);
+        return $stmt->fetch() ?: false;
     }
 
     public static function delete(int $id): void
@@ -320,6 +370,15 @@ class PlatformArtPieceVersion
         }
 
         return $values;
+    }
+
+    private static function hasReferenceImageColumns(): bool
+    {
+        return count(ah_existing_columns('art_piece_versions', [
+            'reference_image_data',
+            'reference_image_mime',
+            'reference_image_user_id',
+        ])) === 3;
     }
 
     private static function hasGenerationModeColumn(): bool

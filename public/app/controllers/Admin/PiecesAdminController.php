@@ -446,8 +446,37 @@ class PiecesAdminController
             header('Location: /admin/pieces');
             exit;
         }
-        $versions = PlatformArtPieceVersion::allForPieceIncludingDrafts((int) $id);
+        $versions = PlatformArtPieceVersion::allForPieceIncludingDrafts((int) $id, self::runnerUserId());
         require dirname(__DIR__, 2) . '/views/admin/pieces/versions.php';
+    }
+
+    // S3-05: the stored reference image, for its recorded runner only. Every
+    // failed check is the same 404 with no image bytes.
+    public static function versionReferenceImage(string $id, string $vid): void
+    {
+        admin_check();
+        $userId = self::runnerUserId();
+        $image = $userId !== null && PlatformArtPiece::find((int) $id)
+            ? PlatformArtPieceVersion::referenceImage((int) $id, (int) $vid, $userId)
+            : false;
+        header('Cache-Control: private, no-store');
+        if (!$image) {
+            http_response_code(404);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Not found.';
+            exit;
+        }
+        header('Content-Type: ' . $image['mime']);
+        header('Content-Length: ' . strlen($image['data']));
+        header('X-Content-Type-Options: nosniff');
+        echo $image['data'];
+        exit;
+    }
+
+    private static function runnerUserId(): ?string
+    {
+        $id = (string) (current_user()['id'] ?? '');
+        return $id !== '' ? $id : null;
     }
 
     public static function versionCreate(string $id): void
@@ -1244,7 +1273,7 @@ class PiecesAdminController
                 throw new InvalidArgumentException("No API key configured for vendor: " . $profile['vendor']);
             }
 
-            // Optional reference image: held for this request only, never stored.
+            // Optional reference image: kept with this run's record and nowhere else.
             $referenceImage = null;
             if (!empty($_FILES['reference_image'])) {
                 try {
@@ -1371,6 +1400,11 @@ class PiecesAdminController
                 // selections get persisted against the version once one
                 // actually exists (see ArtPieceVersionMediaRef).
                 'media_refs' => $structuredMediaRefs,
+                // Held on the unsaved run record until generateSave() writes
+                // the version row.
+                'reference_image' => $referenceImage !== null && self::runnerUserId() !== null
+                    ? $referenceImage + ['user_id' => self::runnerUserId(), 'token' => bin2hex(random_bytes(16))]
+                    : null,
             ]);
             echo json_encode(['success' => true]);
 
@@ -1438,6 +1472,9 @@ class PiecesAdminController
         $soundFeelLineage = (string) ($original['sound_feel'] ?? '');
         $soundEnabledLineage = (bool) ($original['sound_enabled_lineage'] ?? false);
         $mediaRefsJson = json_encode($original['media_refs'] ?? [], JSON_UNESCAPED_SLASHES);
+        // Ties a save to the run whose image is held, so a second tab's newer
+        // generation cannot hand its image to this one.
+        $referenceImageToken = (string) ($original['reference_image']['token'] ?? '');
 
         require dirname(__DIR__, 2) . '/views/admin/pieces/generate-preview.php';
     }
@@ -1541,6 +1578,19 @@ class PiecesAdminController
             $structuredMediaRefs = art_piece_resolve_structured_media_refs($_POST['media_refs_json'] ?? null);
             if ($structuredMediaRefs !== []) {
                 ArtPieceVersionMediaRef::replaceForVersion($versionId, $structuredMediaRefs);
+            }
+
+            $held = self::loadPendingGeneration()['original']['reference_image'] ?? null;
+            if (is_array($held)
+                && hash_equals((string) $held['token'], (string) ($_POST['reference_image_token'] ?? ''))
+                && $held['user_id'] === self::runnerUserId()
+            ) {
+                PlatformArtPieceVersion::storeReferenceImage(
+                    $versionId,
+                    (string) base64_decode($held['data'], true),
+                    $held['mimeType'],
+                    $held['user_id']
+                );
             }
 
             self::clearPendingGeneration();
@@ -2342,6 +2392,14 @@ class PiecesAdminController
             );
             if ($draftVersionId !== null) {
                 ArtPieceVersionMediaRef::replaceForVersion($draftVersionId, $structuredMediaRefs);
+                if ($referenceImage !== null && self::runnerUserId() !== null) {
+                    PlatformArtPieceVersion::storeReferenceImage(
+                        $draftVersionId,
+                        (string) base64_decode($referenceImage['data'], true),
+                        $referenceImage['mimeType'],
+                        self::runnerUserId()
+                    );
+                }
             }
 
             if (!$soundOnly) {
@@ -2765,6 +2823,7 @@ class PiecesAdminController
                 // even if the model produced no usable sonic_params block.
                 'sound_feel' => (string) ($pending['sound_feel'] ?? ''),
                 'sound_enabled_lineage' => (bool) ($pending['sound_enabled_lineage'] ?? false),
+                'reference_image' => $pending['reference_image'] ?? null,
             ],
             'current' => [
                 'engine' => (string) ($pending['engine'] ?? 'p5'),
