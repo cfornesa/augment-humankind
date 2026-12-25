@@ -395,7 +395,7 @@ Status: Open
 - **Criteria / pass test:** All local suites pass without skips, and the large-data-URI case passes on libxml 2.15.2 in CI. C-12's green CI waits on this fix.
 - **Ramifications:** The website runs PHP 8.3.38 with libxml 2.10.2 and is not exposed to this fault today. `LIBXML_PARSEHUGE` relaxes libxml's parser limits for this normalization parse.
 
-**Build record:** `build/c28-parsehuge` from `d3bd0ba`. At `public/app/helpers/piece-render.php:2166`, add `| LIBXML_PARSEHUGE` to the flags. Pin and branch runners each passed 17 suites, with 0 failed and 0 skipped. The standalone consistency suite passed 149 checks, with 0 failed, on local libxml 2.9.13. This is weak proof. Pull request and CI result pending.
+**Build record:** `build/c28-parsehuge` from `d3bd0ba`. At `public/app/helpers/piece-render.php:2166`, add `| LIBXML_PARSEHUGE` to the flags. Pin and branch runners each passed 17 suites, with 0 failed and 0 skipped. The standalone consistency suite passed 149 checks, with 0 failed, on local libxml 2.9.13. This is weak proof. Pull request [#69](https://github.com/cfornesa/augment-humankind/pull/69) has no CI run. No Tests workflow is on main yet. Strong proof moves to the C-12 pull request after it incorporates this fix.
 
 Status: Open
 
