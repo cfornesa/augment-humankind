@@ -275,6 +275,17 @@ Status: Open
 - **Criteria / pass test:** Profile: Admin Owner. Closes when no `.DS_Store` file is tracked, `.gitignore` names it, and `Friendly Guide.png` has left the repo root only after the kept copy was proven byte-identical.
 - **Ramifications:** A failed check leaves that file in place and is recorded. `public/assets/friendly-guide.png` is in the repo and is not removed.
 
+Build record (C-16): At 0f1c1191cb3e18002358990f162655f3c222abdb, the baseline runner passed 19 suites, with 0 failed and 0 skipped.
+
+- Tracked Finder files checked and removed. Each has the binary header `00 00 00 01 42 75 64 31` (Bud1). The repository search found no reader of any of these paths. The deployment sync script only excludes `.DS_Store`.
+  - `.DS_Store` — 8,196 bytes, header and reference checks passed.
+  - `.agents/.DS_Store` — 6,148 bytes, header and reference checks passed.
+  - `.claude/.DS_Store` — 8,196 bytes, header and reference checks passed.
+  - `.claude/skills/.DS_Store` — 6,148 bytes, header and reference checks passed.
+- `.gitignore` did not name `.DS_Store`; added one line.
+- SHA-256 of both `Friendly Guide.png` and `public/assets/friendly-guide.png`: `057838405aac765752f8572b5b55c1f1c9940dacaa32937b1cb99cdee0c3efc8`. The files matched byte for byte.
+- The root-name search found tracker instructions and a historical design context note in `DESIGN.md:201`. Neither reads the root file. Runtime references use the public asset path. Removed the root image and retained `public/assets/friendly-guide.png`.
+
 Status: Open
 
 ### C-17: SMTP validator collapse
