@@ -669,6 +669,7 @@ html, body {
 <?php endif; ?>
 <?php if ($hasC2): ?>
   <script src="https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js"></script>
+  <script src="/assets/js/piece-runtime-extension.js"></script>
 <?php endif; ?>
 
 </head>

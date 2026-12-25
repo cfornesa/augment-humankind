@@ -124,3 +124,12 @@ load c2.js runtime." (runtime line 2183). The piece does not draw its own.
   rule. Reason: a work on an immersive collection wall that fails to boot is
   only logged to the browser console
   (`immersive-gallery.js:5936-5941`).*
+
+## 8. Site renderer extension
+
+- **D1.** `renderer.roundRect(x, y, width, height, radii)` paints immediately
+  using the same fill and stroke settings as `renderer.rect`. Radii follow
+  the canvas `roundRect` convention, including lists of corner radii.
+  This is a site extension in `public/assets/js/piece-runtime-extension.js`,
+  not a method of C2.js 1.0.9. The extension leaves an existing method intact.
+  *Basis: New rule. Reason: C-24 owner ruling, Dec 25, 2026.*

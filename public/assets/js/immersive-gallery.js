@@ -2626,18 +2626,30 @@ function loadP5Runtime() {
 
 let c2RuntimePromise = null;
 function loadC2Runtime() {
-  if (window.c2 && typeof window.c2.Renderer === "function") return Promise.resolve(window.c2);
   if (c2RuntimePromise) return c2RuntimePromise;
   c2RuntimePromise = new Promise((resolve, reject) => {
+    const loadExtension = () => {
+      if (!window.c2 || typeof window.c2.Renderer !== "function") {
+        reject(new Error("c2.js loaded but did not expose window.c2.Renderer."));
+        return;
+      }
+      if (typeof window.c2.Renderer.prototype.roundRect === "function") {
+        resolve(window.c2);
+        return;
+      }
+      const extension = document.createElement("script");
+      extension.src = "/assets/js/piece-runtime-extension.js";
+      extension.onload = () => resolve(window.c2);
+      extension.onerror = () => reject(new Error("Could not load the C2 piece runtime extension."));
+      document.head.appendChild(extension);
+    };
+    if (window.c2 && typeof window.c2.Renderer === "function") {
+      loadExtension();
+      return;
+    }
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js";
-    script.onload = () => {
-      if (window.c2 && typeof window.c2.Renderer === "function") {
-        resolve(window.c2);
-      } else {
-        reject(new Error("c2.js loaded but did not expose window.c2.Renderer."));
-      }
-    };
+    script.onload = loadExtension;
     script.onerror = () => reject(new Error("Could not load c2.js runtime."));
     document.head.appendChild(script);
   });

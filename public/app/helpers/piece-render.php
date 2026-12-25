@@ -2330,7 +2330,8 @@ function piece_export_imports(string $engine, string $runtimeMode = 'cdn'): stri
 
     return match ($engine) {
         'p5' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>',
-        'c2' => '<script src="https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js"></script>',
+        'c2' => '<script src="https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js"></script>'
+            . '<script src="/assets/js/piece-runtime-extension.js"></script>',
         'three' => '<script type="importmap">' . "\n" . '{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}' . "\n" . '</script>',
         'aframe' => '<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>'
             . '<script>'
@@ -2392,7 +2393,8 @@ function piece_export_inline_runtime_markup(string $engine): string
             . "}";
     }
 
-    return $runtimeTag . "<script>\n" . piece_escape_inline_script($source) . "\n</script>";
+    return $runtimeTag . "<script>\n" . piece_escape_inline_script($source) . "\n</script>"
+        . ($engine === 'c2' ? "\n<script src=\"runtime/c2/piece-runtime-extension.js\"></script>" : '');
 }
 
 function piece_export_runtime_inline_source(string $engine): string
@@ -6315,6 +6317,11 @@ function piece_export_runtime_files(string $engine): array
                 'zip_path' => 'runtime/c2/c2.min.js',
                 'data' => piece_export_runtime_source_file('assets/vendor/piece-runtime/c2/c2.min.js'),
             ],
+            [
+                'source_path' => $publicRoot . '/assets/js/piece-runtime-extension.js',
+                'zip_path' => 'runtime/c2/piece-runtime-extension.js',
+                'data' => piece_export_runtime_source_file('assets/js/piece-runtime-extension.js'),
+            ],
         ],
         'three' => [
             ['zip_path' => 'runtime/three/three.global.js', 'data' => piece_export_three_global_source()],
@@ -6440,6 +6447,11 @@ function piece_export_immersive_runtime_files(string $engine, bool $handTracking
             'zip_path' => 'runtime/c2/c2.min.js',
             'data' => piece_export_runtime_source_file('assets/vendor/piece-runtime/c2/c2.min.js'),
         ];
+        $runtimeFiles[] = [
+            'source_path' => $publicRoot . '/assets/js/piece-runtime-extension.js',
+            'zip_path' => 'runtime/c2/piece-runtime-extension.js',
+            'data' => piece_export_runtime_source_file('assets/js/piece-runtime-extension.js'),
+        ];
     } elseif ($engine === 'aframe') {
         $runtimeFiles[] = [
             'source_path' => $publicRoot . '/assets/js/aframe.min.js',
@@ -6481,6 +6493,7 @@ function piece_export_patched_immersive_gallery_source(): string
         'script.src = "/assets/js/aframe.min.js";' => 'script.src = "runtime/aframe/aframe.min.js";',
         'script.src = "https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js";' => 'script.src = "runtime/p5/p5.min.js";',
         'script.src = "https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js";' => 'script.src = "runtime/c2/c2.min.js";',
+        'extension.src = "/assets/js/piece-runtime-extension.js";' => 'extension.src = "runtime/c2/piece-runtime-extension.js";',
         'script.src && script.src.endsWith("/assets/js/aframe.min.js")' => 'script.src && script.src.endsWith("runtime/aframe/aframe.min.js")',
         's.src = "/assets/vendor/tone/Tone.js";' => 's.src = "runtime/tone/Tone.js";',
     ];
