@@ -918,7 +918,9 @@ Test suites (`scripts/run-tests.sh`), at the pin and on the branch: 17 passed, 0
 | main-js-reorder | PASS (17) | PASS (17) |
 | media-registry | PASS (18) | PASS (18) |
 
-Status: Open
+- Review rulings (Dec 24, 2026): piece deletion in this app is a soft mark, so a deleted piece's version rows and their images stay in the database with no view path; accepted as it stands for this slice, and a hard purge of soft-deleted pieces is a Cleanup candidate, not Slice 3 scope. The runner is recorded as users.id, the app's own identity, and the merged-sign-in edge follows the app's account model. Until the S3-06 setup step runs on the live host, the app works and stores no image.
+
+Status: Closed
 
 ### S3-06: Hand deploy and live proof, desktop and phone
 
