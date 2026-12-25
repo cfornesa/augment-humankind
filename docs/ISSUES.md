@@ -424,6 +424,10 @@ Status: Closed
     - Risk: catches this one name only, not other invented methods; the same unchecked save paths and aliasing gaps as (b). It does not meet the entry's wording of (b), which bars every method outside the list.
     - Piece 125: stays broken and needs the same extra correction step as (b).
   - **Stop.** Awaiting the owner's ruling among (a), (b) and (c). Nothing is built.
+- **Pull request:** [#73](https://github.com/cfornesa/augment-humankind/pull/73), open, not merged.
+  [Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51763871938)
+  passed on commit `2f08d0d`. The local runner on the pin `44ae2db` passed
+  19 suites, with 0 failed and 0 skipped.
 
 Status: Open
 
