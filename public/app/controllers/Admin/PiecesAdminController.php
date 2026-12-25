@@ -181,7 +181,7 @@ class PiecesAdminController
                 reorder_shift_position($pieceId, $data['sort_order'], 'art_pieces');
             }
 
-            $code = self::resolveVersionCodeFromPost();
+            $code = self::resolveVersionCodeFromPost($data['title']);
             if (self::hasAnyVersionCode($code)) {
                 $generationMode = self::requestedGenerationModeFromPost($data['engine']);
                 art_piece_preflight_document($data['engine'], $code['html_code'], $code['css_code'], $code['generated_code'], $generationMode);
@@ -277,7 +277,7 @@ class PiecesAdminController
             reorder_shift_position((int) $id, $sortOrder, 'art_pieces');
             PlatformArtPiece::syncCategories((int) $id, $data['category_ids']);
 
-            $code = self::resolveVersionCodeFromPost();
+            $code = self::resolveVersionCodeFromPost($data['title']);
             if (self::hasAnyVersionCode($code)) {
                 $currentVersion = $existing['current_version'] ?? null;
                 $nextSonicParams = self::resolveSonicParamsFromPost($currentVersion['sonic_params'] ?? null);
@@ -503,7 +503,7 @@ class PiecesAdminController
         }
 
         try {
-            $data = self::resolveVersionData((int) $id);
+            $data = self::resolveVersionData((int) $id, (string) ($piece['title'] ?? ''));
             $versionId = PlatformArtPieceVersion::create($data);
             PlatformArtPiece::updateCurrentVersion((int) $id, $versionId);
             header('Location: /admin/pieces/' . $id . '/versions');
@@ -549,7 +549,7 @@ class PiecesAdminController
         }
 
         try {
-            $data = self::resolveVersionData((int) $id);
+            $data = self::resolveVersionData((int) $id, (string) ($piece['title'] ?? ''));
             PlatformArtPieceVersion::update((int) $vid, $data);
             PlatformArtPiece::touchUpdatedAt((int) $id);
             header('Location: /admin/pieces/' . $id . '/versions');
@@ -711,7 +711,7 @@ class PiecesAdminController
         $draftGenerationMode = self::requestedGenerationModeFromPost((string) ($_POST['engine'] ?? ($existing['engine'] ?? 'p5')));
         $draft['current_version'] = array_merge(
             $existing['current_version'] ?? [],
-            self::resolveVersionCodeFromPost(),
+            self::resolveVersionCodeFromPost($draft['title']),
             [
                 'sonic_params' => self::resolveSonicParamsFromPost($existing['current_version']['sonic_params'] ?? null),
                 'camera_overlay' => self::resolveCameraOverlayFromPost($existingCameraOverlay, $draftGenerationMode),
@@ -728,13 +728,14 @@ class PiecesAdminController
         return $draft;
     }
 
-    private static function getStandardHtmlForEngine(string $engine, ?string $defaultHtml = ''): string
+    private static function getStandardHtmlForEngine(string $engine, ?string $defaultHtml = '', string $title = ''): string
     {
         switch ($engine) {
             case 'p5':
                 return '<div id="canvas-container"></div>';
             case 'c2':
-                return '<canvas id="piece-canvas"></canvas>';
+                $label = $title !== '' ? 'Interactive artwork: ' . $title : 'Interactive artwork canvas';
+                return '<canvas id="piece-canvas" aria-label="' . e($label) . '"></canvas>';
             case 'three':
                 return '<div id="container"></div>';
             case 'aframe':
@@ -744,7 +745,7 @@ class PiecesAdminController
         }
     }
 
-    private static function resolveVersionData(int $pieceId): array
+    private static function resolveVersionData(int $pieceId, string $title): array
     {
         $prompt = trim($_POST['prompt'] ?? '');
         if ($prompt === '') {
@@ -758,7 +759,7 @@ class PiecesAdminController
 
         $html = trim($_POST['html_code'] ?? '') ?: null;
         if (in_array($engine, art_piece_canvas_managed_engines(), true)) {
-            $html = self::getStandardHtmlForEngine($engine);
+            $html = self::getStandardHtmlForEngine($engine, '', $title);
         }
 
         $generationMode = self::requestedGenerationModeFromPost($engine);
@@ -1003,7 +1004,7 @@ class PiecesAdminController
         return str_replace("\r\n", "\n", trim($code));
     }
 
-    private static function resolveVersionCodeFromPost(): array
+    private static function resolveVersionCodeFromPost(string $title): array
     {
         $engine = art_piece_generation_mode_to_engine($_POST['engine'] ?? 'p5');
         $html = trim((string) ($_POST['html_code'] ?? ''));
@@ -1011,7 +1012,7 @@ class PiecesAdminController
         $js = trim((string) ($_POST['generated_code'] ?? ''));
 
         if (in_array($engine, art_piece_canvas_managed_engines(), true)) {
-            $html = self::getStandardHtmlForEngine($engine);
+            $html = self::getStandardHtmlForEngine($engine, '', $title);
         }
 
         return [
@@ -1505,7 +1506,7 @@ class PiecesAdminController
 
             $htmlCode = trim($_POST['html_code'] ?? '') ?: null;
             if (in_array($engine, art_piece_canvas_managed_engines(), true)) {
-                $htmlCode = self::getStandardHtmlForEngine($engine);
+                $htmlCode = self::getStandardHtmlForEngine($engine, '', $title);
             }
             $cssCode = trim($_POST['css_code'] ?? '') ?: null;
             $generatedCode = trim($_POST['generated_code'] ?? '') ?: null;
@@ -2591,7 +2592,7 @@ class PiecesAdminController
             $input = json_decode(file_get_contents('php://input'), true) ?? [];
             $html = (string) ($input['html_code'] ?? '');
             if (in_array($piece['engine'] ?? 'p5', art_piece_canvas_managed_engines(), true)) {
-                $html = self::getStandardHtmlForEngine($piece['engine']);
+                $html = self::getStandardHtmlForEngine($piece['engine'], '', (string) ($piece['title'] ?? ''));
             }
             $css = (string) ($input['css_code'] ?? '');
             $js = (string) ($input['generated_code'] ?? '');
