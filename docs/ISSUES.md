@@ -481,7 +481,9 @@ Status: Closed
 - **Reorder context:** The creation form calls the sort rewrite for all active rows. It renumbers when gaps or duplicates exist and may move timestamps on changed rows. Here every row was local test data and each table had only its new row. No live data was touched.
 - **Removal verified:** Used the local admin delete actions, then permanently removed only the two marked test rows from the disposable database. Counts for piece ID 1, collection ID 1, its membership and the piece versions were all zero. The piece page and wall returned 404 after the admin deletes. The disposable database was discarded after this record was written. No fix was built.
 
-Status: Open
+- **Merge record:** `7e8de2bd5e9db8124bcd43c1489f8c4b03d4cbfd`; merged-tree run: 19 passed, 0 failed, 0 skipped.
+
+Status: Closed
 
 ### C-26: C2 form canvas aria-label
 
