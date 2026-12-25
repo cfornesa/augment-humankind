@@ -827,9 +827,10 @@ Test suites (`scripts/run-tests.sh`), at the pin and on the branch:
 | sonic-controller-behavior | PASS (14) | PASS (14) |
 | main-js-reorder | PASS (17) | PASS (17) |
 | media-registry | PASS (18) | PASS (18) |
+- Review rulings (Dec 24, 2026): the preview page regenerate sends no image and keeps the first alt text draft; accepted as it stands for this slice. The alt block can be skipped by a model that follows the code-only instruction the client adds after the system prompt; the prompt-copy fallback covers that case, and the S3-06 live proof must report whether the first live generation saved model-written alt text or the fallback.
 
 
-Status: Open
+Status: Closed
 
 ### S3-05: Run record retention build
 
