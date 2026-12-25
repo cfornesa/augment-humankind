@@ -155,13 +155,15 @@ class ApiController
     public static function artPiece(string $id): void
     {
         $piece = PlatformArtPiece::find((int) $id);
-        $piece ? self::json(['artPiece' => $piece]) : self::json(['error' => 'Not found'], 404);
+        $piece && ($piece['status'] ?? '') === 'active'
+            ? self::json(['artPiece' => $piece])
+            : self::json(['error' => 'Not found'], 404);
     }
 
     public static function artPieceVersions(string $id): void
     {
         $piece = PlatformArtPiece::find((int) $id);
-        if (!$piece) {
+        if (!$piece || ($piece['status'] ?? '') !== 'active') {
             self::json(['error' => 'Not found'], 404);
         }
         self::json(['artPiece' => $piece, 'versions' => PlatformArtPieceVersion::allForPiece((int) $id)]);
