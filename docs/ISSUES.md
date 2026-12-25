@@ -693,6 +693,8 @@ Rows removed: 22 without thumbnails (1 + 8 + 13), 29 with them. `platform_migrat
 
 **Owner rulings needed to close:** whether a purge build or run follows; if so, which shape, and whether the 7 thumbnail rows are included.
 
+**Pull request:** [#80](https://github.com/cfornesa/augment-humankind/pull/80), left open for the owner's ruling. [Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51843406792) passed on the record commit `abe5c319dfcc0f92bc5e261875b16da24d7a9aae`.
+
 **Queries run, word for word,** in order. Each was submitted through the phpMyAdmin SQL box. phpMyAdmin also runs its own background queries, which are not listed.
 
 <details>
