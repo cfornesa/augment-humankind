@@ -602,6 +602,54 @@ function art_piece_generation_system_prompt(string $engine): string
  * Tries a broad set of language aliases for JS, then falls back to any
  * unrecognised fenced block, then to <script> content embedded in the HTML block.
  */
+/**
+ * Appended to the system prompt of an initial generation only, so one reply
+ * carries both the piece and its alt text.
+ */
+function art_piece_alt_text_prompt(): string
+{
+    return 'ALT TEXT (required, and the one exception to the output rules above): end your reply with one '
+        . '<alt_text>...</alt_text> block, placed after the last code block. Inside it, write one plain sentence, '
+        . 'under 200 characters, describing what the finished piece shows, for someone who cannot see it.';
+}
+
+/**
+ * Separates the closing alt-text block from a generation reply. A missing,
+ * empty or unclosed block yields a null alt text and never fails the run.
+ *
+ * @return array{text: string, altText: ?string}
+ */
+function art_piece_split_alt_text(string $raw): array
+{
+    if (!preg_match('/<alt_text>((?:(?!<alt_text>).)*?)<\/alt_text>\s*$/is', $raw, $m, PREG_OFFSET_CAPTURE)) {
+        return ['text' => $raw, 'altText' => null];
+    }
+    $alt = trim((string) preg_replace('/\s+/', ' ', $m[1][0]));
+    return [
+        'text' => rtrim(substr($raw, 0, $m[0][1])),
+        'altText' => $alt === '' ? null : mb_substr($alt, 0, 500),
+    ];
+}
+
+/**
+ * Server check of a reference image: at most 2 MB, and PNG, JPEG, WebP or GIF
+ * by content, whatever the client says it is. Throws with a plain message.
+ *
+ * @return array{data: string, mimeType: string} base64 data, as the AI client takes it
+ */
+function art_piece_check_reference_image(string $bytes): array
+{
+    if (strlen($bytes) > 2 * 1024 * 1024) {
+        throw new InvalidArgumentException('That file is larger than 2 MB. Choose an image of 2 MB or less.');
+    }
+    $info = @getimagesizefromstring($bytes);
+    $mimeType = is_array($info) ? (string) ($info['mime'] ?? '') : '';
+    if (!in_array($mimeType, ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], true)) {
+        throw new InvalidArgumentException('That file is not a PNG, JPEG, WebP or GIF image.');
+    }
+    return ['data' => base64_encode($bytes), 'mimeType' => $mimeType];
+}
+
 function art_piece_extract_code_blocks(string $raw): array
 {
     $extract = static function (array $langs) use ($raw): ?string {

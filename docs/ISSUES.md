@@ -768,6 +768,67 @@ Status: Closed
 - **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second. Closes when the image travels with the prompt on both request kinds, the generated piece arrives with alt text and text-only generation works as before.
 - **Ramifications:** An image sent to the model is data sent to an external service, so it is disclosed and `docs/dependencies.md` is updated first. Must not break: text-only generation through the same door, existing pieces and piece 124.
 
+**Evidence (Dec 24, 2026, build record on branch `build/s3-04-ai-door`, from pin `f8154bf5a42ac1c4074c5e262467f3b92f17ed9e`):**
+
+- ISSUES.md rule (standing, owner): ISSUES.md is updated in the same commit set as the work it records. The status line stays Open on this branch; the close-out that flips it rides the merge starter. Every later starter for this entry notes this rule in its own text.
+- Alt text ruling (Muse, relayed by the owner, Dec 24, 2026): the model writes the alt text inside the same generation reply. Reasons: the entry says the generation output includes the piece and its alt text, and one reply carrying both is the plain reading; a follow-up call would double the provider calls and add a failure mode the entry never asked for; the payload check was written for the image travel, not to block the alt text. Conditions: (1) initial generation only, the change path is untouched; (2) the generation system prompt gains one alt-text block and the parser strips the reply block before the piece is stored; (3) a missing or unreadable block never fails a run, and the piece gets the prompt copy as before; (4) the check now reads: the text-only generation payload equals the pin's field for field, except the system prompt, which gains only the alt-text block; the with-image payload equals the text-only payload plus the image, on both request kinds; (5) both alt text paths are shown here.
+- Added system prompt block, exact text (preceded by a blank line, appended in `PiecesAdminController::generate()` only): `ALT TEXT (required, and the one exception to the output rules above): end your reply with one <alt_text>...</alt_text> block, placed after the last code block. Inside it, write one plain sentence, under 200 characters, describing what the finished piece shows, for someone who cannot see it.` The reply block is read only when it closes the reply.
+- Built: `AiProviderClient::generate()` takes one optional image in the `describeImage()` shapes. The initial form sends the file in its form data (`reference_image`); the change request sends `reference_image: {data, mime_type}` in its JSON body. The server checks the image again (one image, at most 2,097,152 bytes, PNG, JPEG, WebP or GIF by content, the claimed type ignored) and, when an image is present, the profile through `UserAiVendorSettings::visionSupportStatus`. A failed check answers 422 and the surface shows the message beside the attach control. `docs/dependencies.md` states the disclosure, and the attach control's hint now says the image is sent to the AI provider. No schema, table, column, route, model or storage change.
+- Choices made in this build, for review: the preview page shows the drafted alt text in an editable field, so a person sees it before saving; an empty field saves the prompt copy. The preview page's Regenerate sends no image (the image is held only on the page it was attached on) and leaves the drafted alt text as it was. The server's content check reads the image header (`getimagesizefromstring`); it does not decode the whole image.
+- How checked: the app served with `php -S` from this branch and from a copy at the pin, each on a fresh disposable database (MySQL 9.6, `sql_mode=NO_ENGINE_SUBSTITUTION`), headless Chromium driven by Playwright, `SITE_TITLE` and `PUBLIC_SITE_URL` set. A local proxy stood in for the provider and recorded each request; the app process ran under `sandbox-exec` with all non-local outbound traffic denied, and the browser aborted non-local requests. No real model ran. The harness is not committed. The piece 124 copy came from one signed-out GET of the public record `/api/art-pieces/124`, made before the runs.
+- Profiles used: A, OpenRouter `openai/gpt-4o-mini` (chat completions, vision); B, DeepSeek `deepseek-chat` (not vision-capable); C, OpenCode Go `claude-sonnet-4` (Anthropic messages, vision; a stand-in profile name, not a claim the gateway serves it).
+
+Checks (Admin Owner):
+
+| Check | Result |
+|---|---|
+| Initial request with an image: stand-in receives the image (bytes equal the attached file) with the prompt, profiles A and C | PASS |
+| Change request with an image: the same, profiles A and C | PASS |
+| Text-only initial payload equals the pin's field for field except the system prompt, which gains only the alt-text block, profiles A and C | PASS |
+| Text-only change payload equals the pin's field for field, profiles A and C | PASS |
+| With-image payload equals the text-only payload plus the image, both kinds, profiles A and C (C's change compared against a text-only change on the same piece code) | PASS |
+| Client level, 11 vendor and transport cases (all four transports): text-only body and header names equal the pin's; with an image, the image and prompt travel and every other body field is unchanged | PASS |
+| Initial generation with an image (C2.js): saved piece carries the model-written alt text, not the prompt | PASS |
+| Text-only initial generation: the same | PASS |
+| Fallback, reply with no alt block: the run succeeds, the piece gets the prompt copy (as at the pin), no `alt_text` text in the stored code | PASS |
+| Change run with an image on the piece 124 copy: completes; alt text unchanged after the run, and after Accept (profile A) | PASS |
+| Image of exactly 2,097,152 bytes: accepted, run starts | PASS |
+| Profile B with an image, both kinds: no provider request, plain message, button usable again | PASS |
+| Server check, sent past the control, both kinds: 2,097,153 bytes, text renamed `.png`, SVG, two images: 422 with a plain message, no provider request | PASS |
+| A failed attempt, then Try Again, initial request: both requests carry the image | PASS |
+| Media library: `media_files`, `media_assets` and the uploads folder empty before and after all runs (pieces were saved without a thumbnail) | PASS |
+| No image in any table: a full dump of all 49 tables (`art_pieces`, `art_piece_versions`, `media_files`, `media_assets`, `audit_log_events`, `sessions` and the rest) holds no base64, hex or data-URL copy; nor do the PHP session files | PASS |
+| Existing pieces: piece 124 alt text unchanged; no stored data or public view changed by the build. Its accepted change added versions to the disposable copy only | PASS |
+
+- Signed-in Member: NOT RUN. A member has no prompt surface (S3-01 gap G3), settled at S3-03; the routes' `admin_check()` is unchanged.
+- A real model, including whether it reliably sends the alt block: NOT RUN. No request leaves the machine in this lane. Note for the live proof: for OpenCode and DeepSeek chat-completions requests, and for Anthropic messages requests, the client appends its own "output only the code blocks" sentence after the alt-text block (unchanged from the pin). A model may follow that and omit the block, which lands on the fallback.
+- Thumbnail capture on save: NOT RUN. The c2.js runtime did not load with non-local requests aborted, so pieces were saved with Save Without Thumbnail.
+- Safari, Firefox, screen reader announcement, phone width, live host (including its `upload_max_filesize`): NOT RUN. Only headless Chromium was driven locally.
+- Pre-existing, seen again, not fixed: `AiProviderClient` calls `trim()` on an unset `SITE_TITLE`, and the same pattern applies to an unset `PUBLIC_SITE_URL` (OpenRouter).
+
+Test suites (`scripts/run-tests.sh`), at the pin and on the branch:
+
+| Suite | At the pin | On the branch |
+|---|---|---|
+| ai-provider-client | PASS (17) | PASS (17) |
+| art-piece-generation | PASS (167) | PASS (167) |
+| art-piece-ordering | PASS (4) | PASS (4) |
+| env | PASS (2) | PASS (2) |
+| feature-flags | PASS (20) | PASS (20) |
+| media-kind | PASS (8) | PASS (8) |
+| rate-limit | PASS (14) | PASS (14) |
+| reorder | PASS (9) | PASS (9) |
+| search | PASS (20) | PASS (20) |
+| serve-local | PASS (20) | PASS (20) |
+| system-page-identity | PASS | PASS |
+| system-page-navigation | PASS | PASS |
+| three-runtime-consistency | PASS (149) | PASS (149) |
+| mediapipe-offline-export | PASS (10) | PASS (10) |
+| sonic-controller-behavior | PASS (14) | PASS (14) |
+| main-js-reorder | PASS (17) | PASS (17) |
+| media-registry | PASS (18) | PASS (18) |
+
+
 Status: Open
 
 ### S3-05: Run record retention build

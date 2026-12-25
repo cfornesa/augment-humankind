@@ -433,6 +433,7 @@ ob_start();
                 fd.set('previous_raw_response', ctx.previousRawResponse || '');
                 fd.set('last_error', ctx.lastError || '');
                 fd.set('sequence_token', ctx.sequenceToken);
+                if (ctx.referenceImage) fd.set('reference_image', ctx.referenceImage);
 
                 var abortController = new AbortController();
                 activeAbortController = abortController;
@@ -445,6 +446,12 @@ ob_start();
                 }).then(function (resp) {
                     return resp.json();
                 }).then(function (data) {
+                    if (data.reference_image_error) {
+                        stopAndReenable();
+                        statusEl.style.display = 'none';
+                        document.getElementById('generate-reference-image').showReferenceMessage(data.error);
+                        return;
+                    }
                     if (!data.success) {
                         stopAndReenable();
                         handleGenerateAttemptFailure(ctx, data);
@@ -504,6 +511,7 @@ ob_start();
                         if (cooldownInterval) clearInterval(cooldownInterval);
                         btn.disabled = true;
                         performGenerateAttempt({
+                            referenceImage: ctx.referenceImage,
                             sequenceToken: ctx.sequenceToken,
                             attemptNumber: attemptNumber + 1,
                             previousRawResponse: data.raw_response || null,
@@ -539,7 +547,10 @@ ob_start();
                     ? window.crypto.randomUUID()
                     : ('seq-' + Date.now() + '-' + Math.random().toString(36).slice(2));
 
+                var referenceRoot = document.getElementById('generate-reference-image');
+                referenceRoot.showReferenceMessage('');
                 performGenerateAttempt({
+                    referenceImage: referenceRoot.heldReferenceImage(),
                     sequenceToken: sequenceToken,
                     attemptNumber: 1,
                     previousRawResponse: null,
