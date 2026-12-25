@@ -299,6 +299,22 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when the fresh run and the re-run both reach the last step in default strict mode.
 - **Ramifications:** Schema dual-ship applies to any schema change the fix makes: a dated file in `docs/migrations/` and a probe-guarded step in the script. `schema.sql` stays frozen.
 
+Evidence (build record, Dec 25, 2026, branch `build/c22-mysql96-setup` from `53813e2`):
+
+- Sweep at the pin: `scripts/setup-database.php` (inline SQL and every SQL file it loads: `schema.sql`, `migrations/2026-06-14-platform-assimilation.sql`, `docs/migrations/2026-06-18-operational-hardening.sql`, `docs/migrations/2026-07-13-art-piece-version-media-refs.sql`, `docs/migrations/2026-07-01-site-theme-snapshots.sql`, `docs/migrations/2026-07-01-site-theme-code.sql`, `scripts/add-post-sections-table.sql`, `seed_homepage.sql`, `seed_phase2_pages.sql`). Two statements give a TEXT or BLOB column a literal default: `scripts/setup-database.php` line 802 (`footer_credit`) and line 818 (`copyright_line`). None in the loaded SQL files.
+- Same shape, outside this entry: `migrations/2026-07-06-footer-credit-text.sql` line 8 and `migrations/2026-07-06-copyright-line-text.sql` line 8. The script does not load them. Not changed; running either by hand in strict mode would meet error 1101.
+- Shape chosen: `TEXT NOT NULL DEFAULT ('')`, an expression default (MySQL 8.0.13 or later). An insert that omits the column still stores an empty string. The step probe is unchanged: a column already TEXT is skipped.
+- Files changed: `scripts/setup-database.php`, `docs/migrations/2026-12-25-site-settings-text-expression-defaults.sql` (new), this entry. `schema.sql` unchanged.
+- Server: local MySQL 9.6.0, `--no-defaults`, loopback only. `sql_mode` (global and session): `ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`, the 9.6 default. No run changed it.
+- Databases, both new and left in place: `ah_c22_20261225012035` (branch) and `ah_c22_pin_20261225012035` (pin). No production connection.
+- Run 1b, pin copy: stopped after step 35 of 37, at the `footer_credit` step, with error 1101.
+- Run 1, branch, fresh: exit 0, 37 of 37 steps, last step `copyright_line VARCHAR→TEXT (2026-07-06)`.
+- Columns after Run 1: both `text`, not nullable, default `''` (`DEFAULT_GENERATED`). The singleton row (id 1) reads `''` in both; it was inserted before the widening steps, so a second row (id 2) omitting both columns was also inserted in a rolled-back transaction: `''` in both, length 0.
+- Run 2, re-run on the Run 1 database: exit 0, steps 36 and 37 report already applied. Run a second time with a snapshot of all 590 column definitions before and after: identical. Steps 14, 16, 19 and 21 (data backfills) report applied on each run.
+- Tests: `scripts/run-tests.sh` 17 suites passed, 0 failed, 0 skipped. `php -l scripts/setup-database.php`: no syntax errors. PHP 8.5.5, Node 24.15.0.
+- Not checked: a database whose columns were widened under a looser `sql_mode` (the earlier local workaround). The step skips any column already TEXT, so whether such a column has a default is not verified here.
+- Algorithm impact: not applicable.
+
 Status: Open
 
 ### C-23: Signed-out piece routes: piece status filter

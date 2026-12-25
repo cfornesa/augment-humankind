@@ -799,7 +799,7 @@ function manifest(): array
                 return;
             }
             $ctx->apply(
-                "ALTER TABLE site_settings MODIFY COLUMN footer_credit TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE site_settings MODIFY COLUMN footer_credit TEXT NOT NULL DEFAULT ('')",
                 'site_settings.footer_credit VARCHAR→TEXT'
             );
         }],
@@ -815,7 +815,7 @@ function manifest(): array
                 return;
             }
             $ctx->apply(
-                "ALTER TABLE site_settings MODIFY COLUMN copyright_line TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE site_settings MODIFY COLUMN copyright_line TEXT NOT NULL DEFAULT ('')",
                 'site_settings.copyright_line VARCHAR→TEXT'
             );
         }],
