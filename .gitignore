@@ -11,3 +11,4 @@ platform/*
 ALGORITHMS.pdf
 # Build artifact: the combined ALGORITHMS doc set (see scripts/build-algorithms-doc.sh)
 ALGORITHMS.combined.md
+.DS_Store
