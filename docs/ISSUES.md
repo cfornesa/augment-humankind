@@ -89,7 +89,7 @@ Status: Closed
 
 Entries C-01 to C-27, in dependency order. The Pass A and Pass B order is set by the note below.
 
-Pass A / Pass B (owner ruling, Dec 25, 2026, Choice B): Cleanup runs in two passes. Pass A holds thirteen items, in this dependency order: C-21, C-22, C-10, C-12, C-04, C-23, C-24, C-25, C-26, C-05, C-16, C-09, C-27. Pass B holds C-07, C-08, C-11, C-13, C-15, C-17, plus the hard purge build if the owner rules it after C-27. C-14 is governed by its own supersession line. Milestone 2 (Cleanup) stays open after Pass A.
+Pass A / Pass B (owner ruling, Dec 25, 2026, Choice B): Cleanup runs in two passes. Pass A holds thirteen items, in this dependency order: C-21, C-22, C-10, C-12, C-04, C-23, C-24, C-25, C-26, C-05, C-16, C-09, C-27. C-14 is governed by its own supersession line. Milestone 2 (Cleanup) stays open after Pass A. Pass B is now ruled Choice A (owner ruling, Dec 25, 2026), full Pass B, in this work order: C-32, C-17, C-11, C-13, C-15, C-08, C-07, C-29, C-30, C-31, C-33. Milestone 2 (Cleanup) closes when every Pass B entry is Closed.
 
 ### C-01: Live-vs-repo checksum manifest
 
@@ -166,13 +166,23 @@ Status: Closed
 
 ### C-07: contact@ credential rotation and Hostinger account status
 
-Rotate the contact@ mailbox credential and confirm the Hostinger account status, following the Aug 18, 2026 sending suspension recorded in `DECISIONS.md`.
+- **Deliverables:** A record in this entry of the Hostinger account status, read in hPanel after the Aug 18, 2026 sending suspension, and the date the contact@ mailbox credential was rotated. No credential value is written anywhere in the repo.
+- **Functionalities:** Confirm whether the account and sending for contact@ are active, limited or still suspended. Rotate the contact@ mailbox password. Put the new value wherever the old one is used, starting with the live `.env` (`SMTP_PASSWORD`, when `SMTP_USERNAME` is the contact@ mailbox).
+- **Data structures and algorithms:** No code, schema or algorithm. Evidence at pin `5a6725b9`: the Email record in `DECISIONS.md` states the suspension and names the Sovereign Engine as the only observed sender. The site reads its SMTP settings from config in `public/app/helpers/mailer.php` and `public/index.php`. Whether the live site or the Sovereign Engine signs in as contact@ was not read and is checked before the rotation.
+- **Testing:** Before the rotation, list each place that holds the contact@ credential. After it, confirm that each listed sender can authenticate with the new value. A test message goes only to an address the owner controls.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the account status is recorded, the credential is rotated and every listed sender is updated or recorded as not needing it. What changes: the old password stops working; no page or piece changes. Must not break: sign-in links, form mail, and the Sovereign Engine's sending, as far as the account status allows. Simple to manage: the credential stays in one config value per sender.
+- **Ramifications:** A sender missed in the list stops sending after the rotation. The owner types the password; an agent does not handle it. This entry does not unbench the separate Reactivate step on its own. Slice 1 entry S1-06 depends on the mailbox state this entry records.
 
 Status: Open
 
 ### C-08: DNS hardening
 
-Run a DMARC reporting soak and then enforce. Move SPF to hard fail after the senders are enumerated. Repair the empty DKIM `hostingermail-b` record.
+- **Deliverables:** A list of every sender that sends mail for the domain; DMARC reporting turned on, a soak period with its reports recorded, then an enforcing policy; SPF moved to hard fail; the empty DKIM `hostingermail-b` record repaired. Each record's value before and after is written in this entry.
+- **Functionalities:** Order: enumerate all senders; run the DMARC reporting soak; enforce DMARC; move SPF to hard fail only after the senders are enumerated; repair the empty `hostingermail-b` record. The DKIM repair may run before enforcement so aligned mail is not rejected.
+- **Data structures and algorithms:** DNS TXT and CNAME records only. No code or schema. Evidence: the `DECISIONS.md` Email record reads SPF soft fail, DMARC `p=none`, one empty DKIM key, an engine subdomain that does not resolve, and the Sovereign Engine as the only observed sender. These are Dec 23, 2026 readings; read the live records again before changing any.
+- **Testing:** Read the records from a public resolver before and after each change. During the soak, check the reports for a sender that is not on the list or that fails both SPF and DKIM alignment. After enforcement, send one message from each listed sender to an address the owner controls and record the authentication results. The soak length and the DMARC policy to enforce (`quarantine` or `reject`) are ruled by the owner before they are applied.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the sender list and soak result are recorded, DMARC enforces, SPF ends in `-all`, `hostingermail-b` holds a valid value and each listed sender passes. What changes: mail from an unlisted sender is rejected or quarantined; no page or piece changes. Must not break: delivery from any listed sender. Simple to manage: the sender list in this entry is the one place to update when a sender is added.
+- **Ramifications:** A sender missed before enforcement loses delivery. DNS changes take time to spread, and each is reversible by restoring the recorded previous value.
 
 Status: Open
 
@@ -267,7 +277,12 @@ Status: Closed
 
 ### C-11: CSRF sweep of admin POST handlers
 
-Check every admin POST handler for CSRF protection and add it where it is missing.
+- **Deliverables:** A table in this entry of every admin POST handler, each marked protected or not, and CSRF protection added to every one found missing it.
+- **Functionalities:** An admin POST request without a valid token for the signed-in session is refused and changes nothing. Admin forms and admin script requests send the token. Admin screens otherwise behave as before.
+- **Data structures and algorithms:** Evidence at pin `5a6725b9`: `public/app/router.php` holds 128 `POST` routes whose path starts `/admin/`. The only token check found in `public/app` is on the public form (`public/app/models/Form.php`, about lines 253 and 301, with `views/partials/form-section.php`); no admin controller checks one. The session cookie is `SameSite=Lax` (`public/app/bootstrap.php` and `public/index.php`), and no `Origin` or `Referer` check was found. The smallest shape is one token helper and one check applied to all admin POST routes in one place, not a check copied into each handler. `Form.php` replaces `$_SESSION['csrf_token']` after a successful public form submission, so sharing that key would expire open admin forms.
+- **Testing:** Count the admin POST routes in the router and match the table row for row. Add a test that a request with no token or a wrong token is refused and a valid one passes. Exercise the admin forms and script requests locally, including uploads, reorder, inline create and AI calls. Run `scripts/run-tests.sh`.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when every admin POST route is in the table as protected, the refusal test passes, the admin screens work and the existing tests pass. What changes: a page left open across the deploy, or a signed-out session, must be reloaded before it can save; public pages and pieces do not change. Must not break: any admin save, upload, reorder or generate action, or the sign-in request at `/admin/auth/email`. Simple to manage: a new admin POST route is covered without extra work.
+- **Ramifications:** A missed script request fails in the browser, so each admin script that posts is checked. `/user/`, `/api/` and public POST routes are outside this entry; a gap seen there is recorded as a finding, not fixed.
 
 Status: Open
 
@@ -299,7 +314,12 @@ Status: Closed
 
 ### C-13: SSRF guarded-fetch helper
 
-Add a fetch helper that refuses private addresses, and route server-side requests for supplied URLs through it.
+- **Deliverables:** One fetch helper that refuses private addresses, and every server-side request for a supplied URL routed through it.
+- **Functionalities:** The helper accepts only `http` and `https`; resolves the host and refuses loopback, private, link-local and reserved addresses, IPv4 and IPv6; connects to the address it checked; and applies the same check to each redirect. A refusal reaches the caller as the same kind of failure a failed fetch gives today.
+- **Data structures and algorithms:** Evidence at pin `5a6725b9`, supplied-URL requests: media import from URL (`Admin/MediaController::import()`, about line 176, which checks only `FILTER_VALIDATE_URL` and follows redirects); feed fetch (`helpers/feed-ingest.php` `fetch_feed()`, about line 137); the Blogger blog URL read (`Admin/PlatformConnectionsAdminController.php`, about line 853); and the syndication adapters that send to a stored site URL or fetch an image URL (`WordPressSelfAdapter`, `LinkedInAdapter`, `BlueskyAdapter`). The provider endpoints in `AiProviderClient` and the fixed OAuth provider addresses are not supplied URLs. The build repeats this search and records any site added or missed. No schema change.
+- **Testing:** Test the helper with loopback, private, link-local and IPv6 addresses, a non-web scheme, a public name that resolves to a private address and a public URL that redirects to a private one: all refused. A public URL is fetched. Run `scripts/run-tests.sh`, and import one public image and one feed locally.
+- **Criteria / pass test:** Profiles: Admin Owner, Curious Visitor. Closes when the helper's tests pass, every listed call site uses it and the existing tests pass. What changes: the owner can no longer fetch from a private or local address; visitors see the same feeds and media. Must not break: public image import, feed refresh including the cron run, or connected publishing. Simple to manage: one helper, with no allow list or settings screen.
+- **Ramifications:** A feed or connected site that resolves to a private address stops working. A local development setup that fetches from `127.0.0.1` needs a public test URL instead.
 
 Status: Open
 
@@ -313,7 +333,12 @@ Status: Open
 
 ### C-15: Legacy encryption retirement
 
-Retire the legacy encryption path once no stored value depends on it.
+- **Deliverables:** First, a recorded count of stored values that still depend on the legacy path. Then, only if that count is zero, the path removed. If it is not zero, a diagnosis record and nothing else.
+- **Functionalities:** Check first. If the count is zero, `decrypt_string()` accepts only the current format. If it is not zero, this entry's work becomes diagnosis only: record the count by table and column, change no code or row, and return to the owner.
+- **Data structures and algorithms:** Evidence at pin `5a6725b9`, `public/app/helpers/encryption.php`: the current format is three base64 parts joined by dots. Any other value goes to `decrypt_legacy_php_secret()`, which reads one base64 string of colon-joined parts and, if the configured key fails, tries a SHA-256 of the raw env value. `encrypt_string()` writes only the current format. Encrypted columns found in the repo: `user_ai_vendor_keys.encrypted_api_key`, `platform_connections.encrypted_access_token` and `encrypted_refresh_token`, `platform_oauth_apps.encrypted_client_id` and `encrypted_client_secret`, and `forms.encrypted_recaptcha_secret`.
+- **Testing:** Read-only: list the live `encrypted_` columns from the live schema, then count in each the non-empty values that are not in the dot format. Record counts only, never a value. If the path is removed, add a test that a current value decrypts and a legacy-shaped value is refused, and run `scripts/run-tests.sh`.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the count is recorded and either it is zero and the path is removed with tests passing, or the owner has ruled on the diagnosis. What changes: nothing visible when the count is zero. Must not break: saved AI keys, platform connections, OAuth app credentials or the form reCAPTCHA secret. Simple to manage: one stored format.
+- **Ramifications:** A backup restored from before the removal could hold legacy values that no longer decrypt. The `PLATFORM_AI_SETTINGS_ENCRYPTION_KEY` env name fallback concerns the key's name, not a stored value, and is not part of this entry.
 
 Status: Open
 
@@ -345,7 +370,12 @@ Status: Closed
 
 ### C-17: SMTP validator collapse
 
-Collapse the duplicated SMTP configuration validation into one validator.
+- **Deliverables:** One SMTP configuration validator, used by every caller, with the duplicate removed.
+- **Functionalities:** Contact page mail, admin-managed form mail, sign-in links and `scripts/verify-contact-config.php` accept and reject the same settings as before and show the same error messages.
+- **Data structures and algorithms:** Evidence at pin `5a6725b9`: `app_smtp_config()` in `public/app/helpers/mailer.php` and `smtpConfiguration()` in `public/index.php` repeat the same required keys, email check, encryption list and port pairs. They differ in two ways that stay: `smtpConfiguration()` also requires a valid `CONTACT_TO_EMAIL`, and its message is "The contact form email configuration is incomplete." where the other says "The form email configuration is incomplete.". `Form::smtpTransportConfiguration()` already delegates to the shared function. The send code is not part of this entry.
+- **Testing:** Before the change, record the result and message of both functions for a set of cases: each missing key, a bad from address, a bad recipient, an unknown encryption and each wrong port pair. After it, the same cases give the same results. Run `scripts/run-tests.sh`.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when one validator holds the shared rules, the case results match and the existing tests pass. What changes: nothing visible. Must not break: the contact page, managed forms, magic sign-in links, the verify script or any error message. Simple to manage: an SMTP rule is changed in one place.
+- **Ramifications:** The failure text of `scripts/verify-contact-config.php` names rules the validator does not enforce (the `smtp.hostinger.com` host and a username matching the from address). It is recorded here and not changed.
 
 Status: Open
 
@@ -946,6 +976,61 @@ Status: Closed
 **Build record:** `build/c28-parsehuge` from `d3bd0ba`. At `public/app/helpers/piece-render.php:2166`, add `| LIBXML_PARSEHUGE` to the flags. Pin and branch runners each passed 17 suites, with 0 failed and 0 skipped. The standalone consistency suite passed 149 checks, with 0 failed, on local libxml 2.9.13. This is weak proof. Pull request [#69](https://github.com/cfornesa/augment-humankind/pull/69) has no CI run. No Tests workflow is on main yet. Strong proof moves to the C-12 pull request after it incorporates this fix.
 
 Status: Closed
+
+### C-29: C-27 purge run
+
+- **Deliverables:** One supervised SQL run in phpMyAdmin on the live database that removes exactly the 29 rows the C-27 record names, with an export of those rows taken first and the result recorded here. No code, no build and no repeatable purge control.
+- **Functionalities:** Steps. (1) Export the named rows, including the 13 version rows that will go by cascade. (2) Re-run the C-27 diagnosis check queries Q05, Q08, Q10, Q11, Q13, Q15, Q19, Q20, Q25 and Q28, and stop if any id or count differs. (3) In one transaction, in this order: the `platform_collection_items` row (`collection_id` 3, `item_type` `art_piece`, `item_id` 47), expect 1; `art_pieces` ids 47, 55, 68, 74, 101, 102, 103, 120, only where `deleted_at IS NOT NULL`, expect 8, with 13 `art_piece_versions` rows removed by cascade; `media_files` ids 48, 72, 87, 168, 169, 170, 220, expect 7. Total 29 rows. Commit only if every count matches; otherwise roll back. `platform_migration_map` rows are kept.
+- **Data structures and algorithms:** Existing rows and foreign keys only. The exact ids, the queries and the cascade are in the C-27 record in this file. `current_version_id` has no foreign key and goes with its piece row. Before any delete, the run confirms that phpMyAdmin can hold one transaction across the count checks, because an open transaction may not survive from one submission to the next. If it cannot be done as ruled, nothing is deleted and the run returns to the owner.
+- **Testing:** Before: the check queries match the record and the export is opened and holds the 29 rows. After: the named ids return no rows, the 13 version ids are gone, the piece row count is down by exactly 8 and the `platform_migration_map` rows 186, 194, 303 and 311 remain. Open the live home page, one public piece and the "Hello To Me - Mistral Vibe" collection.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the run commits with every count matching and the after checks are recorded. What changes: the 8 soft-deleted pieces and their history are gone, and `/image/{id}` returns 404 for the 7 thumbnail ids. Must not break: any piece that is not soft-deleted, any collection, library media ids 82, 218 and 221, or the other `piece-thumbnail.png` rows. Simple to manage: a one-time run that leaves no control behind.
+- **Ramifications:** It cannot be undone except from the export, so the export is kept off the repo and off the host. A later deletion of pieces needs a new ruling.
+
+Status: Open
+
+### C-30: C-09 dependency remediation
+
+- **Deliverables:** One combined dependency update in one branch for `guzzlehttp/guzzle`, `guzzlehttp/psr7` and `phpmailer/phpmailer`, with `composer.lock` and the tracked `public/vendor` files updated together, and a fresh audit recorded here. One read-only check line on stored data URIs.
+- **Functionalities:** Candidate fixes recorded in C-09: guzzle 7.19.1 on the 7.x line, psr7 2.13.4 on the 2.x line, PHPMailer 7.4.0. At build time, check that each target is still the current fixed version; if a newer fixed version exists on the same line, record it and use it. Read-only check line: whether any stored piece holds a data URI over the C-28 libxml limit of 10,000,000 characters (live risk recorded as nil on host libxml 2.10.2).
+- **Data structures and algorithms:** Declared versions and vendor files; no schema or algorithm. Evidence at pin `5a6725b9`: the lock holds guzzle 7.11.1, psr7 2.11.0 and PHPMailer v7.1.1, `composer.json` allows `^7.0` for guzzle and PHPMailer, and `vendor-dir` is `public/vendor`. For the check line, the repo migration declares `art_piece_versions.html_code` as `TEXT`, which cannot hold a value that long; read the live column types of the code columns and the longest stored length rather than assume it.
+- **Testing:** Run `scripts/run-tests.sh` at the pin and on the branch. Run `composer audit --locked` and record the command, date and output. Confirm the lock and `public/vendor` agree, the platform check still states the C-10 floor and no unrelated package moved without a recorded reason. Exercise locally one mail send path and one outbound HTTP path that uses guzzle.
+- **Criteria / pass test:** Profile: Admin Owner. Pass test: the audit shows zero advisories for the three packages, or each remaining advisory is named with a reason in this entry; the full runner passes and the check line is recorded. What changes: newer library code; no page or piece changes are intended. Must not break: form mail, sign-in links, AI generation, syndication or a duplicate deployment on the declared PHP floor. Simple to manage: one branch, one reviewable update.
+- **Ramifications:** The deploy uploads `public/`, so the vendor change goes live on merge. Reverting the merge restores the old files. C-13 and C-17 touch the same libraries' callers and come earlier in the work order.
+
+Status: Open
+
+### C-31: C-25 wall finding fix
+
+- **Deliverables:** A visible warning on the immersive collection wall for a piece that fails to start, proven with a failing test piece that is then removed, with the removal recorded.
+- **Functionalities:** A wall slot whose piece fails to start shows a plain warning the visitor can read, in place of a black silent still frame, meeting rule E3 of `docs/c2js-runtime-contract.md` on that surface. The other slots keep running. The piece page and admin preview keep their current error banner.
+- **Data structures and algorithms:** Evidence at pin `5a6725b9`, `public/assets/js/immersive-gallery.js`: slot failures are only written to the console (about line 5806 for p5, 5841 for SVG, 5919 for a frame handler error and 5950 for a boot failure). The C-25 record saw the c2 frame handler case as a black still frame. The warning is drawn where the visitor sees the slot; a DOM banner alone does not show inside the 3D scene. No schema change.
+- **Testing:** Locally, put a failing test piece in a test collection, as in the C-25 record, and load the wall: the warning shows, is readable and is available to a screen reader, and a working piece beside it runs. Cover a failure at boot and a failure in the frame handler. Load the piece page and preview and confirm their banner is unchanged. Remove the test piece and collection and record the removal. Run `scripts/run-tests.sh`.
+- **Criteria / pass test:** Profile: Curious Visitor. Closes when the warning is seen on the wall for both failure cases, the other two surfaces are unchanged, the test piece is removed with the removal recorded and the existing tests pass. What changes: a broken piece is named as broken instead of looking blank; working pieces look as before. Must not break: any working wall slot, the progressive loading, the overlay or the downloaded export. Simple to manage: one warning path for all slot failures.
+- **Ramifications:** `immersive-gallery.js` also goes into downloaded ZIP bundles, so new exports carry the change and old downloads do not. The E3 basis line in the contract cites line numbers and the console-only behavior; the build updates that line.
+
+Status: Open
+
+### C-32: Live database external-access restriction
+
+- **Deliverables:** A record of the hPanel remote MySQL setting for the live database; a restriction if access is unrestricted, with the new state recorded; and one read-only check line on two column defaults.
+- **Functionalities:** Read-only first. Read the hPanel remote MySQL setting and record its current state. The C-27 lane reported any-IP access; verify it, and do not record that report as fact. If access is unrestricted, restrict it and record the new state. Read-only check line: the live column default state of `site_settings.footer_credit` and `site_settings.copyright_line`.
+- **Data structures and algorithms:** A hosting setting; no code or schema change. The check line reads `information_schema.COLUMNS` or `SHOW COLUMNS`. The setup script declares both columns `TEXT NOT NULL DEFAULT ('')` (`scripts/setup-database.php`, about lines 802 and 818); the live state is read, not inferred from that. Before restricting, list any external client that needs access; the deployed site connects from the host itself, and its `DB_HOST` value is confirmed without printing credentials.
+- **Testing:** After any change, load the live home page, the login page and one admin page. Confirm the recorded setting by reading it again.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when the previous state and the column default states are recorded, access is restricted or recorded as already restricted, and the three pages load after any change. What changes: an outside address can no longer connect to the database; pages and pieces do not change. Must not break: the live site, its cron tasks or a client the owner keeps. Simple to manage: the fewest allowed hosts, listed here.
+- **Ramifications:** A tool or machine that connects directly from outside stops working until its address is allowed. The setting can be restored from the recorded previous state. This entry changes a security setting, so the owner confirms the change before it is made.
+
+Status: Open
+
+### C-33: Root migration files TEXT DEFAULT fix
+
+- **Deliverables:** The two root migration files corrected so they run in MySQL strict mode: `migrations/2026-07-06-footer-credit-text.sql` and `migrations/2026-07-06-copyright-line-text.sql`.
+- **Functionalities:** Each file, run by hand in strict mode, widens its column to `TEXT NOT NULL` without error 1101. No other migration file changes.
+- **Data structures and algorithms:** Evidence at pin `5a6725b9`: line 8 of each file reads `MODIFY COLUMN ... TEXT NOT NULL DEFAULT ''`, a literal default that MySQL strict mode rejects on a TEXT column. The setup script's own steps use the expression default `DEFAULT ('')` (about lines 802 and 818), which needs MySQL 8.0.13 or later; the files take the same shape. The setup script does not load these two files.
+- **Testing:** On a disposable MySQL database in strict mode, run each file against a `VARCHAR(255)` column holding a value: it completes, the value is unchanged and the column is `TEXT` with an empty-string default. Confirm the diff touches only these two files and this entry, and run `scripts/run-tests.sh`.
+- **Criteria / pass test:** Profile: Admin Owner. Closes when both files run clean in strict mode and the existing tests pass. What changes: the files can be run by hand; the live database and site do not change. Must not break: `scripts/setup-database.php`, which stays the mechanism for schema changes. Simple to manage: the record files match the shape the script uses.
+- **Ramifications:** The files block nothing today. They are not run against the live database by this entry.
+
+Status: Open
 
 ## Slice 1: Verification and counts
 
