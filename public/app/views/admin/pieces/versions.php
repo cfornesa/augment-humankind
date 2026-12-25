@@ -40,7 +40,16 @@ ob_start();
                         $isDraftAttempt = (int) ($version['is_draft_attempt'] ?? 0) === 1;
                     ?>
                     <tr<?= $isDraftAttempt ? ' class="version-row-draft-attempt"' : '' ?>>
-                        <td><?= (int) $version['version_number'] ?></td>
+                        <td>
+                            <?= (int) $version['version_number'] ?>
+                            <?php // Flagged only on the signed-in runner's own rows. ?>
+                            <?php if (!empty($version['has_reference_image'])): ?>
+                                <?php $referenceUrl = '/admin/pieces/' . (int) $piece['id'] . '/versions/' . (int) $version['id'] . '/reference-image'; ?>
+                                <a href="<?= e($referenceUrl) ?>" target="_blank" rel="noopener">
+                                    <img src="<?= e($referenceUrl) ?>" alt="Reference image for version <?= (int) $version['version_number'] ?> (opens in a new tab)" style="display:block;max-width:56px;max-height:56px;margin-top:0.35rem;">
+                                </a>
+                            <?php endif; ?>
+                        </td>
                         <td><?= e(art_piece_effective_generation_mode_label($piece, $version)) ?></td>
                         <td><?= e($version['generation_vendor'] ?? '—') ?></td>
                         <td><?= e($version['generation_model'] ?? '—') ?></td>

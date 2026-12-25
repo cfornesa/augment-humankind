@@ -841,6 +841,83 @@ Status: Closed
 - **Criteria / pass test:** Profiles: Admin Owner first, Signed-in Member second, because privacy is judged per user. Closes when all five checks pass. It does not count as working before the S3-02 probe passes.
 - **Ramifications:** A deleted record takes its image with it, with no other copy kept by this feature. Must not break: existing run records, existing pieces and the media library.
 
+**Evidence (Dec 24, 2026, build record on branch `build/s3-05-retention`, from pin `39ddd8af62ac0e1299476bebe6c6458d7033dfbc`):**
+
+- ISSUES.md rule (standing, owner): ISSUES.md is updated in the same commit set as the work it records. The status line stays Open on this branch; the close-out that flips it rides the merge starter. Every later starter for this entry notes this rule in its own text.
+- Ruling applied: Choice A, owner, Dec 24, 2026, GitHub issue #58. Three additive columns on `art_piece_versions`; no new page and no second store.
+- Columns, names as ruled: `reference_image_data` MEDIUMBLOB NULL, `reference_image_mime` VARCHAR(64) NULL, `reference_image_user_id` VARCHAR(191) NULL.
+- Migration file: `docs/migrations/2026-12-24-art-piece-version-reference-image.sql` (repo convention, dated). It adds the three columns and nothing else.
+- Setup step: `scripts/apply-art-piece-version-reference-image-schema.php`. It probes each column and adds only the missing ones, and prints no connection value (a failure prints the database error code only). `scripts/setup-database.php` and `schema.sql` are untouched, as the lane requires. This departs from the schema dual-ship rule in `CLAUDE.md`: `setup-database.php` alone does not add these columns on any deployment.
+- For S3-06: the deploy uploads `public/` only, so the setup step must be placed on the host by hand. It loads `public/app/helpers/env.php` relative to itself and takes the `.env` path as an optional first argument. Placing it was not rehearsed. Until it runs, the app works as before and stores no image (checked below).
+- Built: the initial run holds the image on the unsaved run record (PHP session `pending_generation`) and the save writes it to version 1; a change run writes it to its draft version row, which Accept promotes. The history shows a thumbnail under the version number, linked to `GET /admin/pieces/{id}/versions/{vid}/reference-image`. The route sends bytes only when the version belongs to that piece, the piece is not deleted and the signed-in user is the recorded runner; otherwise it answers 404 "Not found."; a signed-out or member request is redirected to `/admin/login`. `docs/dependencies.md` no longer says the app does not store the image.
+- Runner id, for review: the recorded id is `users.id` (the app's user id, as in the other `*_user_id` columns), taken from `current_user()`, not the admin sign-in identity id. Two admin sign-ins that the app joins to one user row count as one user. The app joins them by linked account, then email, then username made from the display name (existing behaviour of `PlatformUser::upsertOwnerFromAdminProfile()`), so two different admins with the same display name and no matching email would share that row, and each would see the other's images.
+- Other choices, for review: a preview Regenerate sends no image, and the saved version 1 keeps the image of the run that started it. The preview page carries a hidden `reference_image_token`, so an older preview tab never receives a newer run's image; that older save stores no image. An unsaved image stays in the session file until a save, the next generation or the end of the session. A failed image write is logged and does not fail the run or the save.
+- A run that stores nothing: a change request on a piece not yet saved (no version row is written for it, as before), and an Accept that finds no draft row and inserts a new one.
+- Queries touched for the blob: `allForPieceIncludingDrafts()` (history list) adds only a `has_reference_image` flag for the viewer's own rows; new `referenceImage()` is the one read of the bytes, one row; new `storeReferenceImage()` writes them. `allForPiece()`, `find()` and `PlatformArtPiece::attachCurrentVersion()` are unchanged and already name their columns. The local MySQL query log shows no other app query selecting `reference_image_data`.
+- Deletion paths found: (1) version Delete (`versionDelete()`), removes the row and the image; (2) Accept removing failed sibling drafts (`refineSave()`, `deleteBySequenceToken()`), removes those rows and images; (3) piece Delete (`PlatformArtPiece::softDelete()`) only marks the piece: **its version rows and their images stay in the database**, the history no longer opens and the route answers 404. Trash has no purge for pieces. (4) `PlatformArtPiece::hardDelete()` exists with no caller; `migrations/2026-06-14-platform-assimilation.sql` declares the version rows `ON DELETE CASCADE` to their piece (the S3-01 gap G4 line that no `CREATE TABLE` is in the repo does not match that file). Whether piece Delete should also drop the images needs a ruling.
+- How checked: the app served with `php -S` from this branch, and from a copy at the pin for the pre-migration row, on a fresh disposable database built at the pin's schema by the pin's `setup-database.php` (MySQL 9.6, `sql_mode=NO_ENGINE_SUBSTITUTION`), headless Chromium driven by Playwright, `SITE_TITLE` and `PUBLIC_SITE_URL` set. A local TLS stand-in answered as OpenRouter `openai/gpt-4o-mini`; the app process ran under `sandbox-exec` with non-local outbound traffic denied, and the browser aborted non-local requests. No real model ran. The harness is not committed. The generation rate-limit table was cleared between runs.
+- Accounts (local test accounts): the runner and a second admin, each its own user row. Both signed in to the admin and opened the same piece version history. A third, member-role account was checked against the image route only, and was redirected.
+
+Setup:
+
+| Check | Result |
+|---|---|
+| Setup step on the pin's schema adds the three columns | PASS |
+| Second run adds nothing | PASS |
+| With one column removed, the step adds that one only | PASS |
+| The migration file itself runs and adds the same three columns | PASS (on a copy of the table) |
+| A version row written by the pin app is unchanged, and its history reads and displays with no image | PASS |
+| Branch code with the columns absent: run, save and history work, no image, route 404 | PASS (initial run) |
+
+The entry's five checks:
+
+| Check | Result |
+|---|---|
+| 1. After a run with an image, it stands in the runner's history (both run kinds; bytes equal the attached file; thumbnails load; link takes keyboard focus) | PASS |
+| 2. The second account opens the same history: no image, link or column; the route answers 404 with no image bytes. Signed out (history and image route) and member (image route): redirect, no bytes | PASS |
+| 3. Not in the media library: `media_files`, `media_assets`, `art_piece_version_media_refs` empty, `public/uploads` absent | PASS |
+| 4. Not in the piece: `thumbnail_url` empty; no field, link or bytes on the piece page, embed, embed data, immersive view, download, or the three public API reads | PASS |
+| 5. After Delete on each version row in the history: no image there, route 404, and no copy in a dump of all 49 tables or in the session files (the same search found each image once before) | PASS |
+
+Run kinds and limits:
+
+| Check | Result |
+|---|---|
+| Initial run with an image: row holds bytes, type and runner id | PASS |
+| Change run with an image of exactly 2,097,152 bytes: the same, and Accept keeps it | PASS |
+| Text-only initial run (after an abandoned image run) and text-only change run: the three columns are empty | PASS |
+| Older preview tab saved after a newer image run: no image on its row | PASS |
+| Accept removes a failed sibling draft and its image | PASS |
+| Piece Delete: history closed, route 404; the image stays in the row | PASS as described above |
+
+- Signed-in Member, own run history: NOT RUN. A member has no prompt surface (S3-01 gap G3).
+- A real model, the live host, real OAuth sign-ins: NOT RUN. No request leaves the machine in this lane.
+- Safari, Firefox, screen reader announcement, phone width: NOT RUN. Only headless Chromium at desktop width was driven.
+- Database files, logs and backups: NOT RUN. The search read table contents and session files only.
+- Algorithm impact: not applicable. `BACKLOG.md` is not updated, as the lane limits the files touched.
+
+Test suites (`scripts/run-tests.sh`), at the pin and on the branch: 17 passed, 0 failed, on both.
+
+| Suite | At the pin | On the branch |
+|---|---|---|
+| ai-provider-client | PASS (17) | PASS (17) |
+| art-piece-generation | PASS (167) | PASS (167) |
+| art-piece-ordering | PASS (4) | PASS (4) |
+| env | PASS (2) | PASS (2) |
+| feature-flags | PASS (20) | PASS (20) |
+| media-kind | PASS (8) | PASS (8) |
+| rate-limit | PASS (14) | PASS (14) |
+| reorder | PASS (9) | PASS (9) |
+| search | PASS (20) | PASS (20) |
+| serve-local | PASS (20) | PASS (20) |
+| system-page-identity | PASS | PASS |
+| system-page-navigation | PASS | PASS |
+| three-runtime-consistency | PASS (149) | PASS (149) |
+| mediapipe-offline-export | PASS (10) | PASS (10) |
+| sonic-controller-behavior | PASS (14) | PASS (14) |
+| main-js-reorder | PASS (17) | PASS (17) |
+| media-registry | PASS (18) | PASS (18) |
+
 Status: Open
 
 ### S3-06: Hand deploy and live proof, desktop and phone
