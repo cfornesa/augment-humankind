@@ -337,8 +337,11 @@ There is no `uploads/` directory. Thumbnails, images, and all other binary asset
 are stored as BLOBs in the `media_files` MySQL table and served via `/image/{id}`
 or `/media/{id}`. The `public/uploads/` path is gitignored.
 
-The FTP deploy action may also create `.ftp-deploy-sync-state-public.json` in
-the document root. That file is deploy metadata, not part of the app.
+The Hostinger Git host-pull route puts `public/` in `public_html`. Auto-deployment
+is on, so a push to `main` deploys on its own. Verify Completed and Current in
+hPanel → Websites → augmenthumankind.com → Git → Deployments. The FTPS workflow
+is a paused manual fallback only. It may create `.ftp-deploy-sync-state-public.json`
+in the document root as deploy metadata.
 
 **Hostinger note:** if an old Hostinger Website Builder site still appears at
 `/`, confirm the domain is assigned to the PHP hosting document root
@@ -355,8 +358,8 @@ section. Forms are configured in `/admin/forms`; `.env` values are used as
 fallback/backfill when database settings are empty. The Contact Form uses Google
 reCAPTCHA v3 and standard SMTP — any provider works (Gmail, AWS SES, Mailgun,
 Hostinger, etc.), since `SMTP_USERNAME` does not need to match
-`SMTP_FROM_EMAIL`. Create a protected `.env` file in the deployed document root
-using `env.example` as the template.
+`SMTP_FROM_EMAIL`. Create the protected `.env` one level above `public_html`,
+outside the deployed document root, using `env.example` as the template.
 
 Required values:
 
@@ -648,4 +651,4 @@ to re-run.
 - Form submissions are emailed only; they are not stored by the app.
 - All binary assets (thumbnails, images, media) are stored as BLOBs in `media_files` and served via `/image/{id}` or `/media/{id}`. There is no `uploads/` directory on disk.
 - Public routes are treated as durable. If they move later, add permanent redirects.
-- Deployments should upload the contents of `public/` into the hosting document root, not the repository root.
+- The Hostinger Git host-pull route deploys `public/` to `public_html` automatically on a push to `main`. Verify Completed and Current in hPanel → Websites → augmenthumankind.com → Git → Deployments. The FTPS workflow is a paused manual fallback only.

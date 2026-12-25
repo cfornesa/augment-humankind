@@ -49,7 +49,9 @@ Nothing else — the installer creates every table.
 cp env.example .env
 ```
 
-Fill in `.env`. The file is annotated section by section; the short version:
+Fill in `.env`. On the deployed Hostinger site, place it one level above
+`public_html`, outside the document root. The local repo root is the parent
+of `public/`. The file is annotated section by section; the short version:
 
 | Variable | Required? | Purpose / failure mode if missing |
 |---|---|---|
@@ -74,7 +76,8 @@ different database:
 DB_HOST=127.0.0.1 DB_NAME=my_new_site DB_USER=root DB_PASS=... php scripts/setup-database.php
 ```
 
-**Expected outcome:** `.env` exists at the repo root with at least the `DB_*`
+**Expected outcome:** `.env` exists above `public/` locally, or above `public_html`
+on the deployed host, with at least the `DB_*`
 values and one complete OAuth provider + allowlist.
 
 ## 4. Create the OAuth app(s)
