@@ -288,7 +288,7 @@ Status: Closed
 - **Criteria / pass test:** Both methods pass all three cases for both values. The set and empty cases pass on both the pinned code and the branch.
 - Live effect stays UNCHECKED: no live AI run was made.
 
-Status: Open
+Status: Closed
 
 ### C-22: MySQL 9.6 setup script fix
 
