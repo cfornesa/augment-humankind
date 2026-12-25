@@ -124,6 +124,8 @@ Status: Closed
 - **Criteria / pass test:** Profile: Admin Owner. Closes when `main` requires a pull request with a passing CI check, refuses direct push, force push and deletion, and one merge and one host-pull deploy have completed under the rule.
 - **Ramifications:** Follows C-12. The history holds merge commits of the form `Merge branch '...'`, made outside a pull request; once the rule is on, a merge to `main` goes through a pull request. Must not break: the host-pull deploy.
 
+- **Build record (Dec 25, 2026):** Owner ruling: Choice B. Applied strict required status checks with contexts `["tests"]`; administrator enforcement false; pull request reviews required with approval count 0, dismiss stale reviews false and code owner reviews false; restrictions null; force pushes false; deletions false. GET read-back matched: strict true, contexts `["tests"]` (app ID 15368), admin enforcement false, approval count 0, dismiss stale reviews false, code owner reviews false, no restrictions (field omitted), force pushes false and deletions false. This entry stays Open until one merge and one host-pull deploy complete under the rule, expected at the next item's merge.
+
 Status: Open
 
 ### C-05: Single named deploy route in repo docs
