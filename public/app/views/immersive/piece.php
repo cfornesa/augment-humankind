@@ -567,6 +567,7 @@ canvas[aria-hidden="true"] {
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
 <?php elseif ($engine === 'c2'): ?>
   <script src="https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js"></script>
+  <script src="/assets/js/piece-runtime-extension.js"></script>
 <?php endif; ?>
 
 </head>

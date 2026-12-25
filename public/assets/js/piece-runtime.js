@@ -2178,7 +2178,11 @@ function bootC2() {
   const script = document.createElement('script');
   script.src = 'https://cdn.jsdelivr.net/npm/c2.js@1.0.9/dist/c2.min.js';
   script.onload = () => {
-    bootCanvasRuntime({ c2: window.c2 });
+    const extension = document.createElement('script');
+    extension.src = '/assets/js/piece-runtime-extension.js';
+    extension.onload = () => bootCanvasRuntime({ c2: window.c2 });
+    extension.onerror = () => showPieceError('Could not load the C2 piece runtime extension.');
+    document.head.appendChild(extension);
   };
   script.onerror = () => showPieceError('Could not load c2.js runtime.');
   document.head.appendChild(script);

@@ -2034,6 +2034,46 @@ test('user-facing runtime errors are impact-classified across pieces and collect
     assert_contains($render, 'showCollectionError(error)');
 });
 
+test('C2 site extension paints with renderer styles and preserves an existing method', function () {
+    $script = <<<'JS'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const root = process.argv[1];
+const c2 = require(root + '/public/assets/vendor/piece-runtime/c2/c2.min.js');
+const source = fs.readFileSync(root + '/public/assets/js/piece-runtime-extension.js', 'utf8');
+const install = () => vm.runInNewContext(source, { window: { c2 } });
+const native = () => 'native';
+const nativeRenderer = { prototype: { roundRect: native } };
+vm.runInNewContext(source, { window: { c2: { Renderer: nativeRenderer } } });
+assert.equal(nativeRenderer.prototype.roundRect, native);
+install();
+const method = c2.Renderer.prototype.roundRect;
+assert.equal(typeof method, 'function');
+install();
+assert.equal(c2.Renderer.prototype.roundRect, method);
+const calls = [];
+const context = Object.fromEntries(['beginPath', 'roundRect', 'fill', 'stroke'].map(
+  name => [name, (...args) => calls.push([name, ...args])]
+));
+const renderer = Object.assign(Object.create(c2.Renderer.prototype), { context });
+assert.equal(renderer.roundRect(1, 2, 30, 40, 5), undefined);
+assert.deepEqual(calls, []);
+renderer._fill = true;
+renderer._stroke = true;
+renderer.roundRect(1, 2, 30, 40, [2, 4]);
+assert.deepEqual(calls, [['beginPath'], ['roundRect', 1, 2, 30, 40, [2, 4]], ['fill'], ['stroke']]);
+JS;
+    $process = proc_open(['node', '-e', $script, dirname(__DIR__)], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if (!is_resource($process)) throw new RuntimeException('Could not start Node.');
+    fclose($pipes[0]);
+    stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    $error = stream_get_contents($pipes[2]);
+    fclose($pipes[2]);
+    if (proc_close($process) !== 0) throw new RuntimeException($error);
+});
+
 echo "\n=== Results ===\n";
 echo "Passed: {$passed}\n";
 echo "Failed: {$failed}\n";

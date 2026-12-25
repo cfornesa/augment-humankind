@@ -423,11 +423,42 @@ Status: Closed
     - Files: `art-piece-generation.php`, its test. Size: very small, under 10 lines.
     - Risk: catches this one name only, not other invented methods; the same unchecked save paths and aliasing gaps as (b). It does not meet the entry's wording of (b), which bars every method outside the list.
     - Piece 125: stays broken and needs the same extra correction step as (b).
-  - **Stop.** Awaiting the owner's ruling among (a), (b) and (c). Nothing is built.
-- **Pull request:** [#73](https://github.com/cfornesa/augment-humankind/pull/73), open, not merged.
+  - **Ruling received.** On Dec 25 the owner chose (a), with (a2) paint-at-once behaviour.
+- **Diagnosis pull request:** [#73](https://github.com/cfornesa/augment-humankind/pull/73), merged at `a5b7f35e`.
   [Tests](https://github.com/cfornesa/augment-humankind/actions/runs/51763871938)
   passed on commit `2f08d0d`. The local runner on the pin `44ae2db` passed
   19 suites, with 0 failed and 0 skipped.
+
+- **Build record** (Dec 25, 2026), [pull request #74](https://github.com/cfornesa/augment-humankind/pull/74):
+  - The owner chose a guarded runtime method that paints immediately like C2's
+    `rect`. `public/assets/js/piece-runtime-extension.js` adds it only when
+    absent, using the canvas path's radius handling and the renderer's fill and
+    stroke settings. The vendored library remains unchanged.
+  - Load sites are `public/assets/js/piece-runtime.js` (public piece, embed,
+    admin preview and thumbnail capture via `piece_render_document`),
+    `public/app/views/immersive/piece.php`,
+    `public/app/views/immersive/collection.php` and
+    `public/assets/js/immersive-gallery.js`. The latter two templates and the
+    gallery load C2 from the CDN. `public/app/helpers/piece-render.php` handles
+    export imports and bundles, including the site extension alongside the
+    vendored C2 copy.
+  - Pin and branch runners each passed 19 suites, 0 failed, 0 skipped.
+    `three-runtime-consistency` checks painting calls and preservation of an
+    existing method. Existing runtime consistency cases passed. No stored
+    pieces were changed, including 114 and 124.
+  - Local pixel proof used a synthetic C2 version with
+    `sonic_params: {"extras":{}}` and `piece_render_document`. Its sketch
+    constructed `new c2.Renderer(canvas)`, set fill to red and stroke to false,
+    and called `roundRect(100, 100, 200, 100, 30)`. A local PHP server served
+    the generated document and the actual runtime and extension, mapping the
+    C2 CDN URL to the vendored copy for the test. Headless Chromium ran with
+    `--no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom`.
+    A document script sampled `getImageData` at (200,150), (130,100), and
+    (100,100), and checked the error banner. The samples were respectively
+    [255,0,0,255], [255,0,0,255], and [0,0,0,0], with no error banner.
+  - Post-merge live check remains owed. Run piece 125 in the admin preview after
+    deployment and confirm it runs cleanly. This build did not read the live
+    database or run piece 125.
 
 Status: Open
 
