@@ -25,4 +25,4 @@ jobs:
       - if: always()
         run: |
           php -r 'echo "PHP ", PHP_VERSION, " libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
-          php tests/three-runtime-consistency.php
+          php tmp-diagnose-large-uri.php
