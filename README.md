@@ -1,4 +1,6 @@
 # Portable PHP CMS Shell
+<img src="assets/logo-augment-humankind.jpg" alt="Augment Humankind logo" width="185">
+
 
 A no-framework PHP application — browser-admin CMS, rendered public site,
 blog, portfolio/gallery, generative art pieces, immersive/VR rendering,
