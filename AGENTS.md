@@ -1,4 +1,21 @@
-# CreatrWeb — AGENTS.md
+# AGENTS.md — Augment Humankind
+
+## What this repo is
+
+This repo is the live codebase behind augmenthumankind.com. It is a portable, no-framework PHP CMS: a browser-admin content system, the rendered public site, a blog, a portfolio and gallery, generative art pieces, immersive rendering, AI-assisted content tools, and public read APIs. Stack: PHP and MySQL, deployed to shared hosting. Business identity for this deployment lives in the database and `.env`, never in application code.
+
+- SETUP.md is the canonical install, verify, and upgrade procedure.
+- `docs/api.md` is the contract for every public and admin route.
+- `docs/dependencies.md` records every external dependency and what data leaves the domain.
+- CONSTRAINTS.md holds the permanent, non-negotiable rules. DECISIONS.md is the dated change log. MEMORY.md is the distilled index of standing decisions.
+ 
+ ## Deploy
+
+The GitHub Actions workflow on main deploys the site. A merge to main is a deploy: treat it with the same care as a release. Public URLs must never break; moved content gets a permanent redirect (Rule 5 below).
+
+## How the rules below work
+
+The seven rules and the pre-write check below govern every agent session in this repo. They are unchanged by this header.
 
 > Explicit session statement > SESSION CONSTRAINTS block > these rules > skills.
 > Load skills on demand only. Never pre-load.
